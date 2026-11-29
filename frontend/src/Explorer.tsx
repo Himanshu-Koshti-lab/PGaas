@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { explorer, type Row, type TableDetail } from './api'
+import { explorer, type Row, type Scope, type TableDetail } from './api'
 import { DataGrid, type Column } from './DataGrid'
 
 export type Target = { schema: string; table: string }
@@ -93,8 +93,8 @@ const pick = (r: Row): Target => ({ schema: String(r.schema), table: String(r.ta
  * The database section: every user table in a grid, and below it detail tabs (Schema, Recent ops)
  * for the selected table. The largest table is selected to start with.
  */
-export function TablesTab({ db, selected, onSelect }: { db?: string; selected: Target | null; onSelect: (t: Target) => void }) {
-  const { data, error, at, reload } = useData(() => explorer.tables(db), [], 10_000)
+export function TablesTab({ scope, selected, onSelect }: { scope: Scope; selected: Target | null; onSelect: (t: Target) => void }) {
+  const { data, error, at, reload } = useData(() => explorer.tables(scope), [], 10_000)
 
   useEffect(() => {
     const still = selected && data?.some((r) => targetKey(r) === targetKey(selected))
@@ -117,14 +117,14 @@ export function TablesTab({ db, selected, onSelect }: { db?: string; selected: T
           empty="(no user tables)"
         />
       )}
-      {selected && <TableDetailPanel db={db} target={selected} />}
+      {selected && <TableDetailPanel scope={scope} target={selected} />}
     </div>
   )
 }
 
 type Detail = 'schema' | 'ops'
 
-function TableDetailPanel({ db, target }: { db?: string; target: Target }) {
+function TableDetailPanel({ scope, target }: { scope: Scope; target: Target }) {
   const [tab, setTab] = useState<Detail>('schema')
   return (
     <div className="detail">
@@ -135,13 +135,13 @@ function TableDetailPanel({ db, target }: { db?: string; target: Target }) {
           <button className={tab === 'ops' ? 'active' : ''} onClick={() => setTab('ops')}>Recent ops</button>
         </nav>
       </div>
-      {tab === 'schema' ? <SchemaDetail db={db} target={target} /> : <OpsDetail db={db} target={target} />}
+      {tab === 'schema' ? <SchemaDetail scope={scope} target={target} /> : <OpsDetail scope={scope} target={target} />}
     </div>
   )
 }
 
-function SchemaDetail({ db, target }: { db?: string; target: Target }) {
-  const { data, error } = useData<TableDetail>(() => explorer.table(db, target.schema, target.table), [target.schema, target.table])
+function SchemaDetail({ scope, target }: { scope: Scope; target: Target }) {
+  const { data, error } = useData<TableDetail>(() => explorer.table(scope, target.schema, target.table), [target.schema, target.table])
   if (error) return <pre className="red">error: {error}</pre>
   if (!data) return <div className="dim">loading…</div>
   return (
@@ -154,17 +154,17 @@ function SchemaDetail({ db, target }: { db?: string; target: Target }) {
   )
 }
 
-function OpsDetail({ db, target }: { db?: string; target: Target }) {
-  const [scope, setScope] = useState<'table' | 'db'>('table')
-  const t = scope === 'table' ? target : undefined
-  const { data, error, at } = useData(() => explorer.operations(db, t), [t?.schema, t?.table], 5_000)
+function OpsDetail({ scope, target }: { scope: Scope; target: Target }) {
+  const [range, setRange] = useState<'table' | 'db'>('table')
+  const t = range === 'table' ? target : undefined
+  const { data, error, at } = useData(() => explorer.operations(scope, t), [t?.schema, t?.table], 5_000)
   return (
     <>
       <div className="toolbar">
         <span className="toolbar-title">Recent 5 operations</span>
         <span className="seg-toggle">
-          <button className={scope === 'table' ? 'on' : ''} onClick={() => setScope('table')}>this table</button>
-          <button className={scope === 'db' ? 'on' : ''} onClick={() => setScope('db')}>whole database</button>
+          <button className={range === 'table' ? 'on' : ''} onClick={() => setRange('table')}>this table</button>
+          <button className={range === 'db' ? 'on' : ''} onClick={() => setRange('db')}>whole database</button>
         </span>
         <span className="dim right">{at ? `updated ${at.toLocaleTimeString()} · every 5 s` : 'loading…'}</span>
       </div>

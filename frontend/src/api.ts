@@ -54,8 +54,41 @@ async function get<T>(path: string, params: Params = {}): Promise<T> {
   return body as T
 }
 
+/** Which server and database a call reads; undefined parts mean the configured defaults. */
+export interface Scope {
+  server?: string
+  db?: string
+}
+
+export interface ServerSummary {
+  id: string
+  address: string
+  /** The server's configured database. */
+  database: string
+  /** The server behind PGaas's own datasource. */
+  primary: boolean
+  open: string[]
+  status: 'up' | 'down'
+  error?: string
+  version?: string
+  user?: string
+  in_recovery?: boolean
+  uptime?: string
+  connections?: number
+  max_connections?: number
+  databases?: number
+  total_bytes?: number
+  total_size?: string
+  cache_hit_pct?: number
+  commits?: number
+  rollbacks?: number
+  deadlocks?: number
+}
+
 export interface DashboardData {
   server: {
+    id: string
+    address: string
     version: string
     host: string
     port: number
@@ -66,23 +99,23 @@ export interface DashboardData {
     databases: number
     total_size: string
   }
-  /** The configured database. */
+  /** The server's configured database. */
   primary: string
   /** Databases PGaas has a pool open for. */
   open: string[]
   databases: Row[]
 }
 
-/** Every call takes the database to read; undefined means the configured one. */
+const sc = (s: Scope) => ({ server: s.server, db: s.db })
+
 export const api = {
-  dashboard: () => get<DashboardData>('dashboard'),
-  status: (db?: string) => get<Status>('status', { db }),
-  server: (db?: string) => get<Server>('server', { db }),
-  pool: (db?: string) => get<Pool>('pool', { db }),
-  databases: () => get<Row[]>('databases'),
-  activity: (db?: string) => get<Row[]>('activity', { db }),
-  tables: (db?: string) => get<Row[]>('tables', { db }),
-  settings: (db?: string) => get<Row[]>('settings', { db }),
+  servers: () => get<ServerSummary[]>('servers'),
+  dashboard: (server?: string) => get<DashboardData>('dashboard', { server }),
+  status: (s: Scope) => get<Status>('status', sc(s)),
+  server: (s: Scope) => get<Server>('server', sc(s)),
+  pool: (s: Scope) => get<Pool>('pool', sc(s)),
+  activity: (s: Scope) => get<Row[]>('activity', sc(s)),
+  settings: (s: Scope) => get<Row[]>('settings', sc(s)),
 }
 
 export interface TableDetail {
@@ -95,10 +128,9 @@ export interface TableDetail {
 const enc = encodeURIComponent
 
 export const explorer = {
-  tables: (db?: string) => get<Row[]>('explorer/tables', { db }),
-  schemas: (db?: string) => get<Row[]>('explorer/schemas', { db }),
-  table: (db: string | undefined, schema: string, table: string) =>
-    get<TableDetail>(`explorer/tables/${enc(schema)}/${enc(table)}`, { db }),
-  operations: (db: string | undefined, target?: { schema: string; table: string }) =>
-    get<Row[]>('explorer/operations', { db, limit: 5, schema: target?.schema, table: target?.table }),
+  tables: (s: Scope) => get<Row[]>('explorer/tables', sc(s)),
+  table: (s: Scope, schema: string, table: string) =>
+    get<TableDetail>(`explorer/tables/${enc(schema)}/${enc(table)}`, sc(s)),
+  operations: (s: Scope, target?: { schema: string; table: string }) =>
+    get<Row[]>('explorer/operations', { ...sc(s), limit: 5, schema: target?.schema, table: target?.table }),
 }

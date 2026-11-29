@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { api, type Pool, type Row, type Server } from './api'
+import { api, type Pool, type Row, type Scope, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
 import { Toolbar, useData } from './Explorer'
 import { bar, ms } from './format'
@@ -88,11 +88,11 @@ const BANNER = [
 
 /** Information page: every section is a table, refreshed in the background. */
 /** Everything about one database. Remounted (key) when the database changes. */
-export function InfoTab({ db }: { db?: string }) {
-  const server = useData(() => api.server(db), [], 5_000)
-  const pool = useData(() => api.pool(db), [], 2_000)
-  const sessions = useData(() => api.activity(db), [], 5_000)
-  const settings = useData(() => api.settings(db), [])
+export function InfoTab({ scope }: { scope: Scope }) {
+  const server = useData(() => api.server(scope), [], 5_000)
+  const pool = useData(() => api.pool(scope), [], 2_000)
+  const sessions = useData(() => api.activity(scope), [], 5_000)
+  const settings = useData(() => api.settings(scope), [])
   const reload = () => [server, pool, sessions, settings].forEach((d) => d.reload())
 
   return (

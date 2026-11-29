@@ -170,3 +170,7 @@ html, body, #root { height: 100%; margin: 0; }
 .info-footer .toolbar { margin: 0; justify-content: flex-end; }
 .info-footer .toolbar .right { margin-left: 0; }
 .two-col section h3 { margin-top: 6px; }
+.db-select select + .dim { margin-left: 8px; }
+.server-card.down { border-color: #7f1d1d; }
+.server-card.down.selected { box-shadow: inset 3px 0 0 var(--red); background: #1a0f10; }
+.server-error { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; }

@@ -1,8 +1,8 @@
 package dev.pgaas.web;
 
 import dev.pgaas.pg.DashboardService;
-import dev.pgaas.pg.DatabaseRegistry;
-import dev.pgaas.pg.DatabaseRegistry.Db;
+import dev.pgaas.pg.PgServer.Db;
+import dev.pgaas.pg.ServerRegistry;
 import dev.pgaas.pg.PgInfoService;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,31 +13,39 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Read-only API: GET endpoints only, no user-supplied SQL. Every endpoint takes an optional
- * {@code db}: the database to read, defaulting to the configured one.
+ * Read-only API: GET endpoints only, no user-supplied SQL. Endpoints take an optional {@code server}
+ * (a configured server id, default the one behind spring.datasource) and {@code db} (a database on
+ * it, default the server's configured database).
  */
 @RestController
 @RequestMapping("/api")
 public class PgController {
 
     private final PgInfoService pg;
-    private final DatabaseRegistry registry;
+    private final ServerRegistry registry;
     private final DashboardService dashboard;
 
-    public PgController(PgInfoService pg, DatabaseRegistry registry, DashboardService dashboard) {
+    public PgController(PgInfoService pg, ServerRegistry registry, DashboardService dashboard) {
         this.pg = pg;
         this.registry = registry;
         this.dashboard = dashboard;
     }
 
+    /** Every server at a glance; servers that are down are listed with the error. */
+    @GetMapping("/servers")
+    public List<Map<String, Object>> servers() {
+        return dashboard.servers();
+    }
+
+    /** One server's summary and its databases. */
     @GetMapping("/dashboard")
-    public Map<String, Object> dashboard() {
-        return dashboard.dashboard();
+    public Map<String, Object> dashboard(@RequestParam(required = false) String server) {
+        return dashboard.dashboard(registry.server(server));
     }
 
     @GetMapping("/status")
-    public Map<String, Object> status(@RequestParam(required = false) String db) {
-        Db d = registry.resolve(db);
+    public Map<String, Object> status(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        Db d = registry.resolve(server, db);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("server", pg.server(d.jdbc()));
         out.put("pool", pg.pool(d.dataSource()));
@@ -45,32 +53,32 @@ public class PgController {
     }
 
     @GetMapping("/server")
-    public Map<String, Object> server(@RequestParam(required = false) String db) {
-        return pg.server(registry.resolve(db).jdbc());
+    public Map<String, Object> server(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        return pg.server(registry.resolve(server, db).jdbc());
     }
 
     @GetMapping("/pool")
-    public Map<String, Object> pool(@RequestParam(required = false) String db) {
-        return pg.pool(registry.resolve(db).dataSource());
+    public Map<String, Object> pool(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        return pg.pool(registry.resolve(server, db).dataSource());
     }
 
     @GetMapping("/databases")
-    public List<Map<String, Object>> databases() {
-        return pg.databases(registry.primary().jdbc());
+    public List<Map<String, Object>> databases(@RequestParam(required = false) String server) {
+        return pg.databases(registry.server(server).primary().jdbc());
     }
 
     @GetMapping("/activity")
-    public List<Map<String, Object>> activity(@RequestParam(required = false) String db) {
-        return pg.activity(registry.resolve(db).jdbc());
+    public List<Map<String, Object>> activity(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        return pg.activity(registry.resolve(server, db).jdbc());
     }
 
     @GetMapping("/tables")
-    public List<Map<String, Object>> tables(@RequestParam(required = false) String db) {
-        return pg.tables(registry.resolve(db).jdbc());
+    public List<Map<String, Object>> tables(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        return pg.tables(registry.resolve(server, db).jdbc());
     }
 
     @GetMapping("/settings")
-    public List<Map<String, Object>> settings(@RequestParam(required = false) String db) {
-        return pg.settings(registry.resolve(db).jdbc());
+    public List<Map<String, Object>> settings(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
+        return pg.settings(registry.resolve(server, db).jdbc());
     }
 }
