@@ -9,7 +9,7 @@ const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v
 const yes = (v: unknown) => (v ? <span className="green">✓</span> : <span className="dim">·</span>)
 
 /** Fetch on mount and whenever `deps` change; refetch every `every` ms when given. */
-function useData<T>(load: () => Promise<T>, deps: unknown[], every?: number) {
+export function useData<T>(load: () => Promise<T>, deps: unknown[], every?: number) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [at, setAt] = useState<Date | null>(null)
@@ -28,7 +28,7 @@ function useData<T>(load: () => Promise<T>, deps: unknown[], every?: number) {
   return { data, error, at, reload }
 }
 
-function Toolbar({ title, at, onReload, children }: { title: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
+export function Toolbar({ title, at, onReload, children }: { title: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
   return (
     <div className="toolbar">
       <span className="toolbar-title">{title}</span>
@@ -186,7 +186,7 @@ export function OpsTab({ selected }: { selected: Target | null }) {
       {data && <DataGrid columns={OPS_COLS} rows={data} rowKey={(r) => `${r.at}|${r.kind}|${r.detail}`} empty="(no operations recorded yet)" />}
       <p className="dim note">
         Postgres keeps no statement history, so this merges what it does record: the latest statement of each other
-        client session, and each table's last vacuum, analyze, sequential scan and index scan. PGaaS's own queries are left out.
+        client session, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out.
         Refreshes every 5 s.
       </p>
     </div>

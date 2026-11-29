@@ -101,6 +101,7 @@ public class PgInfoService {
                        left(regexp_replace(coalesce(query, ''), '\\s+', ' ', 'g'), 80) AS query
                   FROM pg_stat_activity
                  WHERE backend_type = 'client backend'
+                   AND coalesce(application_name, '') <> 'pgaas'  -- PGaas's own pool; see /api/pool
                  ORDER BY query_start DESC NULLS LAST
                 """);
     }

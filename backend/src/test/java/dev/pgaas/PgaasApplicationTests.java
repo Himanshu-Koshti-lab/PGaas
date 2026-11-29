@@ -114,6 +114,14 @@ class PgaasApplicationTests {
     }
 
     @Test
+    void sessionsShowOtherClientsButNotPgaasItself() throws Exception {
+        mvc.perform(get("/api/activity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].query", hasItem("SELECT count(*) FROM orders")))
+                .andExpect(jsonPath("$[*].application", not(hasItem("pgaas"))));
+    }
+
+    @Test
     void recentOperationsAreCappedAtFiveAndFilterByTable() throws Exception {
         mvc.perform(get("/api/explorer/operations"))
                 .andExpect(status().isOk())

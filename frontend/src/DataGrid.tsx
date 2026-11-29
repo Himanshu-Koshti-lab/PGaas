@@ -18,6 +18,8 @@ interface Props {
   onSelect?: (row: Row) => void
   onOpen?: (row: Row) => void
   empty?: string
+  /** Show the "(n rows)" line under the grid. */
+  footer?: boolean
 }
 
 function compare(a: unknown, b: unknown): number {
@@ -26,7 +28,7 @@ function compare(a: unknown, b: unknown): number {
 }
 
 /** Terminal-styled table with click-to-sort headers and optional row selection. */
-export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, empty = '(0 rows)' }: Props) {
+export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, empty = '(0 rows)', footer = true }: Props) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null)
 
   const sorted = useMemo(() => {
@@ -77,7 +79,7 @@ export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, em
           })}
         </tbody>
       </table>
-      <div className="dim grid-foot">({rows.length} row{rows.length === 1 ? '' : 's'})</div>
+      {footer && <div className="dim grid-foot">({rows.length} row{rows.length === 1 ? '' : 's'})</div>}
     </div>
   )
 }

@@ -105,7 +105,7 @@ public class ExplorerService {
      * The most recent operations, newest first. Postgres keeps no history of statements, so this
      * merges the timestamps it does keep: the last statement of every other client session
      * (pg_stat_activity) and each table's last vacuum, analyze, sequential scan and index scan
-     * (pg_stat_user_tables). PGaaS's own sessions are left out. With schema and table given,
+     * (pg_stat_user_tables). PGaas's own sessions are left out. With schema and table given,
      * only operations on that table are returned.
      */
     public List<Map<String, Object>> operations(String schema, String table, int limit) {

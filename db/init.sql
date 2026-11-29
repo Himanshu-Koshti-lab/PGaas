@@ -1,4 +1,4 @@
--- Read-only role PGaaS connects as. pg_monitor lets it see every session in pg_stat_activity.
+-- Read-only role PGaas connects as. pg_monitor lets it see every session in pg_stat_activity.
 CREATE ROLE pgaas_reader LOGIN PASSWORD 'reader';
 ALTER ROLE pgaas_reader SET default_transaction_read_only = on;
 GRANT CONNECT ON DATABASE pgaas TO pgaas_reader;
