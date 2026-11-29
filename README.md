@@ -1,8 +1,10 @@
 # PGaas — Postgres as a Service (read-only console)
 
-PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows what is going on in it through a terminal-styled React UI made of tables: the PG name, server details, the live state of the connection pool, tables, databases, sessions and settings.
+PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows what is going on in it through a terminal-styled React UI made of tables. A dashboard lists every database on the server. Pick one to see its server details, the live state of its connection pool, its sessions and settings, and its tables, each with its schema and recent operations.
 
-It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and the connection pool cannot write. The pool is set to read-only (`hikari.read-only`, `readOnlyMode=always`) and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. A test checks that a write through the pool fails.
+It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, including those opened for other databases, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
+
+The current version is **0.4.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
 ![PGaas dashboard](docs/dashboard.png)
 
@@ -29,6 +31,8 @@ cd frontend && npm install && npm run build && cd ..
 # 3. Run the backend: it serves both the API and the UI
 cd backend && ./mvnw spring-boot:run
 ```
+
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.4.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090.
 
@@ -70,7 +74,7 @@ The local Docker setup adds two demo databases: `inventory`, with a few tables, 
 
 ## Info
 
-Everything about the selected database. Every section is a table.
+Everything about the selected database. Every section is a table. The tab opens on the Server and Connection pool tables. The PGaas banner and the toolbar (database name, last update, refresh button) are at the bottom right, after Settings.
 
 It updates in the background: the pool every 2 s, and the server and sessions every 5 s.
 
@@ -115,3 +119,19 @@ Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/ta
 ```bash
 cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Docker
 ```
+
+The 12 tests cover:
+- the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
+- the dashboard's database list and switching database with `db`
+- writes being refused through the configured pool and through the per-database pools
+- unknown, closed (`template0`) and malformed database names being refused
+- `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `backend/` | Spring Boot app: `pg/` holds the read-only queries and the per-database pool registry, `web/` the REST controllers, `config/` caching for the UI |
+| `frontend/` | React app; `npm run build` writes into `backend/src/main/resources/static` |
+| `db/` | Init scripts for the local Postgres: the read-only role, sample data and demo databases |
+| `docs/` | Screenshots used here |

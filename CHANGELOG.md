@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.4.0 — 2026-11-29
+
+- **Dashboard** is the new landing tab: server totals and a card per database with size, connections, cache hit rate, commits, rollbacks, deadlocks, row changes and temp space.
+- **Choose a database:** click a card or use the selector in the tab bar. Info and Tables then show that database, and the choice is kept in the URL (`?db=`).
+- **Per-database pools:** PGaas opens a small read-only pool for each other database the first time it is picked (`PGAAS_POOL_MAX_PER_DB`, default 3). It opens only databases the user may connect to.
+- **Info** (renamed from Console) shows Server, Connection pool, Sessions and Settings. Its banner and toolbar moved to the bottom right. Sessions are limited to the selected database.
+- **Tables** holds each table's details: click a table to see its **Schema** and **Recent ops** underneath. These replace the separate Schema and Recent ops tabs.
+- The window title line at the top is gone.
+- Every API endpoint except `/api/dashboard` and `/api/databases` takes an optional `db` parameter.
+- The local Docker setup adds demo databases `inventory` and `archive` (no access).
+
+## 0.3.0 — 2026-11-29
+
+- The Console tab became an information page made of tables. The terminal prompt and its commands were removed.
+- The product name is spelled PGaas everywhere.
+- Sessions leave out PGaas's own connections.
+
+## 0.2.0 — 2026-11-29
+
+- Tables, Schema and Recent ops tabs.
+- Fixed browsers keeping an old UI after a rebuild.
+
+## 0.1.0 — 2026-11-29
+
+- First release: a read-only Postgres console with a Spring Boot backend and a terminal-style React UI.
