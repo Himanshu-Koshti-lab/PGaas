@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react'
-import { api, explorer, type Pool, type Row, type Server } from './api'
+import { api, type Pool, type Row, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
-import { SCHEMA_COLS, Toolbar, useData } from './Explorer'
+import { Toolbar, useData } from './Explorer'
 import { bar, ms } from './format'
-
-const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? ''))
 
 /** Two-column property/value grid. */
 const KV_COLS: Column[] = [
@@ -52,18 +50,6 @@ function poolRows(p: Pool): Row[] {
   ])
 }
 
-const TABLE_COLS: Column[] = [
-  { key: 'schema' },
-  { key: 'table', render: (r) => <span className="cyan">{String(r.table)}</span> },
-  { key: 'rows', align: 'right', render: (r) => n(r.rows) },
-  { key: 'columns', label: 'cols', align: 'right' },
-  { key: 'total_size', label: 'size', align: 'right', sortKey: 'total_bytes' },
-  { key: 'index_size', label: 'indexes', align: 'right' },
-  { key: 'dead_rows', label: 'dead', align: 'right', render: (r) => n(r.dead_rows) },
-  { key: 'seq_scans', label: 'seq scans', align: 'right', render: (r) => n(r.seq_scans) },
-  { key: 'idx_scans', label: 'idx scans', align: 'right', render: (r) => n(r.idx_scans) },
-]
-
 const SESSION_COLS: Column[] = [
   { key: 'pid', align: 'right' },
   { key: 'user' },
@@ -105,11 +91,9 @@ const BANNER = [
 export function InfoTab({ db }: { db?: string }) {
   const server = useData(() => api.server(db), [], 5_000)
   const pool = useData(() => api.pool(db), [], 2_000)
-  const tables = useData(() => explorer.tables(db), [], 10_000)
   const sessions = useData(() => api.activity(db), [], 5_000)
-  const schemas = useData(() => explorer.schemas(db), [], 10_000)
   const settings = useData(() => api.settings(db), [])
-  const reload = () => [server, pool, tables, schemas, sessions, settings].forEach((d) => d.reload())
+  const reload = () => [server, pool, sessions, settings].forEach((d) => d.reload())
 
   return (
     <div className="tab-body">
@@ -130,12 +114,6 @@ export function InfoTab({ db }: { db?: string }) {
         </Section>
       </div>
 
-      <Section title="Tables" error={tables.error}>
-        {tables.data && <DataGrid columns={TABLE_COLS} rows={tables.data} rowKey={(r) => `${r.schema}.${r.table}`} empty="(no user tables)" />}
-      </Section>
-      <Section title="Schemas" error={schemas.error}>
-        {schemas.data && <DataGrid columns={SCHEMA_COLS} rows={schemas.data} rowKey={(r) => String(r.schema)} />}
-      </Section>
       <Section title="Sessions" error={sessions.error}>
         {sessions.data && <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" />}
       </Section>

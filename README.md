@@ -72,15 +72,15 @@ The local Docker setup adds two demo databases: `inventory`, with a few tables, 
 
 Everything about the selected database. Every section is a table.
 
-![Info](docs/screenshot.png) It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
+It updates in the background: the pool every 2 s, and the server and sessions every 5 s.
+
+![Info](docs/screenshot.png)
 
 | Section | Shows |
 |---|---|
 | **Server** | PG name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone |
 | **Connection pool** | Pool name and type, usage bars for active, idle and total out of the maximum, waiting threads, and the configuration (sizes, timeouts, JDBC URL) |
-| **Tables** | User tables with rows, columns, size, index size, dead rows and scans |
-| **Schemas** | Schemas with owner, table and view counts, and size |
-| **Sessions** | Other clients' sessions from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
+| **Sessions** | Other clients' sessions on this database from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
 | **Settings** | Key settings from `pg_settings` |
 
 The status bar at the bottom shows the PG name and pool usage on every tab, refreshed every 3 seconds.

@@ -73,14 +73,6 @@ const INDEX_COLS: Column[] = [
   { key: 'definition', render: (r) => <span className="dim">{String(r.definition)}</span> },
 ]
 
-export const SCHEMA_COLS: Column[] = [
-  { key: 'schema', render: (r) => <span className="cyan">{String(r.schema)}</span> },
-  { key: 'owner' },
-  { key: 'tables', align: 'right' },
-  { key: 'views', align: 'right' },
-  { key: 'size', align: 'right' },
-]
-
 const KIND_TONE: Record<string, string> = {
   running: 'green', query: 'cyan', vacuum: 'magenta', autovacuum: 'magenta',
   analyze: 'blue', autoanalyze: 'blue', 'seq scan': 'yellow', 'index scan': 'yellow',
