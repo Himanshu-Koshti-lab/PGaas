@@ -4,7 +4,7 @@ PGaas watches any number of PostgreSQL servers from one place and shows what is 
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
-The current version is **0.4.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
+The current version is **0.5.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
 ![PGaas dashboard: every server, then the selected server's databases](docs/servers.png)
 
@@ -32,7 +32,7 @@ cd frontend && npm install && npm run build && cd ..
 cd backend && ./mvnw spring-boot:run
 ```
 
-To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.4.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.5.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090.
 

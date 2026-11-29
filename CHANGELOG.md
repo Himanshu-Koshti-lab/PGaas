@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-11-29
 
 - **Watch many servers:** list extra Postgres servers in `pgaas-servers.yml` (git-ignored; see `pgaas-servers.example.yml`). Each gets its own read-only pool (`PGAAS_POOL_MAX_PER_SERVER`, default 5).
 - **Dashboard** starts from all servers: totals across servers, a card per server (address, version, uptime, connections, databases, size, cache hit, commits, rollbacks, deadlocks), then the selected server's databases. A server that is down is shown with its error.
