@@ -54,30 +54,6 @@ const TABLE_COLS: Column[] = [
   { key: 'idx_scans', label: 'idx scans', align: 'right', render: (r) => n(r.idx_scans) },
 ]
 
-export function TablesTab({ selected, onSelect, onOpen }: { selected: Target | null; onSelect: (t: Target) => void; onOpen: (t: Target) => void }) {
-  const { data, error, at, reload } = useData(explorer.tables, [], 10_000)
-  const pick = (r: Row) => ({ schema: String(r.schema), table: String(r.table) })
-  return (
-    <div className="tab-body">
-      <Toolbar title="Tables" at={at} onReload={reload}>
-        <span className="dim">click to select · double-click for schema · click a header to sort</span>
-      </Toolbar>
-      {error && <pre className="red">error: {error}</pre>}
-      {data && (
-        <DataGrid
-          columns={TABLE_COLS}
-          rows={data}
-          rowKey={targetKey}
-          selected={selected ? targetKey(selected) : null}
-          onSelect={(r) => onSelect(pick(r))}
-          onOpen={(r) => onOpen(pick(r))}
-          empty="(no user tables)"
-        />
-      )}
-    </div>
-  )
-}
-
 const COLUMN_COLS: Column[] = [
   { key: 'position', label: '#', align: 'right' },
   { key: 'column', render: (r) => <span className={r.primary_key ? 'yellow' : 'cyan'}>{String(r.column)}</span> },
@@ -97,62 +73,13 @@ const INDEX_COLS: Column[] = [
   { key: 'definition', render: (r) => <span className="dim">{String(r.definition)}</span> },
 ]
 
-const SCHEMA_COLS: Column[] = [
+export const SCHEMA_COLS: Column[] = [
   { key: 'schema', render: (r) => <span className="cyan">{String(r.schema)}</span> },
   { key: 'owner' },
   { key: 'tables', align: 'right' },
   { key: 'views', align: 'right' },
   { key: 'size', align: 'right' },
 ]
-
-export function SchemaTab({ selected, onSelect }: { selected: Target | null; onSelect: (t: Target) => void }) {
-  const tables = useData(explorer.tables, [])
-  const schemas = useData(explorer.schemas, [])
-  const detail = useData<TableDetail | null>(
-    () => (selected ? explorer.table(selected.schema, selected.table) : Promise.resolve(null)),
-    [selected?.schema, selected?.table],
-  )
-
-  // Nothing selected yet: default to the first (largest) table.
-  useEffect(() => {
-    if (!selected && tables.data?.length) {
-      const r = tables.data[0]
-      onSelect({ schema: String(r.schema), table: String(r.table) })
-    }
-  }, [selected, tables.data, onSelect])
-
-  return (
-    <div className="tab-body">
-      <Toolbar
-        title={<>Schema{selected && <> · <span className="cyan">{targetKey(selected)}</span></>}</>}
-        at={detail.at}
-        onReload={() => { detail.reload(); schemas.reload(); tables.reload() }}
-      >
-        <select
-          value={selected ? targetKey(selected) : ''}
-          onChange={(e) => {
-            const r = tables.data?.find((t) => targetKey(t) === e.target.value)
-            if (r) onSelect({ schema: String(r.schema), table: String(r.table) })
-          }}
-        >
-          {!selected && <option value="">select a table…</option>}
-          {tables.data?.map((t) => <option key={targetKey(t)} value={targetKey(t)}>{targetKey(t)}</option>)}
-        </select>
-      </Toolbar>
-      {detail.error && <pre className="red">error: {detail.error}</pre>}
-      {detail.data && (
-        <>
-          <h3>Columns</h3>
-          <DataGrid columns={COLUMN_COLS} rows={detail.data.columns} rowKey={(r) => String(r.column)} />
-          <h3>Indexes</h3>
-          <DataGrid columns={INDEX_COLS} rows={detail.data.indexes} rowKey={(r) => String(r.name)} empty="(no indexes)" />
-        </>
-      )}
-      <h3>Schemas</h3>
-      {schemas.data && <DataGrid columns={SCHEMA_COLS} rows={schemas.data} rowKey={(r) => String(r.schema)} />}
-    </div>
-  )
-}
 
 const KIND_TONE: Record<string, string> = {
   running: 'green', query: 'cyan', vacuum: 'magenta', autovacuum: 'magenta',
@@ -168,27 +95,93 @@ const OPS_COLS: Column[] = [
   { key: 'detail', render: (r) => <span className="op-detail" title={String(r.detail)}>{String(r.detail)}</span> },
 ]
 
-export function OpsTab({ selected }: { selected: Target | null }) {
-  const [scope, setScope] = useState<'db' | 'table'>('db')
-  const target = scope === 'table' && selected ? selected : undefined
-  const { data, error, at, reload } = useData(() => explorer.operations(target), [target?.schema, target?.table], 5_000)
+const pick = (r: Row): Target => ({ schema: String(r.schema), table: String(r.table) })
+
+/**
+ * The database section: every user table in a grid, and below it detail tabs (Schema, Recent ops)
+ * for the selected table. The largest table is selected to start with.
+ */
+export function TablesTab({ selected, onSelect }: { selected: Target | null; onSelect: (t: Target) => void }) {
+  const { data, error, at, reload } = useData(explorer.tables, [], 10_000)
+
+  useEffect(() => {
+    const still = selected && data?.some((r) => targetKey(r) === targetKey(selected))
+    if (data?.length && !still) onSelect(pick(data[0]))
+  }, [data, selected, onSelect])
+
   return (
     <div className="tab-body">
-      <Toolbar title="Recent 5 operations" at={at} onReload={reload}>
-        <span className="seg-toggle">
-          <button className={scope === 'db' ? 'on' : ''} onClick={() => setScope('db')}>whole database</button>
-          <button className={scope === 'table' ? 'on' : ''} disabled={!selected} onClick={() => setScope('table')}>
-            {selected ? targetKey(selected) : 'no table selected'}
-          </button>
-        </span>
+      <Toolbar title="Tables" at={at} onReload={reload}>
+        <span className="dim">click a table to see its schema and recent operations · click a header to sort</span>
       </Toolbar>
+      {error && <pre className="red">error: {error}</pre>}
+      {data && (
+        <DataGrid
+          columns={TABLE_COLS}
+          rows={data}
+          rowKey={targetKey}
+          selected={selected ? targetKey(selected) : null}
+          onSelect={(r) => onSelect(pick(r))}
+          empty="(no user tables)"
+        />
+      )}
+      {selected && <TableDetailPanel target={selected} />}
+    </div>
+  )
+}
+
+type Detail = 'schema' | 'ops'
+
+function TableDetailPanel({ target }: { target: Target }) {
+  const [tab, setTab] = useState<Detail>('schema')
+  return (
+    <div className="detail">
+      <div className="detail-head">
+        <span className="detail-title cyan">{targetKey(target)}</span>
+        <nav className="subtabs">
+          <button className={tab === 'schema' ? 'active' : ''} onClick={() => setTab('schema')}>Schema</button>
+          <button className={tab === 'ops' ? 'active' : ''} onClick={() => setTab('ops')}>Recent ops</button>
+        </nav>
+      </div>
+      {tab === 'schema' ? <SchemaDetail target={target} /> : <OpsDetail target={target} />}
+    </div>
+  )
+}
+
+function SchemaDetail({ target }: { target: Target }) {
+  const { data, error } = useData<TableDetail>(() => explorer.table(target.schema, target.table), [target.schema, target.table])
+  if (error) return <pre className="red">error: {error}</pre>
+  if (!data) return <div className="dim">loading…</div>
+  return (
+    <>
+      <h3>Columns</h3>
+      <DataGrid columns={COLUMN_COLS} rows={data.columns} rowKey={(r) => String(r.column)} />
+      <h3>Indexes</h3>
+      <DataGrid columns={INDEX_COLS} rows={data.indexes} rowKey={(r) => String(r.name)} empty="(no indexes)" />
+    </>
+  )
+}
+
+function OpsDetail({ target }: { target: Target }) {
+  const [scope, setScope] = useState<'table' | 'db'>('table')
+  const t = scope === 'table' ? target : undefined
+  const { data, error, at } = useData(() => explorer.operations(t), [t?.schema, t?.table], 5_000)
+  return (
+    <>
+      <div className="toolbar">
+        <span className="toolbar-title">Recent 5 operations</span>
+        <span className="seg-toggle">
+          <button className={scope === 'table' ? 'on' : ''} onClick={() => setScope('table')}>this table</button>
+          <button className={scope === 'db' ? 'on' : ''} onClick={() => setScope('db')}>whole database</button>
+        </span>
+        <span className="dim right">{at ? `updated ${at.toLocaleTimeString()} · every 5 s` : 'loading…'}</span>
+      </div>
       {error && <pre className="red">error: {error}</pre>}
       {data && <DataGrid columns={OPS_COLS} rows={data} rowKey={(r) => `${r.at}|${r.kind}|${r.detail}`} empty="(no operations recorded yet)" />}
       <p className="dim note">
         Postgres keeps no statement history, so this merges what it does record: the latest statement of each other
         client session, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out.
-        Refreshes every 5 s.
       </p>
-    </div>
+    </>
   )
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { api, explorer, type Pool, type Row, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
-import { Toolbar, useData } from './Explorer'
+import { SCHEMA_COLS, Toolbar, useData } from './Explorer'
 import { bar, ms } from './format'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? ''))
@@ -109,22 +109,23 @@ const BANNER = [
 ].join('\n')
 
 /** Information page: every section is a table, refreshed in the background. */
-export function ConsoleTab() {
+export function InfoTab() {
   const server = useData(api.server, [], 5_000)
   const pool = useData(api.pool, [], 2_000)
   const tables = useData(explorer.tables, [], 10_000)
   const dbs = useData(api.databases, [], 10_000)
   const sessions = useData(api.activity, [], 5_000)
+  const schemas = useData(explorer.schemas, [], 10_000)
   const settings = useData(api.settings, [])
-  const reload = () => [server, pool, tables, dbs, sessions, settings].forEach((d) => d.reload())
+  const reload = () => [server, pool, tables, dbs, schemas, sessions, settings].forEach((d) => d.reload())
 
   return (
     <div className="tab-body">
       <div className="banner">
         <pre className="green">{BANNER}</pre>
-        <span className="dim">Postgres as a Service · read-only console</span>
+        <span className="dim">Postgres as a Service · read-only</span>
       </div>
-      <Toolbar title={<>Overview{server.data && <> · <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
+      <Toolbar title={<>Info{server.data && <> · <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
         <span className="dim">pool refreshes every 2 s · server and sessions every 5 s</span>
       </Toolbar>
 
@@ -142,6 +143,9 @@ export function ConsoleTab() {
       </Section>
       <Section title="Databases" error={dbs.error}>
         {dbs.data && <DataGrid columns={DB_COLS} rows={dbs.data} rowKey={(r) => String(r.name)} />}
+      </Section>
+      <Section title="Schemas" error={schemas.error}>
+        {schemas.data && <DataGrid columns={SCHEMA_COLS} rows={schemas.data} rowKey={(r) => String(r.schema)} />}
       </Section>
       <Section title="Sessions" error={sessions.error}>
         {sessions.data && <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" />}

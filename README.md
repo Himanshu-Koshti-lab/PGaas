@@ -4,7 +4,7 @@ PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and the connection pool cannot write. The pool is set to read-only (`hikari.read-only`, `readOnlyMode=always`) and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. A test checks that a write through the pool fails.
 
-![PGaas console](docs/screenshot.png)
+![PGaas info page](docs/screenshot.png)
 
 ## Stack
 
@@ -57,9 +57,9 @@ GRANT CONNECT ON DATABASE mydb TO pgaas_reader;
 GRANT pg_monitor TO pgaas_reader;
 ```
 
-## Console
+## Info
 
-The first tab is an overview where every section is a table. It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
+The landing tab. Every section is a table. It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
 
 | Section | Shows |
 |---|---|
@@ -67,24 +67,26 @@ The first tab is an overview where every section is a table. It updates in the b
 | **Connection pool** | Pool name and type, usage bars for active, idle and total out of the maximum, waiting threads, and the configuration (sizes, timeouts, JDBC URL) |
 | **Tables** | User tables with rows, columns, size, index size, dead rows and scans |
 | **Databases** | Databases on the server with owner, encoding, size and connections |
+| **Schemas** | Schemas with owner, table and view counts, and size |
 | **Sessions** | Other clients' sessions from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
 | **Settings** | Key settings from `pg_settings` |
 
 The status bar at the bottom shows the PG name and pool usage on every tab, refreshed every 3 seconds.
 
-## Explorer tabs
+## Tables
 
-Next to the console are three tabs. Switch with `Alt+1`…`Alt+4`, or open one directly with `#tables`, `#schema` or `#ops` at the end of the URL.
+The second tab is the database section. It lists every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
 
-| Tab | Shows |
+| Detail tab | Shows |
 |---|---|
-| **Tables** | Every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, sequential and index scans. Click a header to sort, click a row to select a table, and double-click to open its schema. |
-| **Schema** | The selected table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition), plus a list of schemas. |
-| **Recent ops** | The 5 most recent operations for the whole database or for the selected table, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out. |
+| **Schema** | The table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition) |
+| **Recent ops** | The 5 most recent operations on this table, or on the whole database, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out. |
 
-| Tables | Schema | Recent ops |
-|---|---|---|
-| ![Tables](docs/tab-tables.png) | ![Schema](docs/tab-schema.png) | ![Recent ops](docs/tab-ops.png) |
+The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Info) and `Alt+2` (Tables), or open Tables directly with `#tables` at the end of the URL.
+
+| Tables with Schema | Tables with Recent ops |
+|---|---|
+| ![Tables with Schema](docs/tab-tables.png) | ![Tables with Recent ops](docs/tab-table-ops.png) |
 
 ## API
 
