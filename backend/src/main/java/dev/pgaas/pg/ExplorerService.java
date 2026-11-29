@@ -12,13 +12,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ExplorerService {
 
-    private final JdbcTemplate jdbc;
-
-    public ExplorerService(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    public List<Map<String, Object>> tables() {
+    public List<Map<String, Object>> tables(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT t.schemaname                                        AS schema,
                        t.relname                                           AS "table",
@@ -39,7 +33,7 @@ public class ExplorerService {
                 """);
     }
 
-    public List<Map<String, Object>> schemas() {
+    public List<Map<String, Object>> schemas(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT n.nspname                                   AS schema,
                        pg_get_userbyid(n.nspowner)                 AS owner,
@@ -56,7 +50,7 @@ public class ExplorerService {
                 """);
     }
 
-    public List<Map<String, Object>> columns(String schema, String table) {
+    public List<Map<String, Object>> columns(JdbcTemplate jdbc, String schema, String table) {
         return jdbc.queryForList("""
                 SELECT a.attnum                                    AS position,
                        a.attname                                   AS "column",
@@ -83,7 +77,7 @@ public class ExplorerService {
                 """, schema, table);
     }
 
-    public List<Map<String, Object>> indexes(String schema, String table) {
+    public List<Map<String, Object>> indexes(JdbcTemplate jdbc, String schema, String table) {
         return jdbc.queryForList("""
                 SELECT i.relname                                     AS name,
                        ix.indisprimary                               AS primary_key,
@@ -108,7 +102,7 @@ public class ExplorerService {
      * (pg_stat_user_tables). PGaas's own sessions are left out. With schema and table given,
      * only operations on that table are returned.
      */
-    public List<Map<String, Object>> operations(String schema, String table, int limit) {
+    public List<Map<String, Object>> operations(JdbcTemplate jdbc, String schema, String table, int limit) {
         return jdbc.queryForList("""
                 WITH ops AS (
                     SELECT a.query_start                                     AS at,

@@ -15,6 +15,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.Statement;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Assumptions;
@@ -25,6 +26,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import dev.pgaas.pg.DatabaseRegistry;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
@@ -52,7 +54,15 @@ class PgaasApplicationTests {
             st.execute("CREATE INDEX orders_customer_idx ON orders (customer_id)");
             st.execute("INSERT INTO customers (name) VALUES ('a'), ('b')");
             st.execute("ANALYZE customers");
-            st.execute("SELECT count(*) FROM orders");
+            st.execute("CREATE DATABASE sales");
+        }
+        try (Connection sales = DriverManager.getConnection(
+                postgres.getJdbcUrl().replace("/demo", "/sales"), postgres.getUsername(), postgres.getPassword());
+             Statement st = sales.createStatement()) {
+            st.execute("CREATE TABLE invoices (id int PRIMARY KEY, amount numeric)");
+        }
+        try (Statement st = admin.createStatement()) {
+            st.execute("SELECT count(*) FROM orders"); // stays this session's latest statement
         }
     }
 
@@ -62,6 +72,7 @@ class PgaasApplicationTests {
     }
 
     @Autowired MockMvc mvc;
+    @Autowired DatabaseRegistry registry;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -149,5 +160,47 @@ class PgaasApplicationTests {
             assertThat(res.headers().firstValue("Cache-Control")).hasValue("no-cache");
             assertThat(res.headers().firstValue("Last-Modified")).isEmpty();
         }
+    }
+
+    @Test
+    void dashboardListsEveryDatabase() throws Exception {
+        mvc.perform(get("/api/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.primary").value("demo"))
+                .andExpect(jsonPath("$.server.databases").value(3))
+                .andExpect(jsonPath("$.databases[*].name", hasItem("sales")))
+                .andExpect(jsonPath("$.databases[?(@.name == 'sales')].accessible").value(hasItem(true)));
+    }
+
+    @Test
+    void dbParameterSwitchesDatabase() throws Exception {
+        mvc.perform(get("/api/status").param("db", "sales"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.server.database").value("sales"))
+                .andExpect(jsonPath("$.server.session_read_only").value("on"))
+                .andExpect(jsonPath("$.pool.name").value("pgaas-pool-sales"))
+                .andExpect(jsonPath("$.pool.readOnly").value(true));
+        mvc.perform(get("/api/explorer/tables").param("db", "sales"))
+                .andExpect(jsonPath("$[*].table", hasItem("invoices")))
+                .andExpect(jsonPath("$[*].table", not(hasItem("orders"))));
+        mvc.perform(get("/api/explorer/tables/public/invoices").param("db", "sales"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.columns[0].column").value("id"));
+        mvc.perform(get("/api/explorer/tables").param("db", "demo"))
+                .andExpect(jsonPath("$[*].table", hasItem("orders")));
+    }
+
+    @Test
+    void perDatabasePoolsRefuseWrites() {
+        JdbcTemplate sales = registry.resolve("sales").jdbc();
+        assertThatThrownBy(() -> sales.execute("CREATE TABLE should_fail (id int)"))
+                .hasMessageContaining("read-only transaction");
+    }
+
+    @Test
+    void unknownOrClosedDatabasesAreRefused() throws Exception {
+        mvc.perform(get("/api/status").param("db", "nope")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/status").param("db", "template0")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/status").param("db", "demo?ssl=false")).andExpect(status().isNotFound());
     }
 }

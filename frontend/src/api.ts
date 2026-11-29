@@ -40,8 +40,12 @@ export interface Status {
   pool: Pool
 }
 
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`/api/${path}`)
+type Params = Record<string, string | number | undefined>
+
+async function get<T>(path: string, params: Params = {}): Promise<T> {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v))
+  const res = await fetch(`/api/${path}${q.size ? `?${q}` : ''}`)
   const body = await res.json().catch(() => ({}))
   if (!res.ok) {
     const detail = body?.detail ? `: ${body.detail}` : ''
@@ -50,14 +54,35 @@ async function get<T>(path: string): Promise<T> {
   return body as T
 }
 
+export interface DashboardData {
+  server: {
+    version: string
+    host: string
+    port: number
+    in_recovery: boolean
+    uptime: string
+    connections: number
+    max_connections: number
+    databases: number
+    total_size: string
+  }
+  /** The configured database. */
+  primary: string
+  /** Databases PGaas has a pool open for. */
+  open: string[]
+  databases: Row[]
+}
+
+/** Every call takes the database to read; undefined means the configured one. */
 export const api = {
-  status: () => get<Status>('status'),
-  server: () => get<Server>('server'),
-  pool: () => get<Pool>('pool'),
+  dashboard: () => get<DashboardData>('dashboard'),
+  status: (db?: string) => get<Status>('status', { db }),
+  server: (db?: string) => get<Server>('server', { db }),
+  pool: (db?: string) => get<Pool>('pool', { db }),
   databases: () => get<Row[]>('databases'),
-  activity: () => get<Row[]>('activity'),
-  tables: () => get<Row[]>('tables'),
-  settings: () => get<Row[]>('settings'),
+  activity: (db?: string) => get<Row[]>('activity', { db }),
+  tables: (db?: string) => get<Row[]>('tables', { db }),
+  settings: (db?: string) => get<Row[]>('settings', { db }),
 }
 
 export interface TableDetail {
@@ -70,9 +95,10 @@ export interface TableDetail {
 const enc = encodeURIComponent
 
 export const explorer = {
-  tables: () => get<Row[]>('explorer/tables'),
-  schemas: () => get<Row[]>('explorer/schemas'),
-  table: (schema: string, table: string) => get<TableDetail>(`explorer/tables/${enc(schema)}/${enc(table)}`),
-  operations: (target?: { schema: string; table: string }) =>
-    get<Row[]>(`explorer/operations?limit=5${target ? `&schema=${enc(target.schema)}&table=${enc(target.table)}` : ''}`),
+  tables: (db?: string) => get<Row[]>('explorer/tables', { db }),
+  schemas: (db?: string) => get<Row[]>('explorer/schemas', { db }),
+  table: (db: string | undefined, schema: string, table: string) =>
+    get<TableDetail>(`explorer/tables/${enc(schema)}/${enc(table)}`, { db }),
+  operations: (db: string | undefined, target?: { schema: string; table: string }) =>
+    get<Row[]>('explorer/operations', { db, limit: 5, schema: target?.schema, table: target?.table }),
 }

@@ -38,3 +38,7 @@ management:
   endpoint:
     health:
       show-details: always
+
+pgaas:
+  # Pool size for each extra database opened from the dashboard (the configured one uses hikari above).
+  per-database-pool-max: ${PGAAS_POOL_MAX_PER_DB:3}
