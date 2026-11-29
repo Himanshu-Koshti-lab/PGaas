@@ -71,13 +71,31 @@ GRANT pg_monitor TO pgaas_reader;
 | `settings` | Key settings from `pg_settings` |
 | `history`, `clear`, `help` | Shell helpers |
 
+| `open tables\|schema\|ops` | Switch to an explorer tab |
+
 Keys: `↑`/`↓` for history, `Tab` to complete, `Ctrl+L` to clear. The status bar at the bottom shows the PG name and pool usage and refreshes every 3 seconds.
+
+## Explorer tabs
+
+Next to the console are three tabs. Switch with `Alt+1`…`Alt+4`, or open one directly with `#tables`, `#schema` or `#ops` at the end of the URL.
+
+| Tab | Shows |
+|---|---|
+| **Tables** | Every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, sequential and index scans. Click a header to sort, click a row to select a table, and double-click to open its schema. |
+| **Schema** | The selected table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition), plus a list of schemas. |
+| **Recent ops** | The 5 most recent operations for the whole database or for the selected table, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaaS's own queries are left out. |
+
+| Tables | Schema | Recent ops |
+|---|---|---|
+| ![Tables](docs/tab-tables.png) | ![Schema](docs/tab-schema.png) | ![Recent ops](docs/tab-ops.png) |
 
 ## API
 
 All endpoints are `GET`:
 
 `/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
+
+Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/tables/{schema}/{table}` (columns and indexes) · `/api/explorer/operations?limit=5[&schema=…&table=…]`
 
 ## Tests
 

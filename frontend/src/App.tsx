@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { api, type Pool, type Status } from './api'
 import { bar, kv, ms, table } from './format'
+import { OpsTab, SchemaTab, TablesTab, type Target } from './Explorer'
+
+type Tab = 'console' | 'tables' | 'schema' | 'ops'
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'console', label: 'Console' },
+  { id: 'tables', label: 'Tables' },
+  { id: 'schema', label: 'Schema' },
+  { id: 'ops', label: 'Recent ops' },
+]
 
 type Entry = { id: number; node: ReactNode }
 
@@ -22,6 +31,7 @@ const COMMANDS: Record<string, string> = {
   activity: 'client sessions (pg_stat_activity)',
   tables: 'largest tables in this database',
   settings: 'key server settings (pg_settings)',
+  open: 'open a tab: open tables | schema | ops (Alt+1…4)',
   history: 'commands entered this session',
   clear: 'clear the screen (Ctrl+L)',
 }
@@ -59,6 +69,8 @@ export default function App() {
   const [statusErr, setStatusErr] = useState<string | null>(null)
   const [watching, setWatching] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'console')
+  const [selected, setSelected] = useState<Target | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const watchId = useRef<number | null>(null)
@@ -82,6 +94,20 @@ export default function App() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: 'end' })
   }, [entries])
+
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      const i = Number(e.key) - 1
+      if (e.altKey && i >= 0 && i < TABS.length) { e.preventDefault(); setTab(TABS[i].id) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  useEffect(() => {
+    if (tab === 'console') inputRef.current?.focus()
+    window.history.replaceState(null, '', tab === 'console' ? window.location.pathname : `#${tab}`)
+  }, [tab])
 
   const stopWatch = useCallback(() => {
     if (watchId.current !== null) {
@@ -164,6 +190,13 @@ export default function App() {
         case 'settings':
           print(<pre>{table(await api.settings())}</pre>)
           break
+        case 'open': {
+          const want = line.split(/\s+/)[1]
+          const t = TABS.find((x) => x.id === want || x.label.toLowerCase().startsWith(want ?? '\0'))
+          if (t) setTab(t.id)
+          else print(<pre className="red">{`usage: open ${TABS.map((x) => x.id).join(' | ')}`}</pre>)
+          break
+        }
         case 'history':
           print(<pre>{history.map((h, i) => `${String(i + 1).padStart(4)}  ${h}`).join('\n') || '(empty)'}</pre>)
           break
@@ -224,13 +257,26 @@ export default function App() {
 
   const p = status?.pool
   return (
-    <div className="window" onClick={() => window.getSelection()?.isCollapsed && inputRef.current?.focus()}>
+    <div className="window">
       <div className="titlebar">
         <span className="dot r" /><span className="dot y" /><span className="dot g" />
         <span className="title">pgaas — {status ? `${status.server.user}@${status.server.host}:${status.server.port}/${db}` : 'connecting'}</span>
       </div>
 
-      <div className="screen">
+      <nav className="tabbar">
+        {TABS.map((t, i) => (
+          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={`Alt+${i + 1}`}>
+            <span className="dim">{i + 1}:</span>{t.label}
+            {t.id !== 'console' && t.id !== 'tables' && selected && <span className="dim"> · {selected.table}</span>}
+          </button>
+        ))}
+      </nav>
+
+      {tab === 'tables' && <div className="panel"><TablesTab selected={selected} onSelect={setSelected} onOpen={(t) => { setSelected(t); setTab('schema') }} /></div>}
+      {tab === 'schema' && <div className="panel"><SchemaTab selected={selected} onSelect={setSelected} /></div>}
+      {tab === 'ops' && <div className="panel"><OpsTab selected={selected} /></div>}
+
+      <div className="screen" hidden={tab !== 'console'} onClick={() => window.getSelection()?.isCollapsed && inputRef.current?.focus()}>
         {entries.map((x) => <div key={x.id}>{x.node}</div>)}
         {!watching && (
           <div className="inputline">

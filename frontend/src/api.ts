@@ -59,3 +59,20 @@ export const api = {
   tables: () => get<Row[]>('tables'),
   settings: () => get<Row[]>('settings'),
 }
+
+export interface TableDetail {
+  schema: string
+  table: string
+  columns: Row[]
+  indexes: Row[]
+}
+
+const enc = encodeURIComponent
+
+export const explorer = {
+  tables: () => get<Row[]>('explorer/tables'),
+  schemas: () => get<Row[]>('explorer/schemas'),
+  table: (schema: string, table: string) => get<TableDetail>(`explorer/tables/${enc(schema)}/${enc(table)}`),
+  operations: (target?: { schema: string; table: string }) =>
+    get<Row[]>(`explorer/operations?limit=5${target ? `&schema=${enc(target.schema)}&table=${enc(target.table)}` : ''}`),
+}

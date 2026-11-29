@@ -4,6 +4,13 @@ server:
 spring:
   application:
     name: pgaas
+  web:
+    resources:
+      cache:
+        # Build timestamps are fixed at 1980, so Last-Modified is useless; see WebConfig.
+        use-last-modified: false
+        cachecontrol:
+          no-cache: true
   datasource:
     url: ${PGAAS_DB_URL:jdbc:postgresql://localhost:5433/pgaas}
     username: ${PGAAS_DB_USER:pgaas_reader}
