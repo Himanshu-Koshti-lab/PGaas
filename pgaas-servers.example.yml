@@ -1,0 +1,16 @@
+# Copy to pgaas-servers.yml (git-ignored) and list the other Postgres servers PGaas should watch.
+# The server behind PGAAS_DB_URL is always included, with the id PGAAS_SERVER_NAME (default "pgaas").
+#
+# PGaas only reads: every pool is read-only (read-only flag, readOnlyMode=always, read-only sessions),
+# whatever the login may do. A read-only role granted pg_monitor is still the safest choice.
+# Another location: set PGAAS_SERVERS_FILE=/path/to/servers.yml.
+pgaas:
+  servers:
+    - id: orders            # used in URLs (?server=orders): lowercase letters, digits, dashes
+      url: jdbc:postgresql://db1.internal:5432/orders
+      username: pgaas_reader
+      password: change-me
+    - id: analytics
+      url: jdbc:postgresql://localhost:55432/analytics
+      username: pgaas_reader
+      password: change-me

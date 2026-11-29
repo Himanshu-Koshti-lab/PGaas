@@ -26,7 +26,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import dev.pgaas.pg.DatabaseRegistry;
+import dev.pgaas.pg.ServerRegistry;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.junit.jupiter.Container;
@@ -41,6 +43,23 @@ class PgaasApplicationTests {
     @Container
     @ServiceConnection
     static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine").withDatabaseName("demo");
+
+    /** A second server, watched through pgaas.servers. */
+    @Container
+    static PostgreSQLContainer other = new PostgreSQLContainer("postgres:17-alpine").withDatabaseName("shop");
+
+    @DynamicPropertySource
+    static void servers(DynamicPropertyRegistry r) {
+        r.add("pgaas.servers[0].id", () -> "other");
+        r.add("pgaas.servers[0].url", other::getJdbcUrl);
+        r.add("pgaas.servers[0].username", other::getUsername);
+        r.add("pgaas.servers[0].password", other::getPassword);
+        // Nothing listens on port 1: this server must show as down without breaking the others.
+        r.add("pgaas.servers[1].id", () -> "ghost");
+        r.add("pgaas.servers[1].url", () -> "jdbc:postgresql://127.0.0.1:1/nothing");
+        r.add("pgaas.servers[1].username", () -> "nobody");
+        r.add("pgaas.servers[1].password", () -> "x");
+    }
 
     /** Admin session standing in for another client: owns the fixtures and leaves a last query behind. */
     static Connection admin;
@@ -61,6 +80,9 @@ class PgaasApplicationTests {
              Statement st = sales.createStatement()) {
             st.execute("CREATE TABLE invoices (id int PRIMARY KEY, amount numeric)");
         }
+        try (Connection shop = other.createConnection(""); Statement st = shop.createStatement()) {
+            st.execute("CREATE TABLE carts (id int PRIMARY KEY, items int)");
+        }
         try (Statement st = admin.createStatement()) {
             st.execute("SELECT count(*) FROM orders"); // stays this session's latest statement
         }
@@ -72,7 +94,7 @@ class PgaasApplicationTests {
     }
 
     @Autowired MockMvc mvc;
-    @Autowired DatabaseRegistry registry;
+    @Autowired ServerRegistry registry;
     @Autowired JdbcTemplate jdbc;
 
     @Test
@@ -192,7 +214,7 @@ class PgaasApplicationTests {
 
     @Test
     void perDatabasePoolsRefuseWrites() {
-        JdbcTemplate sales = registry.resolve("sales").jdbc();
+        JdbcTemplate sales = registry.resolve(null, "sales").jdbc();
         assertThatThrownBy(() -> sales.execute("CREATE TABLE should_fail (id int)"))
                 .hasMessageContaining("read-only transaction");
     }
@@ -202,5 +224,52 @@ class PgaasApplicationTests {
         mvc.perform(get("/api/status").param("db", "nope")).andExpect(status().isNotFound());
         mvc.perform(get("/api/status").param("db", "template0")).andExpect(status().isNotFound());
         mvc.perform(get("/api/status").param("db", "demo?ssl=false")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void serversListsEveryServerAndReportsTheDownOne() throws Exception {
+        mvc.perform(get("/api/servers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id").value(org.hamcrest.Matchers.contains("pgaas", "other", "ghost")))
+                .andExpect(jsonPath("$[0].status").value("up"))
+                .andExpect(jsonPath("$[0].primary").value(true))
+                .andExpect(jsonPath("$[1].status").value("up"))
+                .andExpect(jsonPath("$[1].database").value("shop"))
+                .andExpect(jsonPath("$[1].version").exists())
+                .andExpect(jsonPath("$[2].status").value("down"))
+                .andExpect(jsonPath("$[2].error").exists());
+    }
+
+    @Test
+    void serverParameterReadsTheOtherServer() throws Exception {
+        mvc.perform(get("/api/status").param("server", "other"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.server.database").value("shop"))
+                .andExpect(jsonPath("$.server.session_read_only").value("on"))
+                .andExpect(jsonPath("$.pool.name").value("pgaas-pool@other"))
+                .andExpect(jsonPath("$.pool.readOnly").value(true));
+        mvc.perform(get("/api/explorer/tables").param("server", "other"))
+                .andExpect(jsonPath("$[*].table", hasItem("carts")))
+                .andExpect(jsonPath("$[*].table", not(hasItem("orders"))));
+        mvc.perform(get("/api/dashboard").param("server", "other"))
+                .andExpect(jsonPath("$.server.id").value("other"))
+                .andExpect(jsonPath("$.primary").value("shop"));
+        mvc.perform(get("/api/status").param("server", "other").param("db", "postgres"))
+                .andExpect(jsonPath("$.server.database").value("postgres"))
+                .andExpect(jsonPath("$.pool.name").value("pgaas-pool@other-postgres"));
+    }
+
+    @Test
+    void otherServerPoolsRefuseWrites() {
+        assertThatThrownBy(() -> registry.resolve("other", null).jdbc().execute("CREATE TABLE should_fail (id int)"))
+                .hasMessageContaining("read-only transaction");
+        assertThatThrownBy(() -> registry.resolve("other", "postgres").jdbc().execute("CREATE TABLE should_fail (id int)"))
+                .hasMessageContaining("read-only transaction");
+    }
+
+    @Test
+    void unknownOrDownServers() throws Exception {
+        mvc.perform(get("/api/status").param("server", "nope")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/status").param("server", "ghost")).andExpect(status().isServiceUnavailable());
     }
 }

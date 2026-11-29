@@ -7,3 +7,6 @@ backend/src/main/resources/static/
 .env
 .idea/
 .vscode/
+
+# Local server list with passwords (see pgaas-servers.example.yml)
+pgaas-servers.yml

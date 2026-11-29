@@ -1,12 +1,12 @@
 # PGaas — Postgres as a Service (read-only console)
 
-PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows what is going on in it through a terminal-styled React UI made of tables. A dashboard lists every database on the server. Pick one to see its server details, the live state of its connection pool, its sessions and settings, and its tables, each with its schema and recent operations.
+PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a terminal-styled React UI made of tables. The dashboard lists every server with its health and size. Pick a server to see its databases, then pick a database to see its server details, the live state of its connection pool, its sessions and settings, and its tables, each with its schema and recent operations.
 
-It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, including those opened for other databases, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
+It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
 The current version is **0.4.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
-![PGaas dashboard](docs/dashboard.png)
+![PGaas dashboard: every server, then the selected server's databases](docs/servers.png)
 
 ## Stack
 
@@ -51,6 +51,9 @@ Set these environment variables. Use a role that can only read, ideally one gran
 | `PGAAS_POOL_MAX` | `10` |
 | `PGAAS_POOL_MIN_IDLE` | `2` |
 | `PGAAS_POOL_MAX_PER_DB` | `3` (pool size for each other database opened from the dashboard) |
+| `PGAAS_SERVER_NAME` | `pgaas` (id of the server behind `PGAAS_DB_URL`) |
+| `PGAAS_POOL_MAX_PER_SERVER` | `5` (pool size for each server listed in the servers file) |
+| `PGAAS_SERVERS_FILE` | `../pgaas-servers.yml` (more servers to watch; see below) |
 | `PGAAS_PORT` | `8090` |
 
 A read-only role on your own server:
@@ -62,13 +65,38 @@ GRANT CONNECT ON DATABASE mydb TO pgaas_reader;
 GRANT pg_monitor TO pgaas_reader;
 ```
 
+## Watching more servers
+
+The server behind `PGAAS_DB_URL` is always watched. To add more, copy `pgaas-servers.example.yml` to `pgaas-servers.yml` in the repo root and list them:
+
+```yaml
+pgaas:
+  servers:
+    - id: rpaas                 # used in URLs (?server=rpaas)
+      url: jdbc:postgresql://localhost:5432/rpaas
+      username: pgaas_reader
+      password: change-me
+```
+
+`pgaas-servers.yml` is git-ignored because it holds passwords. Point `PGAAS_SERVERS_FILE` at another path if you keep it elsewhere, for example when running the jar from another folder.
+
+Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERVER` connections, closed when idle). PGaas never writes, whatever the login may do, though a read-only role granted `pg_monitor` is still the safest choice. A server that is down doesn't stop PGaas: the dashboard marks it **down** with the error and the others keep working.
+
 ## Dashboard
 
-The landing tab. It shows the server (version, uptime, connections out of the maximum, number of databases, total size) and a card for every database: size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space.
+The landing tab, in three parts:
 
-Click a card, or use the **database** selector at the top right of every tab, to choose the database that Info and Tables show. The choice is kept in the URL (`?db=inventory`), so a view can be linked.
+- **Totals across all servers:** servers up, databases, connections, total size and the Postgres versions in use.
+- **Servers:** a card for each server with its address, login, version, uptime, connections, databases, size, cache hit rate, commits, rollbacks and deadlocks, or the error if it is down.
+- **Databases on the selected server:** a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space.
 
-PGaas reads the configured database through its own pool. For any other database it opens a small pool the first time you pick it: the same user and the same read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the user may connect to. Others are shown locked ("no access").
+Click a server card, or use the **server** selector at the top right of every tab, to choose the server. Then click a database card, or use the **database** selector, to choose what Info and Tables show. Both choices are kept in the URL (`?server=rpaas&db=rpaas`), so a view can be linked.
+
+On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
+
+| A selected server and its databases | Tables on another server | Info on another server |
+|---|---|---|
+| ![Selected server](docs/server-selected.png) | ![Tables](docs/other-server-tables.png) | ![Info](docs/other-server-info.png) |
 
 The local Docker setup adds two demo databases: `inventory`, with a few tables, and `archive`, which `pgaas_reader` may not connect to. These scripts run only when the data volume is first created, so to add them to an older setup, run `docker compose down -v && docker compose up -d` (this deletes the local demo data).
 
@@ -108,9 +136,11 @@ The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Dash
 
 All endpoints are `GET`:
 
-`/api/dashboard` · `/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
+`/api/servers` · `/api/dashboard` · `/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
 
-Every endpoint except `/api/dashboard` and `/api/databases` takes an optional `db` parameter that chooses the database, for example `/api/status?db=inventory`. Without it, they read the configured database.
+- `/api/servers` lists every server with its summary, or `"status": "down"` and the error.
+- Every other endpoint takes an optional `server` (a server id; default: the server behind `PGAAS_DB_URL`).
+- Endpoints that read one database also take `db` (default: that server's configured database), for example `/api/status?server=rpaas&db=postgres`. `/api/dashboard` and `/api/databases` read the whole server.
 
 Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/tables/{schema}/{table}` (columns and indexes) · `/api/explorer/operations?limit=5[&schema=…&table=…]`
 
@@ -120,18 +150,19 @@ Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/ta
 cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Docker
 ```
 
-The 12 tests cover:
+The 16 tests run two Postgres servers plus one unreachable address, and cover:
 - the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
-- the dashboard's database list and switching database with `db`
-- writes being refused through the configured pool and through the per-database pools
-- unknown, closed (`template0`) and malformed database names being refused
+- the server list (including a server that is down), reading another server with `server`, the dashboard's database list, and switching database with `db`
+- writes being refused through every kind of pool: the configured one, other servers' pools, and per-database pools
+- unknown servers, and unknown, closed (`template0`) or malformed database names, being refused
 - `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `backend/` | Spring Boot app: `pg/` holds the read-only queries and the per-database pool registry, `web/` the REST controllers, `config/` caching for the UI |
+| `backend/` | Spring Boot app: `pg/` holds the read-only queries, the server registry and each server's pools, `web/` the REST controllers, `config/` caching for the UI |
+| `pgaas-servers.example.yml` | Template for `pgaas-servers.yml`, the git-ignored list of extra servers |
 | `frontend/` | React app; `npm run build` writes into `backend/src/main/resources/static` |
 | `db/` | Init scripts for the local Postgres: the read-only role, sample data and demo databases |
 | `docs/` | Screenshots used here |

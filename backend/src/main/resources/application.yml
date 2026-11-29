@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: pgaas
+  config:
+    # Extra servers (pgaas.servers) with their passwords live in a file outside the repo's tracked
+    # files. Default: pgaas-servers.yml in the repo root (the backend runs from backend/).
+    import: optional:file:${PGAAS_SERVERS_FILE:../pgaas-servers.yml}
   web:
     resources:
       cache:
@@ -40,5 +44,12 @@ management:
       show-details: always
 
 pgaas:
-  # Pool size for each extra database opened from the dashboard (the configured one uses hikari above).
+  # Id of the server behind spring.datasource above.
+  server-name: ${PGAAS_SERVER_NAME:pgaas}
+  # Pool size for each extra database opened from the dashboard (a server's own database uses hikari above).
   per-database-pool-max: ${PGAAS_POOL_MAX_PER_DB:3}
+  # Pool size for the configured database of each server listed under pgaas.servers.
+  server-pool-max: ${PGAAS_POOL_MAX_PER_SERVER:5}
+  # More servers to watch go under pgaas.servers, usually in a local file kept out of git
+  # (see pgaas-servers.example.yml and spring.config.import above).
+

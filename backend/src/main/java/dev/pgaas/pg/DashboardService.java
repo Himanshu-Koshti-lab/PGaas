@@ -1,22 +1,103 @@
 package dev.pgaas.pg;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-/** Server-wide view for the dashboard: every database with its activity, read through the configured pool. */
+/** Dashboard data: every server at a glance, and every database on one server. */
 @Service
 public class DashboardService {
 
-    private final DatabaseRegistry registry;
+    /** How long one server may take to answer before it is reported as not responding. */
+    private static final Duration SERVER_TIMEOUT = Duration.ofSeconds(4);
 
-    public DashboardService(DatabaseRegistry registry) {
-        this.registry = registry;
+    private final ServerRegistry servers;
+
+    public DashboardService(ServerRegistry servers) {
+        this.servers = servers;
     }
 
-    public Map<String, Object> dashboard() {
-        var jdbc = registry.primary().jdbc();
+    /** One row per server, queried in parallel; a server that is down gets status "down" and the error. */
+    public List<Map<String, Object>> servers() {
+        try (ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Map.Entry<PgServer, Future<Map<String, Object>>>> calls = servers.all().stream()
+                    .map(s -> Map.entry(s, pool.submit(() -> summary(s.primary().jdbc()))))
+                    .toList();
+            long deadline = System.nanoTime() + SERVER_TIMEOUT.toNanos();
+            return calls.stream().map(c -> {
+                PgServer s = c.getKey();
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", s.id());
+                row.put("address", s.address());
+                row.put("database", s.primary().name());
+                row.put("primary", s == servers.primary());
+                row.put("open", s.openDatabases());
+                try {
+                    row.putAll(c.getValue().get(Math.max(0, deadline - System.nanoTime()), TimeUnit.NANOSECONDS));
+                    row.put("status", "up");
+                } catch (TimeoutException e) {
+                    c.getValue().cancel(true);
+                    row.put("status", "down");
+                    row.put("error", "no answer within " + SERVER_TIMEOUT.toSeconds() + " s");
+                } catch (ExecutionException e) {
+                    row.put("status", "down");
+                    row.put("error", rootMessage(e));
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    row.put("status", "down");
+                    row.put("error", "interrupted");
+                }
+                return row;
+            }).toList();
+        }
+    }
+
+    private static String rootMessage(Throwable e) {
+        Throwable t = e;
+        while (t.getCause() != null && t.getCause() != t) {
+            t = t.getCause();
+        }
+        return String.valueOf(t.getMessage());
+    }
+
+    private static Map<String, Object> summary(JdbcTemplate jdbc) {
+        return jdbc.queryForMap(SERVER_SUMMARY);
+    }
+
+    private static final String SERVER_SUMMARY = """
+                SELECT current_setting('server_version')                     AS version,
+                       current_user                                           AS "user",
+                       pg_is_in_recovery()                                    AS in_recovery,
+                       date_trunc('second', now() - pg_postmaster_start_time())::text AS uptime,
+                       (SELECT count(*) FROM pg_stat_activity
+                         WHERE backend_type = 'client backend')::int          AS connections,
+                       current_setting('max_connections')::int                AS max_connections,
+                       (SELECT count(*) FROM pg_database WHERE NOT datistemplate)::int AS databases,
+                       (SELECT sum(pg_database_size(oid)) FROM pg_database
+                         WHERE NOT datistemplate
+                           AND has_database_privilege(oid, 'CONNECT'))::bigint AS total_bytes,
+                       pg_size_pretty((SELECT sum(pg_database_size(oid)) FROM pg_database
+                                        WHERE NOT datistemplate
+                                          AND has_database_privilege(oid, 'CONNECT'))::bigint) AS total_size,
+                       (SELECT round(100.0 * sum(blks_hit) / nullif(sum(blks_hit) + sum(blks_read), 0), 1)
+                          FROM pg_stat_database)                              AS cache_hit_pct,
+                       (SELECT sum(xact_commit) FROM pg_stat_database)::bigint AS commits,
+                       (SELECT sum(xact_rollback) FROM pg_stat_database)::bigint AS rollbacks,
+                       (SELECT sum(deadlocks) FROM pg_stat_database)::bigint  AS deadlocks
+                """;
+
+    /** One server in detail: its summary and every database on it. */
+    public Map<String, Object> dashboard(PgServer pg) {
+        var jdbc = pg.primary().jdbc();
         Map<String, Object> server = jdbc.queryForMap("""
                 SELECT current_setting('server_version')                     AS version,
                        coalesce(host(inet_server_addr()), 'local socket')     AS host,
@@ -55,9 +136,11 @@ public class DashboardService {
                  ORDER BY d.datname
                 """);
         Map<String, Object> out = new LinkedHashMap<>();
+        server.put("id", pg.id());
+        server.put("address", pg.address());
         out.put("server", server);
-        out.put("primary", registry.primary().name());
-        out.put("open", registry.openDatabases());
+        out.put("primary", pg.primary().name());
+        out.put("open", pg.openDatabases());
         out.put("databases", databases);
         return out;
     }
