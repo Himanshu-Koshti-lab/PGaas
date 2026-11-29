@@ -97,14 +97,6 @@ export function InfoTab({ db }: { db?: string }) {
 
   return (
     <div className="tab-body">
-      <div className="banner">
-        <pre className="green">{BANNER}</pre>
-        <span className="dim">Postgres as a Service · read-only</span>
-      </div>
-      <Toolbar title={<>Info{server.data && <> · <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
-        <span className="dim">pool refreshes every 2 s · server and sessions every 5 s</span>
-      </Toolbar>
-
       <div className="two-col">
         <Section title="Server" error={server.error}>
           {server.data && <DataGrid columns={KV_COLS} rows={serverRows(server.data)} rowKey={(r) => String(r.property)} footer={false} />}
@@ -120,6 +112,16 @@ export function InfoTab({ db }: { db?: string }) {
       <Section title="Settings" error={settings.error}>
         {settings.data && <DataGrid columns={SETTING_COLS} rows={settings.data} rowKey={(r) => String(r.name)} />}
       </Section>
+
+      <footer className="info-footer">
+        <div className="banner">
+          <span className="dim">Postgres as a Service · read-only</span>
+          <pre className="green">{BANNER}</pre>
+        </div>
+        <Toolbar title={<>Info{server.data && <> · <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
+          <span className="dim">pool refreshes every 2 s · server and sessions every 5 s</span>
+        </Toolbar>
+      </footer>
     </div>
   )
 }

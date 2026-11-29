@@ -163,3 +163,10 @@ html, body, #root { height: 100%; margin: 0; }
 .db-stats dt { color: var(--dim); }
 .db-stats dd { margin: 0; text-align: right; }
 .db-open { font-size: 12px; color: var(--green); text-align: right; }
+
+/* Info: banner and toolbar sit at the bottom right, after the last section. */
+.info-footer { display: flex; flex-direction: column; align-items: flex-end; margin-top: 28px; }
+.info-footer .banner { margin-bottom: 8px; }
+.info-footer .toolbar { margin: 0; justify-content: flex-end; }
+.info-footer .toolbar .right { margin-left: 0; }
+.two-col section h3 { margin-top: 6px; }
