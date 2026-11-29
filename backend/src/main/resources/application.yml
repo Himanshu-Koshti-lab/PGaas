@@ -1,0 +1,33 @@
+server:
+  port: ${PGAAS_PORT:8090}
+
+spring:
+  application:
+    name: pgaas
+  datasource:
+    url: ${PGAAS_DB_URL:jdbc:postgresql://localhost:5433/pgaas}
+    username: ${PGAAS_DB_USER:pgaas_reader}
+    password: ${PGAAS_DB_PASSWORD:reader}
+    hikari:
+      pool-name: ${PGAAS_POOL_NAME:pgaas-pool}
+      maximum-pool-size: ${PGAAS_POOL_MAX:10}
+      minimum-idle: ${PGAAS_POOL_MIN_IDLE:2}
+      connection-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 1800000
+      # Read-only, enforced twice: JDBC flag and the session's default transaction mode.
+      read-only: true
+      connection-init-sql: SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY
+      register-mbeans: true
+      data-source-properties:
+        ApplicationName: pgaas
+        readOnlyMode: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
