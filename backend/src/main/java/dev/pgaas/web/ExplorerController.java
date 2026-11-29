@@ -1,10 +1,12 @@
 package dev.pgaas.web;
 
+import dev.pgaas.pg.DatabaseRegistry;
 import dev.pgaas.pg.ExplorerService;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -12,30 +14,38 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Data for the explorer tabs. GET only. */
+/** Data for the Tables section. GET only; optional {@code db} picks the database. */
 @RestController
 @RequestMapping("/api/explorer")
 public class ExplorerController {
 
     private final ExplorerService explorer;
+    private final DatabaseRegistry registry;
 
-    public ExplorerController(ExplorerService explorer) {
+    public ExplorerController(ExplorerService explorer, DatabaseRegistry registry) {
         this.explorer = explorer;
+        this.registry = registry;
+    }
+
+    private JdbcTemplate jdbc(String db) {
+        return registry.resolve(db).jdbc();
     }
 
     @GetMapping("/tables")
-    public List<Map<String, Object>> tables() {
-        return explorer.tables();
+    public List<Map<String, Object>> tables(@RequestParam(required = false) String db) {
+        return explorer.tables(jdbc(db));
     }
 
     @GetMapping("/schemas")
-    public List<Map<String, Object>> schemas() {
-        return explorer.schemas();
+    public List<Map<String, Object>> schemas(@RequestParam(required = false) String db) {
+        return explorer.schemas(jdbc(db));
     }
 
     @GetMapping("/tables/{schema}/{table}")
-    public Map<String, Object> table(@PathVariable String schema, @PathVariable String table) {
-        List<Map<String, Object>> columns = explorer.columns(schema, table);
+    public Map<String, Object> table(@PathVariable String schema, @PathVariable String table,
+                                     @RequestParam(required = false) String db) {
+        JdbcTemplate jdbc = jdbc(db);
+        List<Map<String, Object>> columns = explorer.columns(jdbc, schema, table);
         if (columns.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "no table " + schema + "." + table);
         }
@@ -43,18 +53,19 @@ public class ExplorerController {
         out.put("schema", schema);
         out.put("table", table);
         out.put("columns", columns);
-        out.put("indexes", explorer.indexes(schema, table));
+        out.put("indexes", explorer.indexes(jdbc, schema, table));
         return out;
     }
 
     @GetMapping("/operations")
     public List<Map<String, Object>> operations(
+            @RequestParam(required = false) String db,
             @RequestParam(required = false) String schema,
             @RequestParam(required = false) String table,
             @RequestParam(defaultValue = "5") int limit) {
         if ((schema == null) != (table == null)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "give both schema and table, or neither");
         }
-        return explorer.operations(schema, table, Math.clamp(limit, 1, 50));
+        return explorer.operations(jdbc(db), schema, table, Math.clamp(limit, 1, 50));
     }
 }

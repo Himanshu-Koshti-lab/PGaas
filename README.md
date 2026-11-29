@@ -4,7 +4,7 @@ PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and the connection pool cannot write. The pool is set to read-only (`hikari.read-only`, `readOnlyMode=always`) and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. A test checks that a write through the pool fails.
 
-![PGaas info page](docs/screenshot.png)
+![PGaas dashboard](docs/dashboard.png)
 
 ## Stack
 
@@ -46,6 +46,7 @@ Set these environment variables. Use a role that can only read, ideally one gran
 | `PGAAS_POOL_NAME` | `pgaas-pool` |
 | `PGAAS_POOL_MAX` | `10` |
 | `PGAAS_POOL_MIN_IDLE` | `2` |
+| `PGAAS_POOL_MAX_PER_DB` | `3` (pool size for each other database opened from the dashboard) |
 | `PGAAS_PORT` | `8090` |
 
 A read-only role on your own server:
@@ -57,16 +58,27 @@ GRANT CONNECT ON DATABASE mydb TO pgaas_reader;
 GRANT pg_monitor TO pgaas_reader;
 ```
 
+## Dashboard
+
+The landing tab. It shows the server (version, uptime, connections out of the maximum, number of databases, total size) and a card for every database: size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space.
+
+Click a card, or use the **database** selector at the top right of every tab, to choose the database that Info and Tables show. The choice is kept in the URL (`?db=inventory`), so a view can be linked.
+
+PGaas reads the configured database through its own pool. For any other database it opens a small pool the first time you pick it: the same user and the same read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the user may connect to. Others are shown locked ("no access").
+
+The local Docker setup adds two demo databases: `inventory`, with a few tables, and `archive`, which `pgaas_reader` may not connect to. These scripts run only when the data volume is first created, so to add them to an older setup, run `docker compose down -v && docker compose up -d` (this deletes the local demo data).
+
 ## Info
 
-The landing tab. Every section is a table. It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
+Everything about the selected database. Every section is a table.
+
+![Info](docs/screenshot.png) It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
 
 | Section | Shows |
 |---|---|
 | **Server** | PG name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone |
 | **Connection pool** | Pool name and type, usage bars for active, idle and total out of the maximum, waiting threads, and the configuration (sizes, timeouts, JDBC URL) |
 | **Tables** | User tables with rows, columns, size, index size, dead rows and scans |
-| **Databases** | Databases on the server with owner, encoding, size and connections |
 | **Schemas** | Schemas with owner, table and view counts, and size |
 | **Sessions** | Other clients' sessions from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
 | **Settings** | Key settings from `pg_settings` |
@@ -75,14 +87,14 @@ The status bar at the bottom shows the PG name and pool usage on every tab, refr
 
 ## Tables
 
-The second tab is the database section. It lists every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
+The third tab is the selected database's tables. It lists every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
 
 | Detail tab | Shows |
 |---|---|
 | **Schema** | The table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition) |
 | **Recent ops** | The 5 most recent operations on this table, or on the whole database, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out. |
 
-The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Info) and `Alt+2` (Tables), or open Tables directly with `#tables` at the end of the URL.
+The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Dashboard), `Alt+2` (Info) and `Alt+3` (Tables), or open one directly with `#info` or `#tables` at the end of the URL.
 
 | Tables with Schema | Tables with Recent ops |
 |---|---|
@@ -92,7 +104,9 @@ The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Info
 
 All endpoints are `GET`:
 
-`/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
+`/api/dashboard` · `/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
+
+Every endpoint except `/api/dashboard` and `/api/databases` takes an optional `db` parameter that chooses the database, for example `/api/status?db=inventory`. Without it, they read the configured database.
 
 Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/tables/{schema}/{table}` (columns and indexes) · `/api/explorer/operations?limit=5[&schema=…&table=…]`
 

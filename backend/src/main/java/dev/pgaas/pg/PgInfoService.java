@@ -10,22 +10,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 /**
- * Read-only view of the PostgreSQL server behind the configured datasource.
+ * Read-only view of a PostgreSQL database; callers pass the database's pool (see DatabaseRegistry).
  * Every query here reads catalog / statistics views only; the pool itself is
  * configured read-only, so nothing can be written even by mistake.
  */
 @Service
 public class PgInfoService {
 
-    private final JdbcTemplate jdbc;
-    private final DataSource dataSource;
-
-    public PgInfoService(JdbcTemplate jdbc, DataSource dataSource) {
-        this.jdbc = jdbc;
-        this.dataSource = dataSource;
-    }
-
-    public Map<String, Object> server() {
+    public Map<String, Object> server(JdbcTemplate jdbc) {
         return jdbc.queryForMap("""
                 SELECT current_database()                                   AS database,
                        current_setting('server_version')                    AS version,
@@ -47,7 +39,7 @@ public class PgInfoService {
                 """);
     }
 
-    public Map<String, Object> pool() {
+    public Map<String, Object> pool(DataSource dataSource) {
         Map<String, Object> out = new LinkedHashMap<>();
         if (!(dataSource instanceof HikariDataSource hikari)) {
             out.put("type", dataSource.getClass().getSimpleName());
@@ -73,7 +65,7 @@ public class PgInfoService {
         return out;
     }
 
-    public List<Map<String, Object>> databases() {
+    public List<Map<String, Object>> databases(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT d.datname                                AS name,
                        pg_get_userbyid(d.datdba)                AS owner,
@@ -88,7 +80,7 @@ public class PgInfoService {
                 """);
     }
 
-    public List<Map<String, Object>> activity() {
+    public List<Map<String, Object>> activity(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT pid,
                        usename                                       AS "user",
@@ -101,12 +93,13 @@ public class PgInfoService {
                        left(regexp_replace(coalesce(query, ''), '\\s+', ' ', 'g'), 80) AS query
                   FROM pg_stat_activity
                  WHERE backend_type = 'client backend'
+                   AND datname = current_database()
                    AND coalesce(application_name, '') <> 'pgaas'  -- PGaas's own pool; see /api/pool
                  ORDER BY query_start DESC NULLS LAST
                 """);
     }
 
-    public List<Map<String, Object>> tables() {
+    public List<Map<String, Object>> tables(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT schemaname                                           AS schema,
                        relname                                              AS "table",
@@ -121,7 +114,7 @@ public class PgInfoService {
                 """);
     }
 
-    public List<Map<String, Object>> settings() {
+    public List<Map<String, Object>> settings(JdbcTemplate jdbc) {
         return jdbc.queryForList("""
                 SELECT name, setting, coalesce(unit, '') AS unit, category
                   FROM pg_settings

@@ -101,8 +101,8 @@ const pick = (r: Row): Target => ({ schema: String(r.schema), table: String(r.ta
  * The database section: every user table in a grid, and below it detail tabs (Schema, Recent ops)
  * for the selected table. The largest table is selected to start with.
  */
-export function TablesTab({ selected, onSelect }: { selected: Target | null; onSelect: (t: Target) => void }) {
-  const { data, error, at, reload } = useData(explorer.tables, [], 10_000)
+export function TablesTab({ db, selected, onSelect }: { db?: string; selected: Target | null; onSelect: (t: Target) => void }) {
+  const { data, error, at, reload } = useData(() => explorer.tables(db), [], 10_000)
 
   useEffect(() => {
     const still = selected && data?.some((r) => targetKey(r) === targetKey(selected))
@@ -125,14 +125,14 @@ export function TablesTab({ selected, onSelect }: { selected: Target | null; onS
           empty="(no user tables)"
         />
       )}
-      {selected && <TableDetailPanel target={selected} />}
+      {selected && <TableDetailPanel db={db} target={selected} />}
     </div>
   )
 }
 
 type Detail = 'schema' | 'ops'
 
-function TableDetailPanel({ target }: { target: Target }) {
+function TableDetailPanel({ db, target }: { db?: string; target: Target }) {
   const [tab, setTab] = useState<Detail>('schema')
   return (
     <div className="detail">
@@ -143,13 +143,13 @@ function TableDetailPanel({ target }: { target: Target }) {
           <button className={tab === 'ops' ? 'active' : ''} onClick={() => setTab('ops')}>Recent ops</button>
         </nav>
       </div>
-      {tab === 'schema' ? <SchemaDetail target={target} /> : <OpsDetail target={target} />}
+      {tab === 'schema' ? <SchemaDetail db={db} target={target} /> : <OpsDetail db={db} target={target} />}
     </div>
   )
 }
 
-function SchemaDetail({ target }: { target: Target }) {
-  const { data, error } = useData<TableDetail>(() => explorer.table(target.schema, target.table), [target.schema, target.table])
+function SchemaDetail({ db, target }: { db?: string; target: Target }) {
+  const { data, error } = useData<TableDetail>(() => explorer.table(db, target.schema, target.table), [target.schema, target.table])
   if (error) return <pre className="red">error: {error}</pre>
   if (!data) return <div className="dim">loading…</div>
   return (
@@ -162,10 +162,10 @@ function SchemaDetail({ target }: { target: Target }) {
   )
 }
 
-function OpsDetail({ target }: { target: Target }) {
+function OpsDetail({ db, target }: { db?: string; target: Target }) {
   const [scope, setScope] = useState<'table' | 'db'>('table')
   const t = scope === 'table' ? target : undefined
-  const { data, error, at } = useData(() => explorer.operations(t), [t?.schema, t?.table], 5_000)
+  const { data, error, at } = useData(() => explorer.operations(db, t), [t?.schema, t?.table], 5_000)
   return (
     <>
       <div className="toolbar">

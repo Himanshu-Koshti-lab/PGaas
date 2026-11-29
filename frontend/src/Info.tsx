@@ -64,14 +64,6 @@ const TABLE_COLS: Column[] = [
   { key: 'idx_scans', label: 'idx scans', align: 'right', render: (r) => n(r.idx_scans) },
 ]
 
-const DB_COLS: Column[] = [
-  { key: 'name', render: (r) => <span className="cyan">{String(r.name)}</span> },
-  { key: 'owner' },
-  { key: 'encoding' },
-  { key: 'size', align: 'right' },
-  { key: 'connections', align: 'right' },
-]
-
 const SESSION_COLS: Column[] = [
   { key: 'pid', align: 'right' },
   { key: 'user' },
@@ -109,15 +101,15 @@ const BANNER = [
 ].join('\n')
 
 /** Information page: every section is a table, refreshed in the background. */
-export function InfoTab() {
-  const server = useData(api.server, [], 5_000)
-  const pool = useData(api.pool, [], 2_000)
-  const tables = useData(explorer.tables, [], 10_000)
-  const dbs = useData(api.databases, [], 10_000)
-  const sessions = useData(api.activity, [], 5_000)
-  const schemas = useData(explorer.schemas, [], 10_000)
-  const settings = useData(api.settings, [])
-  const reload = () => [server, pool, tables, dbs, schemas, sessions, settings].forEach((d) => d.reload())
+/** Everything about one database. Remounted (key) when the database changes. */
+export function InfoTab({ db }: { db?: string }) {
+  const server = useData(() => api.server(db), [], 5_000)
+  const pool = useData(() => api.pool(db), [], 2_000)
+  const tables = useData(() => explorer.tables(db), [], 10_000)
+  const sessions = useData(() => api.activity(db), [], 5_000)
+  const schemas = useData(() => explorer.schemas(db), [], 10_000)
+  const settings = useData(() => api.settings(db), [])
+  const reload = () => [server, pool, tables, schemas, sessions, settings].forEach((d) => d.reload())
 
   return (
     <div className="tab-body">
@@ -140,9 +132,6 @@ export function InfoTab() {
 
       <Section title="Tables" error={tables.error}>
         {tables.data && <DataGrid columns={TABLE_COLS} rows={tables.data} rowKey={(r) => `${r.schema}.${r.table}`} empty="(no user tables)" />}
-      </Section>
-      <Section title="Databases" error={dbs.error}>
-        {dbs.data && <DataGrid columns={DB_COLS} rows={dbs.data} rowKey={(r) => String(r.name)} />}
       </Section>
       <Section title="Schemas" error={schemas.error}>
         {schemas.data && <DataGrid columns={SCHEMA_COLS} rows={schemas.data} rowKey={(r) => String(r.schema)} />}
