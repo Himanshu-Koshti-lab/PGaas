@@ -12,7 +12,7 @@
 	<artifactId>pgaas</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>pgaas</name>
-	<description>PGaaS - read-only PostgreSQL insight service</description>
+	<description>PGaas - read-only PostgreSQL insight service</description>
 	<properties>
 		<java.version>25</java.version>
 	</properties>

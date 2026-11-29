@@ -1,10 +1,10 @@
-# PGaaS — Postgres as a Service (read-only console)
+# PGaas — Postgres as a Service (read-only console)
 
-PGaaS connects to a PostgreSQL server through a Spring Boot datasource and shows what is going on in it through a terminal-style React UI: the PG name, server details, and the live state of the connection pool.
+PGaas connects to a PostgreSQL server through a Spring Boot datasource and shows what is going on in it through a terminal-styled React UI made of tables: the PG name, server details, the live state of the connection pool, tables, databases, sessions and settings.
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and the connection pool cannot write. The pool is set to read-only (`hikari.read-only`, `readOnlyMode=always`) and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. A test checks that a write through the pool fails.
 
-![PGaaS terminal](docs/screenshot.png)
+![PGaas console](docs/screenshot.png)
 
 ## Stack
 
@@ -57,23 +57,20 @@ GRANT CONNECT ON DATABASE mydb TO pgaas_reader;
 GRANT pg_monitor TO pgaas_reader;
 ```
 
-## Terminal commands
+## Console
 
-| Command | Shows |
+The first tab is an overview where every section is a table. It updates in the background: the pool every 2 s, the server and sessions every 5 s, and tables and databases every 10 s.
+
+| Section | Shows |
 |---|---|
-| `status` | PG name, version, host, size and pool usage (runs at start) |
-| `server` | Server details: version, uptime, role, encoding, connections |
-| `pool` | Pool usage bars plus configuration (URL, size, timeouts) |
-| `watch` | Pool usage refreshed every second; `Ctrl+C` or `Esc` stops it |
-| `dbs` | Databases with owner, size and connection count |
-| `activity` | Client sessions from `pg_stat_activity` |
-| `tables` | The 25 largest tables with row counts and vacuum/analyze times |
-| `settings` | Key settings from `pg_settings` |
-| `history`, `clear`, `help` | Shell helpers |
+| **Server** | PG name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone |
+| **Connection pool** | Pool name and type, usage bars for active, idle and total out of the maximum, waiting threads, and the configuration (sizes, timeouts, JDBC URL) |
+| **Tables** | User tables with rows, columns, size, index size, dead rows and scans |
+| **Databases** | Databases on the server with owner, encoding, size and connections |
+| **Sessions** | Other clients' sessions from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
+| **Settings** | Key settings from `pg_settings` |
 
-| `open tables\|schema\|ops` | Switch to an explorer tab |
-
-Keys: `↑`/`↓` for history, `Tab` to complete, `Ctrl+L` to clear. The status bar at the bottom shows the PG name and pool usage and refreshes every 3 seconds.
+The status bar at the bottom shows the PG name and pool usage on every tab, refreshed every 3 seconds.
 
 ## Explorer tabs
 
@@ -83,7 +80,7 @@ Next to the console are three tabs. Switch with `Alt+1`…`Alt+4`, or open one d
 |---|---|
 | **Tables** | Every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, sequential and index scans. Click a header to sort, click a row to select a table, and double-click to open its schema. |
 | **Schema** | The selected table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition), plus a list of schemas. |
-| **Recent ops** | The 5 most recent operations for the whole database or for the selected table, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaaS's own queries are left out. |
+| **Recent ops** | The 5 most recent operations for the whole database or for the selected table, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out. |
 
 | Tables | Schema | Recent ops |
 |---|---|---|
