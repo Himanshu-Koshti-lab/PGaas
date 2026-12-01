@@ -17,6 +17,10 @@ The current version is **0.5.0**. See [CHANGELOG.md](CHANGELOG.md) and the [rele
 | Database (local) | PostgreSQL 17 in Docker |
 | Tests | JUnit 5 + Testcontainers |
 
+## Using PGaas with RPaaS and monitoring
+
+To run a Spring Boot or Node.js project on PGaas, [RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) and [monitoring-infrastructure](https://github.com/Himanshu-Koshti-lab/monitoring-infrastructure) together, see **[platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs)**. Its [PGaas guide](https://github.com/Himanshu-Koshti-lab/platform-docs/blob/main/docs/pgaas.md) covers adding your app's database with a read-only role.
+
 ## Quick start
 
 You need Java 25 or newer, Node 20 or newer, and Docker.
