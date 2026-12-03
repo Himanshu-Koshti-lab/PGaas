@@ -53,3 +53,15 @@ pgaas:
   # More servers to watch go under pgaas.servers, usually in a local file kept out of git
   # (see pgaas-servers.example.yml and spring.config.import above).
 
+
+  provisioning:
+    enabled: ${PGAAS_PROVISIONING_ENABLED:false}
+    metadata-url: ${PGAAS_PROVISIONING_METADATA_URL:}
+    metadata-user: ${PGAAS_PROVISIONING_METADATA_USER:}
+    metadata-password: ${PGAAS_PROVISIONING_METADATA_PASSWORD:}
+    admin-url: ${PGAAS_PROVISIONING_ADMIN_URL:}
+    admin-user: ${PGAAS_PROVISIONING_ADMIN_USER:}
+    admin-password: ${PGAAS_PROVISIONING_ADMIN_PASSWORD:}
+    endpoint: ${PGAAS_PROVISIONING_ENDPOINT:}
+    password-key: ${PGAAS_PROVISIONING_PASSWORD_KEY:}
+    token: ${PGAAS_PROVISIONING_TOKEN:}

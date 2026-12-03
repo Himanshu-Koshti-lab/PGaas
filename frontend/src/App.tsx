@@ -3,6 +3,7 @@ import { api, type DashboardData, type ServerSummary, type Status } from './api'
 import { DashboardTab, type View } from './Dashboard'
 import { InfoTab } from './Info'
 import { TablesTab, type Target } from './Explorer'
+import { Instances } from './Instances'
 import { bar } from './format'
 
 const VIEWS: View[] = ['dashboard', 'info', 'tables']
@@ -11,6 +12,8 @@ const POLL_MS = 3000
 
 export default function App() {
   // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
+  const [canProvision, setCanProvision] = useState(false)
+  const [showInstances, setShowInstances] = useState(false)
   const [tab, setTab] = useState<View>(() => VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
   // Selected server and database; undefined = the configured ones. Kept in the URL as ?server=&db=.
   const [server, setServer] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('server') ?? undefined)
@@ -20,6 +23,14 @@ export default function App() {
   const [selected, setSelected] = useState<Target | null>(null)
   const [status, setStatus] = useState<Status | null>(null)
   const [statusErr, setStatusErr] = useState<string | null>(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/instances/available', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => setCanProvision(response.status === 204))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
 
   // Server list for the selector.
   useEffect(() => {
@@ -103,6 +114,7 @@ export default function App() {
           <span className="dim"> › </span><span className="cyan">{current || '…'}</span>
           {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
         </span>
+        {canProvision && <button onClick={() => setShowInstances((open) => !open)} aria-expanded={showInstances}>Managed databases</button>}
         <label className="db-select">
           <span className="dim">server</span>
           <select value={currentServer} onChange={(e) => pickServer(e.target.value)}>
@@ -126,10 +138,10 @@ export default function App() {
       </nav>
 
       <div className="panel">
-        <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
+        {showInstances ? <Instances onClose={() => setShowInstances(false)} /> : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
           detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
             : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
-            : null} />
+            : null} />}
       </div>
 
       <div className="statusbar">
