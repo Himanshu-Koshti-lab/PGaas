@@ -94,10 +94,20 @@ export default function App() {
   const p = status?.pool
   return (
     <div className="window">
+      <header className="titlebar">
+        <span className="lights" aria-hidden="true"><i /><i /><i /></span>
+        <span className="titlebar-text">
+          <b className="green">{status?.server.user ?? 'pgaas'}</b><span className="dim">@</span><b className="cyan">{currentServer || '…'}</b>
+          <span className="dim">:</span><span className="blue">~/{dbName}</span>
+          <span className="dim"> — PGaas</span>
+        </span>
+        <span className="titlebar-ro" title="Every connection is read-only">read-only</span>
+      </header>
       <nav className="tabbar">
         {TABS.map((t, i) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={`Alt+${i + 1}`}>
-            <span className="dim">{i + 1}:</span>{t.label}
+          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={`Alt+${i + 1}`}
+            aria-current={tab === t.id ? 'page' : undefined}>
+            <span className="dim">{i + 1}:</span>{t.label}<span className="tab-flag">{tab === t.id ? '*' : ' '}</span>
           </button>
         ))}
         <label className="db-select">

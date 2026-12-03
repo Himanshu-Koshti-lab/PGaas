@@ -19,6 +19,7 @@
 html, body, #root { height: 100%; margin: 0; }
 
 .window {
+  position: relative;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -171,6 +172,100 @@ html, body, #root { height: 100%; margin: 0; }
 .info-footer .toolbar .right { margin-left: 0; }
 .two-col section h3 { margin-top: 6px; }
 .db-select select + .dim { margin-left: 8px; }
-.server-card.down { border-color: #7f1d1d; }
-.server-card.down.selected { box-shadow: inset 3px 0 0 var(--red); background: #1a0f10; }
 .server-error { white-space: pre-wrap; font-size: 12px; margin: 4px 0 0; }
+
+/* ================================================================== terminal polish */
+/* Faint CRT scanlines and vignette over the whole window. Purely decorative, never blocks clicks. */
+.window::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 50;
+  background:
+    repeating-linear-gradient(to bottom, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .35) 100%);
+}
+.green, .tabbar button.active, .tab-body h3 { text-shadow: 0 0 6px rgba(74, 222, 128, .35); }
+.cyan, .db-name { text-shadow: 0 0 6px rgba(34, 211, 238, .3); }
+
+/* window title bar */
+.titlebar {
+  display: flex; align-items: center; gap: 14px; padding: 7px 12px; font-size: 12px;
+  background: #080b10; border-bottom: 1px solid #1f2937;
+}
+.lights { display: inline-flex; gap: 6px; }
+.lights i { width: 11px; height: 11px; border-radius: 50%; background: #f87171; }
+.lights i:nth-child(2) { background: #facc15; }
+.lights i:nth-child(3) { background: #4ade80; }
+.titlebar-text { flex: 1; text-align: center; }
+.titlebar-ro { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--green); border: 1px solid #14532d; border-radius: 3px; padding: 1px 6px; }
+
+/* tmux-style tabs: the active one gets a trailing * */
+.tab-flag { display: inline-block; width: 1ch; color: var(--yellow); }
+
+/* shell prompt in every toolbar, with a blinking block cursor */
+.prompt { color: var(--green); }
+.toolbar-title { font-weight: 600; }
+.cursor { display: inline-block; width: .6em; height: 1.05em; margin-left: 4px; vertical-align: text-bottom; background: var(--green); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.loading { margin: 6px 2px; font-size: 12px; }
+
+/* statusbar: powerline arrow after the name segment */
+.seg-name { position: relative; padding-right: 16px; }
+.seg-name::after {
+  content: ''; position: absolute; right: -9px; top: 0; bottom: 0; width: 9px; z-index: 1;
+  background: var(--green); clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.seg-name + .seg { padding-left: 16px; }
+
+/* ================================================================== panes */
+.pane {
+  position: relative; border: 1px solid #263241; border-radius: 4px; background: #0d1218;
+  padding: 18px 12px 12px; margin-top: 14px; min-width: 0;
+}
+.pane-title {
+  position: absolute; top: -9px; left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 10px;
+  font-size: 12px; line-height: 16px; pointer-events: none;
+}
+.pane-title > span { background: var(--bg); padding: 0 6px; }
+.pane-title > span:first-child { color: var(--green); font-weight: 700; }
+.pane-title > span:first-child::before { content: '┤ '; color: #263241; }
+.pane-title > span:first-child::after { content: ' ├'; color: #263241; }
+.pane-extra { color: var(--dim); }
+
+/* servers left, databases of the selected server right */
+.dash-split { display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.servers-pane { position: sticky; top: 8px; }
+
+.server-list { display: flex; flex-direction: column; gap: 2px; }
+.server-row {
+  font: inherit; color: var(--fg); text-align: left; cursor: pointer; width: 100%;
+  display: flex; flex-direction: column; gap: 3px; padding: 7px 8px; border: 1px solid transparent; border-radius: 3px; background: transparent;
+}
+.server-row:hover { background: #121a23; border-color: #263241; }
+.server-row.selected { background: #0f1d16; border-color: #166534; box-shadow: inset 3px 0 0 var(--green); }
+.server-row.down.selected { background: #1a0f10; border-color: #7f1d1d; box-shadow: inset 3px 0 0 var(--red); }
+.server-row-line { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.caret { width: 1ch; color: var(--green); }
+.server-id { font-weight: 700; color: var(--cyan); }
+.right-text { margin-left: auto; font-size: 12px; }
+.server-row-sub { display: flex; gap: 6px; padding-left: calc(1ch + 7px + 1ch + 7px); font-size: 12px; color: var(--fg); }
+.ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.server-row .badge { font-size: 9px; padding: 0 5px; }
+
+/* selected server's facts above its databases */
+.facts {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 18px;
+  margin: 0 0 14px; padding: 0 2px 12px; border-bottom: 1px dashed #263241; font-size: 12px;
+}
+.facts div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.facts dt { color: var(--dim); }
+.facts dd { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbs-pane .db-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.dbs-pane .server-error { margin: 0 0 12px; }
+
+@media (max-width: 900px) {
+  .dash-split { grid-template-columns: minmax(0, 1fr); }
+  .servers-pane { position: relative; top: 0; }
+  .titlebar-text { text-align: left; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cursor { animation: none; }
+}

@@ -118,8 +118,8 @@ export function InfoTab({ scope }: { scope: Scope }) {
           <span className="dim">Postgres as a Service · read-only</span>
           <pre className="green">{BANNER}</pre>
         </div>
-        <Toolbar title={<>Info{server.data && <> · <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
-          <span className="dim">pool refreshes every 2 s · server and sessions every 5 s</span>
+        <Toolbar title={<>info{server.data && <> --db <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
+          <span className="dim"># pool refreshes every 2 s · server and sessions every 5 s</span>
         </Toolbar>
       </footer>
     </div>

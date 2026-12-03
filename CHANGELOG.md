@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Dashboard layout:** servers in a pane on the left, the selected server's details and databases in a pane on the right. Below 900px the panes stack.
+- **Terminal look:** window title bar (`user@server:~/database`, read-only flag), tmux-style tabs with `*` on the active one, a `$ pgaas …` prompt with a blinking cursor in each toolbar, box panes with titles in the border, a powerline status bar, faint scanlines and glow. The cursor stops blinking when the system asks for reduced motion.
+- **Fix:** picking a server that is down no longer shows the previous server's databases under its name.
+
 ## 0.5.0 — 2026-11-29
 
 - **Watch many servers:** list extra Postgres servers in `pgaas-servers.yml` (git-ignored; see `pgaas-servers.example.yml`). Each gets its own read-only pool (`PGAAS_POOL_MAX_PER_SERVER`, default 5).

@@ -88,13 +88,13 @@ Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERV
 
 ## Dashboard
 
-The landing tab, in three parts:
+The landing tab: totals on top, then two terminal panes side by side.
 
 - **Totals across all servers:** servers up, databases, connections, total size and the Postgres versions in use.
-- **Servers:** a card for each server with its address, login, version, uptime, connections, databases, size, cache hit rate, commits, rollbacks and deadlocks, or the error if it is down.
-- **Databases on the selected server:** a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space.
+- **Servers** (left pane): one row per server with its status, version, a connection bar, database count and size, or the error if it is down. The selected server is marked `▶`.
+- **Databases on the selected server** (right pane): the server's address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks, then a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space. A server that is down shows only its error.
 
-Click a server card, or use the **server** selector at the top right of every tab, to choose the server. Then click a database card, or use the **database** selector, to choose what Info and Tables show. Both choices are kept in the URL (`?server=rpaas&db=rpaas`), so a view can be linked.
+Below 900px wide the two panes stack. Click a server row, or use the **server** selector at the top right of every tab, to choose the server. Then click a database card, or use the **database** selector, to choose what Info and Tables show. Both choices are kept in the URL (`?server=rpaas&db=rpaas`), so a view can be linked.
 
 On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
 

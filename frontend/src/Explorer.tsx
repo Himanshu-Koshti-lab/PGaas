@@ -31,7 +31,7 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[], every?: numb
 export function Toolbar({ title, at, onReload, children }: { title: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
   return (
     <div className="toolbar">
-      <span className="toolbar-title">{title}</span>
+      <span className="toolbar-title"><span className="prompt">$</span> pgaas {title}<span className="cursor" aria-hidden="true" /></span>
       {children}
       <span className="dim right">{at ? `updated ${at.toLocaleTimeString()}` : 'loading…'}</span>
       <button onClick={onReload}>↻ refresh</button>
@@ -103,8 +103,8 @@ export function TablesTab({ scope, selected, onSelect }: { scope: Scope; selecte
 
   return (
     <div className="tab-body">
-      <Toolbar title="Tables" at={at} onReload={reload}>
-        <span className="dim">click a table to see its schema and recent operations · click a header to sort</span>
+      <Toolbar title="tables" at={at} onReload={reload}>
+        <span className="dim"># click a table to see its schema and recent operations · click a header to sort</span>
       </Toolbar>
       {error && <pre className="red">error: {error}</pre>}
       {data && (
