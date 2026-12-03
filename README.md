@@ -1,12 +1,12 @@
 # PGaas — Postgres as a Service (read-only console)
 
-PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a terminal-styled React UI made of tables. The dashboard lists every server with its health and size. Pick a server to see its databases, then pick a database to see its server details, the live state of its connection pool, its sessions and settings, and its tables, each with its schema and recent operations.
+PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a one-page, terminal-styled React UI made of tables. Servers are listed on the left with their health and size; the selected server's databases are on the right. A server's **info** shows its details, the live state of its connection pool, its sessions and settings. A database's **tables** shows each table with its schema and recent operations.
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
-The current version is **0.5.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
+The current version is **0.6.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
-![PGaas dashboard: every server, then the selected server's databases](docs/servers.png)
+![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
 
 ## Stack
 
@@ -36,7 +36,7 @@ cd frontend && npm install && npm run build && cd ..
 cd backend && ./mvnw spring-boot:run
 ```
 
-To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.5.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.6.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090.
 
