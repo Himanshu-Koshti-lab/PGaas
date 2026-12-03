@@ -77,15 +77,6 @@ function Section({ title, error, children }: { title: string; error: string | nu
   )
 }
 
-// figlet "PGaas"
-const BANNER = [
-  ' ____   ____',
-  '|  _ \\ / ___| __ _  __ _ ___',
-  '| |_) | |  _ / _` |/ _` / __|',
-  '|  __/| |_| | (_| | (_| \\__ \\',
-  '|_|    \\____|\\__,_|\\__,_|___/',
-].join('\n')
-
 /** Information page: every section is a table, refreshed in the background. */
 /** Everything about one database. Remounted (key) when the database changes. */
 export function InfoTab({ scope }: { scope: Scope }) {
@@ -114,13 +105,7 @@ export function InfoTab({ scope }: { scope: Scope }) {
       </Section>
 
       <footer className="info-footer">
-        <div className="banner">
-          <span className="dim">Postgres as a Service · read-only</span>
-          <pre className="green">{BANNER}</pre>
-        </div>
-        <Toolbar title={<>info{server.data && <> --db <span className="cyan">{server.data.database}</span></>}</>} at={pool.at} onReload={reload}>
-          <span className="dim"># pool refreshes every 2 s · server and sessions every 5 s</span>
-        </Toolbar>
+        <Toolbar at={pool.at} onReload={reload} />
       </footer>
     </div>
   )

@@ -3,7 +3,8 @@
 ## Unreleased
 
 - **Dashboard layout:** servers in a pane on the left, the selected server's details and databases in a pane on the right. Below 900px the panes stack.
-- **Terminal look:** tmux-style tabs with `*` on the active one, a `$ pgaas …` prompt with a blinking cursor in the Info and Tables toolbars, box panes with titles in the border, a powerline status bar, faint scanlines and glow. The cursor stops blinking when the system asks for reduced motion.
+- **Terminal look:** tmux-style tabs with `*` on the active one, box panes with titles in the border, a powerline status bar, faint scanlines and glow. Loading lines end in a blinking cursor, which stops when the system asks for reduced motion.
+- **PGaas banner** moved from the bottom of Info to the top right of the Dashboard. The toolbars on every tab show only the last update time and the refresh button.
 - **Fix:** picking a server that is down no longer shows the previous server's databases under its name.
 
 ## 0.5.0 — 2026-11-29

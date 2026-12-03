@@ -15,6 +15,15 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
   )
 }
 
+// figlet "PGaas"
+const BANNER = [
+  ' ____   ____',
+  '|  _ \\ / ___| __ _  __ _ ___',
+  '| |_) | |  _ / _` |/ _` / __|',
+  '|  __/| |_| | (_| | (_| \\__ \\',
+  '|_|    \\____|\\__,_|\\__,_|___/',
+].join('\n')
+
 function cacheTone(pct: unknown) {
   if (typeof pct !== 'number') return 'dim'
   return pct >= 99 ? 'green' : pct >= 90 ? 'yellow' : 'red'
@@ -155,7 +164,13 @@ export function DashboardTab({ server, db, onServer, onDb }: Props) {
   const dbs = data && data.server.id === currentServer && !isDown ? data : null
   return (
     <div className="tab-body">
-      <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
+      <div className="dash-head">
+        <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
+        <div className="banner">
+          <span className="dim">Postgres as a Service · read-only</span>
+          <pre className="green">{BANNER}</pre>
+        </div>
+      </div>
       {servers.error && <pre className="red">error: {servers.error}</pre>}
       {servers.data && (
         <div className="stats">

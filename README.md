@@ -88,7 +88,7 @@ Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERV
 
 ## Dashboard
 
-The landing tab: totals on top, then two terminal panes side by side.
+The landing tab: the PGaas banner at the top right, totals below it, then two terminal panes side by side.
 
 - **Totals across all servers:** servers up, databases, connections, total size and the Postgres versions in use.
 - **Servers** (left pane): one row per server with its status, version, a connection bar, database count and size, or the error if it is down. The selected server is marked `▶`.
@@ -106,7 +106,7 @@ The local Docker setup adds two demo databases: `inventory`, with a few tables, 
 
 ## Info
 
-Everything about the selected database. Every section is a table. The tab opens on the Server and Connection pool tables. The PGaas banner and the toolbar (database name, last update, refresh button) are at the bottom right, after Settings.
+Everything about the selected database. Every section is a table. The tab opens on the Server and Connection pool tables. The last update time and the refresh button are at the bottom right, after Settings.
 
 It updates in the background: the pool every 2 s, and the server and sessions every 5 s.
 
