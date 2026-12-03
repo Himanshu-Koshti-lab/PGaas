@@ -185,18 +185,6 @@ html, body, #root { height: 100%; margin: 0; }
 .green, .tabbar button.active, .tab-body h3 { text-shadow: 0 0 6px rgba(74, 222, 128, .35); }
 .cyan, .db-name { text-shadow: 0 0 6px rgba(34, 211, 238, .3); }
 
-/* window title bar */
-.titlebar {
-  display: flex; align-items: center; gap: 14px; padding: 7px 12px; font-size: 12px;
-  background: #080b10; border-bottom: 1px solid #1f2937;
-}
-.lights { display: inline-flex; gap: 6px; }
-.lights i { width: 11px; height: 11px; border-radius: 50%; background: #f87171; }
-.lights i:nth-child(2) { background: #facc15; }
-.lights i:nth-child(3) { background: #4ade80; }
-.titlebar-text { flex: 1; text-align: center; }
-.titlebar-ro { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: var(--green); border: 1px solid #14532d; border-radius: 3px; padding: 1px 6px; }
-
 /* tmux-style tabs: the active one gets a trailing * */
 .tab-flag { display: inline-block; width: 1ch; color: var(--yellow); }
 
@@ -264,7 +252,6 @@ html, body, #root { height: 100%; margin: 0; }
 @media (max-width: 900px) {
   .dash-split { grid-template-columns: minmax(0, 1fr); }
   .servers-pane { position: relative; top: 0; }
-  .titlebar-text { text-align: left; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }

@@ -28,10 +28,10 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[], every?: numb
   return { data, error, at, reload }
 }
 
-export function Toolbar({ title, at, onReload, children }: { title: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
+export function Toolbar({ title, at, onReload, children }: { title?: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
   return (
     <div className="toolbar">
-      <span className="toolbar-title"><span className="prompt">$</span> pgaas {title}<span className="cursor" aria-hidden="true" /></span>
+      {title && <span className="toolbar-title"><span className="prompt">$</span> pgaas {title}<span className="cursor" aria-hidden="true" /></span>}
       {children}
       <span className="dim right">{at ? `updated ${at.toLocaleTimeString()}` : 'loading…'}</span>
       <button onClick={onReload}>↻ refresh</button>

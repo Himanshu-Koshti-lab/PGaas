@@ -155,9 +155,7 @@ export function DashboardTab({ server, db, onServer, onDb }: Props) {
   const dbs = data && data.server.id === currentServer && !isDown ? data : null
   return (
     <div className="tab-body">
-      <Toolbar title="dashboard" at={servers.at} onReload={() => { servers.reload(); detail.reload() }}>
-        <span className="dim"># every Postgres server PGaas watches · pick a server, then a database</span>
-      </Toolbar>
+      <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
       {servers.error && <pre className="red">error: {servers.error}</pre>}
       {servers.data && (
         <div className="stats">
