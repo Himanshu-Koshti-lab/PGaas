@@ -1,3 +1,4 @@
+import type React from 'react'
 import type { ReactNode } from 'react'
 import { api, type DashboardData, type Row, type ServerSummary } from './api'
 import { Toolbar, useData } from './Explorer'
@@ -24,23 +25,38 @@ const BANNER = [
   '|_|    \\____|\\__,_|\\__,_|___/',
 ].join('\n')
 
+export type View = 'dashboard' | 'info' | 'tables'
+
+/** Props that make a div act like a button (click, Enter, Space) so it can hold real buttons inside. */
+function clickable(onActivate: () => void, enabled = true) {
+  if (!enabled) return { 'aria-disabled': true }
+  return {
+    role: 'button',
+    tabIndex: 0,
+    onClick: onActivate,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.target !== e.currentTarget) return
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onActivate() }
+    },
+  }
+}
+
 function cacheTone(pct: unknown) {
   if (typeof pct !== 'number') return 'dim'
   return pct >= 99 ? 'green' : pct >= 90 ? 'yellow' : 'red'
 }
 
-function DbCard({ d, info, selected, onSelect }: { d: Row; info: DashboardData; selected: boolean; onSelect: () => void }) {
+function DbCard({ d, info, selected, onSelect, onTables }: { d: Row; info: DashboardData; selected: boolean; onSelect: () => void; onTables: () => void }) {
   const name = String(d.name)
   const accessible = Boolean(d.accessible)
   const isPrimary = name === info.primary
   const open = info.open.includes(name)
   const conns = Number(d.connections ?? 0)
   return (
-    <button
+    <div
       className={`db-card${selected ? ' selected' : ''}${accessible ? '' : ' locked'}`}
-      onClick={onSelect}
-      disabled={!accessible}
-      title={accessible ? `Open ${name}` : 'PGaas may not connect to this database'}
+      {...clickable(onSelect, accessible)}
+      title={accessible ? `Select ${name}` : 'PGaas may not connect to this database'}
     >
       <div className="db-card-head">
         <span className="db-name">{name}</span>
@@ -63,8 +79,12 @@ function DbCard({ d, info, selected, onSelect }: { d: Row; info: DashboardData; 
         <dt>rows ins/upd/del</dt><dd>{n(d.rows_inserted)} / {n(d.rows_updated)} / {n(d.rows_deleted)}</dd>
         <dt>temp used</dt><dd>{String(d.temp_used)}</dd>
       </dl>
-      {accessible && <div className="db-open">{selected ? 'viewing ▸' : 'open ▸'}</div>}
-    </button>
+      {accessible && (
+        <div className="card-actions">
+          <button className="act" onClick={(e) => { e.stopPropagation(); onTables() }} title={`Tables in ${name}`}>tables ▸</button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -76,12 +96,12 @@ function bytes(n: number): string {
 }
 
 /** One line-pair per server in the left pane: status, name, version, then connections and size. */
-function ServerRow({ s, selected, onSelect }: { s: ServerSummary; selected: boolean; onSelect: () => void }) {
+function ServerRow({ s, selected, onSelect, onInfo }: { s: ServerSummary; selected: boolean; onSelect: () => void; onInfo: () => void }) {
   const up = s.status === 'up'
   return (
-    <button
+    <div
       className={`server-row${selected ? ' selected' : ''}${up ? '' : ' down'}`}
-      onClick={onSelect}
+      {...clickable(onSelect)}
       aria-current={selected ? 'true' : undefined}
       title={up ? `${s.address} · ${s.database}` : s.error}
     >
@@ -104,7 +124,12 @@ function ServerRow({ s, selected, onSelect }: { s: ServerSummary; selected: bool
       ) : (
         <span className="server-row-sub red ellipsis">{s.error}</span>
       )}
-    </button>
+      {up && (
+        <span className="server-row-actions">
+          <button className="act" onClick={(e) => { e.stopPropagation(); onInfo() }} title={`Info for ${s.id}`}>info ▸</button>
+        </span>
+      )}
+    </div>
   )
 }
 
@@ -140,15 +165,19 @@ function ServerFacts({ s }: { s: ServerSummary }) {
 interface Props {
   server: string | undefined
   db: string | undefined
+  view: View
   onServer: (id: string) => void
   onDb: (name: string) => void
+  onView: (view: View) => void
+  /** Info or Tables for the selected database, shown in the right pane instead of the database cards. */
+  detail: ReactNode
 }
 
 /**
- * Totals across every server, then a split: the servers on the left and the selected server's
- * databases on the right. Picking a server or a database makes it what Info and Tables show.
+ * Banner and totals, then a split: the servers on the left; on the right the selected server's
+ * databases, or Info (from a server's "info") or Tables (from a database's "tables").
  */
-export function DashboardTab({ server, db, onServer, onDb }: Props) {
+export function DashboardTab({ server, db, view, onServer, onDb, onView, detail: viewBody }: Props) {
   const servers = useData(api.servers, [], 5_000)
   const detail = useData(() => api.dashboard(server), [server], 5_000)
   const list = servers.data ?? []
@@ -165,11 +194,11 @@ export function DashboardTab({ server, db, onServer, onDb }: Props) {
   return (
     <div className="tab-body">
       <div className="dash-head">
-        <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
         <div className="banner">
-          <span className="dim">Postgres as a Service · read-only</span>
           <pre className="green">{BANNER}</pre>
+          <span className="dim">Postgres as a Service · read-only</span>
         </div>
+        <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
       </div>
       {servers.error && <pre className="red">error: {servers.error}</pre>}
       {servers.data && (
@@ -189,11 +218,24 @@ export function DashboardTab({ server, db, onServer, onDb }: Props) {
           {!servers.data && !servers.error && <p className="dim loading">connecting to servers<span className="cursor" /></p>}
           <div className="server-list">
             {list.map((s) => (
-              <ServerRow key={s.id} s={s} selected={s.id === currentServer} onSelect={() => onServer(s.id)} />
+              <ServerRow key={s.id} s={s} selected={s.id === currentServer}
+                onSelect={() => { onServer(s.id); onView('dashboard') }}
+                onInfo={() => { onServer(s.id); onView('info') }} />
             ))}
           </div>
         </Pane>
 
+        {view !== 'dashboard' && !isDown ? (
+          <Pane title={<>{view} · <span className="cyan">{currentServer ?? '…'}</span> / <span className="cyan">{currentDb ?? '…'}</span></>}
+            className="dbs-pane detail-pane">
+            <div className="detail-bar">
+              <button className="act" onClick={() => onView('dashboard')} title="Back to the databases (Esc)">← databases</button>
+              {view === 'tables' && <button className="act" onClick={() => onView('info')}>info ▸</button>}
+              {view === 'info' && <button className="act" onClick={() => onView('tables')}>tables ▸</button>}
+            </div>
+            {viewBody}
+          </Pane>
+        ) : (
         <Pane title={<>databases on <span className="cyan">{currentServer ?? '…'}</span></>}
           extra={dbs ? `${dbs.databases.length} databases` : isDown ? 'server down' : undefined} className="dbs-pane">
           {current && <ServerFacts s={current} />}
@@ -203,11 +245,14 @@ export function DashboardTab({ server, db, onServer, onDb }: Props) {
           {dbs && (
             <div className="db-grid">
               {dbs.databases.map((d) => (
-                <DbCard key={String(d.name)} d={d} info={dbs} selected={String(d.name) === currentDb} onSelect={() => onDb(String(d.name))} />
+                <DbCard key={String(d.name)} d={d} info={dbs} selected={String(d.name) === currentDb}
+                  onSelect={() => onDb(String(d.name))}
+                  onTables={() => { onDb(String(d.name)); onView('tables') }} />
               ))}
             </div>
           )}
         </Pane>
+        )}
       </div>
     </div>
   )
