@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { explorer, type Row, type Scope, type TableDetail } from './api'
 import { DataGrid, type Column } from './DataGrid'
 
@@ -28,11 +28,9 @@ export function useData<T>(load: () => Promise<T>, deps: unknown[], every?: numb
   return { data, error, at, reload }
 }
 
-export function Toolbar({ title, at, onReload, children }: { title: ReactNode; at: Date | null; onReload: () => void; children?: ReactNode }) {
+export function Toolbar({ at, onReload }: { at: Date | null; onReload: () => void }) {
   return (
     <div className="toolbar">
-      <span className="toolbar-title">{title}</span>
-      {children}
       <span className="dim right">{at ? `updated ${at.toLocaleTimeString()}` : 'loading…'}</span>
       <button onClick={onReload}>↻ refresh</button>
     </div>
@@ -103,9 +101,7 @@ export function TablesTab({ scope, selected, onSelect }: { scope: Scope; selecte
 
   return (
     <div className="tab-body">
-      <Toolbar title="Tables" at={at} onReload={reload}>
-        <span className="dim">click a table to see its schema and recent operations · click a header to sort</span>
-      </Toolbar>
+      <Toolbar at={at} onReload={reload} />
       {error && <pre className="red">error: {error}</pre>}
       {data && (
         <DataGrid

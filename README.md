@@ -1,12 +1,12 @@
 # PGaas — Postgres as a Service (read-only console)
 
-PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a terminal-styled React UI made of tables. The dashboard lists every server with its health and size. Pick a server to see its databases, then pick a database to see its server details, the live state of its connection pool, its sessions and settings, and its tables, each with its schema and recent operations.
+PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a one-page, terminal-styled React UI made of tables. Servers are listed on the left with their health and size; the selected server's databases are on the right. A server's **info** shows its details, the live state of its connection pool, its sessions and settings. A database's **tables** shows each table with its schema and recent operations.
 
 It is **read-only**: the API has only fixed `GET` endpoints, never runs user-supplied SQL, and no connection pool can write. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
-The current version is **0.5.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
+The current version is **0.6.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
-![PGaas dashboard: every server, then the selected server's databases](docs/servers.png)
+![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
 
 ## Stack
 
@@ -36,7 +36,7 @@ cd frontend && npm install && npm run build && cd ..
 cd backend && ./mvnw spring-boot:run
 ```
 
-To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.5.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.6.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090.
 
@@ -88,13 +88,19 @@ Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERV
 
 ## Dashboard
 
-The landing tab, in three parts:
+PGaas is one page: the PGaas banner at the top left, totals below it, then two terminal panes side by side. There are no tabs. Info and Tables open in the right-hand pane.
 
 - **Totals across all servers:** servers up, databases, connections, total size and the Postgres versions in use.
-- **Servers:** a card for each server with its address, login, version, uptime, connections, databases, size, cache hit rate, commits, rollbacks and deadlocks, or the error if it is down.
-- **Databases on the selected server:** a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space.
+- **Servers** (left pane): one row per server with its status, version, a connection bar, database count and size, or the error if it is down. The selected server is marked `▶`.
+- **Databases on the selected server** (right pane): the server's address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks, then a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space. A server that is down shows only its error.
 
-Click a server card, or use the **server** selector at the top right of every tab, to choose the server. Then click a database card, or use the **database** selector, to choose what Info and Tables show. Both choices are kept in the URL (`?server=rpaas&db=rpaas`), so a view can be linked.
+Below 900px wide the two panes stack. Click a server row, or use the **server** selector at the top right, to choose the server. Then click a database card, or use the **database** selector, to choose the database.
+
+- **`info ▸`** on a server row opens **Info** for the selected database on that server.
+- **`tables ▸`** on a database card opens **Tables** for that database.
+- In either view, **`← databases`** or **Esc** goes back to the database cards, and the other view is one click away. The breadcrumb at the top left (`dashboard › server › database › view`) shows where you are.
+
+The server and database are kept in the URL (`?server=rpaas&db=rpaas`) and the open view in the hash (`#info`, `#tables`), so any view can be linked.
 
 On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
 
@@ -106,7 +112,7 @@ The local Docker setup adds two demo databases: `inventory`, with a few tables, 
 
 ## Info
 
-Everything about the selected database. Every section is a table. The tab opens on the Server and Connection pool tables. The PGaas banner and the toolbar (database name, last update, refresh button) are at the bottom right, after Settings.
+Opened with **`info ▸`** on a server row. Everything about the selected database. Every section is a table, starting with the Server and Connection pool tables. The last update time and the refresh button are at the bottom right, after Settings.
 
 It updates in the background: the pool every 2 s, and the server and sessions every 5 s.
 
@@ -119,18 +125,18 @@ It updates in the background: the pool every 2 s, and the server and sessions ev
 | **Sessions** | Other clients' sessions on this database from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
 | **Settings** | Key settings from `pg_settings` |
 
-The status bar at the bottom shows the PG name and pool usage on every tab, refreshed every 3 seconds.
+The status bar at the bottom shows the PG name and pool usage, refreshed every 3 seconds.
 
 ## Tables
 
-The third tab is the selected database's tables. It lists every user table: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
+Opened with **`tables ▸`** on a database card. It lists every user table in that database: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
 
 | Detail tab | Shows |
 |---|---|
 | **Schema** | The table's columns (type, nullable, primary key, foreign key target, default) and indexes (size, scans, definition) |
 | **Recent ops** | The 5 most recent operations on this table, or on the whole database, refreshed every 5 s. Postgres keeps no statement history, so this merges what it does record: each other client session's latest statement, and each table's last vacuum, analyze, sequential scan and index scan. PGaas's own queries are left out. |
 
-The largest table is selected when the tab opens. Switch tabs with `Alt+1` (Dashboard), `Alt+2` (Info) and `Alt+3` (Tables), or open one directly with `#info` or `#tables` at the end of the URL.
+The largest table is selected when the view opens. Open Info or Tables directly with `#info` or `#tables` at the end of the URL.
 
 | Tables with Schema | Tables with Recent ops |
 |---|---|

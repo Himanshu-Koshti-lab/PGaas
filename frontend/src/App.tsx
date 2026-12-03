@@ -1,21 +1,17 @@
 import { useEffect, useState } from 'react'
 import { api, type DashboardData, type ServerSummary, type Status } from './api'
-import { DashboardTab } from './Dashboard'
+import { DashboardTab, type View } from './Dashboard'
 import { InfoTab } from './Info'
 import { TablesTab, type Target } from './Explorer'
 import { bar } from './format'
 
-type Tab = 'dashboard' | 'info' | 'tables'
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'dashboard', label: 'Dashboard' },
-  { id: 'info', label: 'Info' },
-  { id: 'tables', label: 'Tables' },
-]
+const VIEWS: View[] = ['dashboard', 'info', 'tables']
 
 const POLL_MS = 3000
 
 export default function App() {
-  const [tab, setTab] = useState<Tab>(() => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'dashboard')
+  // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
+  const [tab, setTab] = useState<View>(() => VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
   // Selected server and database; undefined = the configured ones. Kept in the URL as ?server=&db=.
   const [server, setServer] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('server') ?? undefined)
   const [db, setDb] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('db') ?? undefined)
@@ -62,17 +58,23 @@ export default function App() {
     if (next !== server) { setServer(next); setDb(undefined); setSelected(null) }
   }
 
-  const pickDb = (name: string, open?: Tab) => {
+  const pickDb = (name: string, open?: View) => {
     const next = !dbs || name === dbs.primary ? undefined : name
     if (next !== db) { setDb(next); setSelected(null) }
     if (open) setTab(open)
   }
 
-  // Alt+1…3 switches tabs.
+  // Follow #info / #tables when the hash changes (links, back and forward).
+  useEffect(() => {
+    const onHash = () => setTab(VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // Esc goes back from Info / Tables to the databases.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const i = Number(e.key) - 1
-      if (e.altKey && i >= 0 && i < TABS.length) { e.preventDefault(); setTab(TABS[i].id) }
+      if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) setTab('dashboard')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -95,11 +97,12 @@ export default function App() {
   return (
     <div className="window">
       <nav className="tabbar">
-        {TABS.map((t, i) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)} title={`Alt+${i + 1}`}>
-            <span className="dim">{i + 1}:</span>{t.label}
-          </button>
-        ))}
+        <span className="crumbs" aria-label="Where you are">
+          <button className="crumb" onClick={() => setTab('dashboard')}>dashboard</button>
+          <span className="dim"> › </span><span className="cyan">{currentServer || '…'}</span>
+          <span className="dim"> › </span><span className="cyan">{current || '…'}</span>
+          {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
+        </span>
         <label className="db-select">
           <span className="dim">server</span>
           <select value={currentServer} onChange={(e) => pickServer(e.target.value)}>
@@ -123,9 +126,10 @@ export default function App() {
       </nav>
 
       <div className="panel">
-        {tab === 'dashboard' && <DashboardTab server={server} db={db} onServer={pickServer} onDb={(name) => pickDb(name, 'info')} />}
-        {tab === 'info' && <InfoTab key={viewKey} scope={scope} />}
-        {tab === 'tables' && <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />}
+        <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
+          detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
+            : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
+            : null} />
       </div>
 
       <div className="statusbar">

@@ -24,7 +24,7 @@ PGaas must never be able to write to a database. Keep every layer of this intact
 | `backend/src/main/java/dev/pgaas/config/WebConfig.java` | Cache headers so browsers don't keep an old UI build |
 | `backend/src/main/resources/application.yml` | Ports, pool settings, `PGAAS_*` env vars, import of `pgaas-servers.yml` |
 | `backend/src/test/java/dev/pgaas/PgaasApplicationTests.java` | JUnit 5 + Testcontainers (two Postgres servers + one unreachable) |
-| `frontend/src/` | `App.tsx` (tabs, server/db selectors, URL state), `Dashboard.tsx`, `Info.tsx`, `Explorer.tsx` (Tables tab), `DataGrid.tsx`, `api.ts`, `format.ts` |
+| `frontend/src/` | `App.tsx` (breadcrumb, server/db selectors, URL state, view), `Dashboard.tsx` (the one page: servers pane, databases pane, hosts Info/Tables), `Info.tsx`, `Explorer.tsx` (Tables view), `DataGrid.tsx`, `api.ts`, `format.ts` |
 | `db/` | Init scripts for the local Postgres: read-only role, sample data, demo DBs `inventory` and `archive` (no access) |
 | `pgaas-servers.example.yml` | Template for the git-ignored `pgaas-servers.yml` |
 
@@ -70,7 +70,7 @@ All `GET`. Every endpoint except `/api/servers` takes optional `server` (default
 
 Behaviour to keep: other databases get a small pool opened on first use and closed when idle; databases the login can't connect to show as locked ("no access"); unknown servers and unknown, closed (`template0`) or malformed database names are refused; PGaas's own sessions are left out of Sessions and Recent ops; recent ops are capped at 5.
 
-UI: tabs Dashboard / Info / Tables (`Alt+1..3`, `#info`, `#tables`); server and database are kept in the URL (`?server=&db=`). Info refreshes pool every 2 s and server/sessions every 5 s; the status bar every 3 s.
+UI: one page, no tabs. Servers on the left; on the right the selected server's database cards, or Info (`info ▸` on a server row, `#info`) or Tables (`tables ▸` on a database card, `#tables`); `← databases` or Esc goes back. Server and database are kept in the URL (`?server=&db=`). Info refreshes pool every 2 s and server/sessions every 5 s; the status bar every 3 s.
 
 ## Releasing
 
