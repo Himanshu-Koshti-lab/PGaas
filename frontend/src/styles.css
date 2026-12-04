@@ -283,3 +283,16 @@ html, body, #root { height: 100%; margin: 0; }
 .detail-pane .tab-body { padding: 0; }
 .detail-bar { display: flex; gap: 8px; margin-bottom: 12px; }
 .detail-pane .two-col { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
+
+.instances { padding: 16px; }
+.instances form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.instances input, .instances button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid currentColor;
+  padding: 4px 8px;
+}
+.instances button:disabled { opacity: .45; }
+.instances li { margin-bottom: 8px; }
+.instances dd { overflow-wrap: anywhere; }
