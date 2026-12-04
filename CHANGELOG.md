@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 — 2026-12-04
+
+- **Managed database provisioning (opt-in):** with `PGAAS_PROVISIONING_ENABLED=true`, PGaas creates a PostgreSQL database and an owner login on a separate provisioning cluster. Public connection rights are revoked on each new database. A background worker keeps job status in its own metadata database and, after a restart, resumes the same database and role.
+- **Managed databases screen:** create databases, follow their status and view the connection details once ready. Every provisioning request needs the operator bearer token.
+- **API:** `POST /api/instances` (JSON `{"name":"..."}` plus an `Idempotency-Key` header; repeating a request returns the same instance), `GET /api/instances` and `GET /api/instances/{id}/connection`.
+- **Credentials:** each database password is derived from `PGAAS_PROVISIONING_PASSWORD_KEY` and the instance ID. The key must be at least 32 random bytes; keys made of one repeated byte, such as all zeros, are rejected at startup.
+
+Provisioning is off by default, and monitoring stays read-only. Upgrading from 0.6.0 needs only the new build unless you turn provisioning on; see the README's "Managed database provisioning" section for its settings.
+
 ## 0.6.0 — 2026-12-03
 
 - **Dashboard layout:** servers in a pane on the left, the selected server's details and databases in a pane on the right. Below 900px the panes stack.
