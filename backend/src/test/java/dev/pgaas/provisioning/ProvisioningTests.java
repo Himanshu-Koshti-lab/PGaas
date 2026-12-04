@@ -7,13 +7,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.security.SecureRandom;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.Base64;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -27,6 +31,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @Testcontainers
 class ProvisioningTests {
     private static final String TOKEN = "test-token-for-provisioning-only-32-bytes";
+    private static final String PASSWORD_KEY = randomKey();
 
     @Container
     @ServiceConnection
@@ -47,7 +52,7 @@ class ProvisioningTests {
         properties.add(prefix + "admin-password", managed::getPassword);
         properties.add(prefix + "endpoint", () -> managed.getHost() + ":" + managed.getMappedPort(5432));
         properties.add(prefix + "token", () -> TOKEN);
-        properties.add(prefix + "password-key", () -> "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
+        properties.add(prefix + "password-key", () -> PASSWORD_KEY);
     }
 
     @Autowired MockMvc mvc;
@@ -85,6 +90,29 @@ class ProvisioningTests {
         }
         assertThatThrownBy(() -> DriverManager.getConnection(url(second), credentials.username(), credentials.password()))
                 .isInstanceOf(SQLException.class);
+    }
+
+    @Test
+    void rejectsPlaceholderPasswordKeys() {
+        var env = new MockEnvironment();
+        for (String setting : List.of("metadata-url", "metadata-user", "metadata-password",
+                "admin-url", "admin-user", "admin-password", "endpoint")) {
+            env.setProperty("pgaas.provisioning." + setting, "unused");
+        }
+        for (String key : List.of(Base64.getEncoder().encodeToString(new byte[32]),
+                Base64.getEncoder().encodeToString("a".repeat(32).getBytes()),
+                Base64.getEncoder().encodeToString(new byte[16]))) {
+            env.setProperty("pgaas.provisioning.password-key", key);
+            assertThatThrownBy(() -> new ProvisioningService(env))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("32 random bytes");
+        }
+    }
+
+    private static String randomKey() {
+        byte[] key = new byte[32];
+        new SecureRandom().nextBytes(key);
+        return Base64.getEncoder().encodeToString(key);
     }
 
     private static String url(ProvisioningService.Instance instance) {

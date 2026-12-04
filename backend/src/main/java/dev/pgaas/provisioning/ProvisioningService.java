@@ -47,9 +47,17 @@ class ProvisioningService {
         admin = new JdbcTemplate(dataSource(env, "admin"));
         endpoint = required(env, "endpoint");
         passwordKey = Base64.getDecoder().decode(required(env, "password-key"));
-        if (passwordKey.length < 32) {
+        if (passwordKey.length < 32 || isRepeatedByte(passwordKey)) {
             throw new IllegalArgumentException("Provisioning password key must contain at least 32 random bytes");
         }
+    }
+
+    // Catches placeholder keys such as all zeros, which would make every derived password guessable.
+    private static boolean isRepeatedByte(byte[] key) {
+        for (byte b : key) {
+            if (b != key[0]) return false;
+        }
+        return true;
     }
 
     static String required(Environment env, String setting) {
