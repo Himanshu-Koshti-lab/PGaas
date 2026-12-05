@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 — 2026-12-05
 
 - **New look, shared with Red Skull:** the terminal theme is replaced by Red Skull's design: charcoal surfaces, one accent colour (Postgres blue for PGaas), Inter, cards and status colours kept apart from the accent.
   - **Sidebar:** servers with health, database count, connection bar and version; the admin screens (Managed databases, Registry, Users); the signed-in user with **Change password** and **Sign out**.
@@ -9,6 +9,8 @@
   - **Light theme and a Dark / Light switch** in the sidebar and on the login page. The light theme uses soft blue-grey surfaces, never pure white. Colours fade over 0.25 s when switching. The choice is saved in the browser (`localStorage`); without one, PGaas follows the system setting, applied before the first paint so there is no flash.
   - **Databases PGaas may not connect to are hidden** from the cards and the Database selector, instead of being shown greyed out. The heading says how many are hidden.
   - `npm run dev` can proxy to another backend: `API_TARGET=http://localhost:8102 npm run dev` uses the PGaas in kind.
+
+**Upgrading** from 0.13.0 needs only the new build: this release changes only the UI. The theme choice is kept per browser. pgaas-agent did not change; apps can keep `pgaas-agent:0.11.0`.
 
 ## 0.13.0 — 2026-12-05
 
