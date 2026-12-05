@@ -3,19 +3,26 @@
 #   make port-forward   open http://localhost:8102
 #   make admin-password show the first admin's password (user "admin")
 #   make db-port-forward  reach the cluster's Postgres (managed databases) on localhost:15432
+#   make agent-image    build pgaas-agent and load it into kind (apps deploy it themselves: agent/README.md)
 #   make undeploy       delete everything, data included
 
 KIND_CLUSTER ?= learn
 NS           := pgaas
 VERSION      := 0.10.0
 IMAGE        := pgaas:$(VERSION)
+AGENT_IMAGE  := pgaas-agent:$(VERSION)
 LOCAL_PORT   ?= 8102
 DB_LOCAL_PORT ?= 15432
 
-.PHONY: image kind-load secrets db-init metadata-db provisioner-db deploy db-port-forward status port-forward admin-password undeploy
+.PHONY: image agent-image kind-load secrets db-init metadata-db provisioner-db deploy db-port-forward status port-forward admin-password undeploy
 
 image:
 	docker build -t $(IMAGE) .
+
+## The agent apps run next to themselves to receive their database credentials (see agent/README.md).
+agent-image:
+	docker build -t $(AGENT_IMAGE) agent/
+	kind load docker-image $(AGENT_IMAGE) --name $(KIND_CLUSTER)
 
 kind-load: image
 	kind load docker-image $(IMAGE) --name $(KIND_CLUSTER)

@@ -1,3 +1,5 @@
 {
-  "databases": []
+  "databases": [
+    {"app": "taskmanager", "env": "dev", "url": "http://taskmanager-pgaas-agent.taskmanager.svc.cluster.local:8080"}
+  ]
 }

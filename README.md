@@ -251,6 +251,8 @@ With provisioning on, apps listed in [`registry/databases.json`](registry/README
 
 Requests are refused when the token is missing or belongs to another entry (401/403), or when the entry is not (or no longer) in the registry (403). A file that cannot be read keeps the last good copy, and bad entries are listed on the Registry screen and skipped. [registry/README.md](registry/README.md) is the guide for app teams, with signature checks for Spring Boot and Node.js.
 
+**In Kubernetes, apps don't need any code for this:** [pgaas-agent](agent/README.md) runs next to the app, asks for the database, checks the delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`) that the app reads as environment variables. TaskManager gets its database this way.
+
 | Variable | Default |
 |---|---|
 | `PGAAS_REGISTRY_SOURCE` | `file:../registry/databases.json`; in kind, the raw file on GitHub's `main` |
@@ -309,6 +311,7 @@ make undeploy        # deletes the pgaas namespace, data included
 
 ```bash
 cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Docker
+python3 -m unittest discover -s agent   # pgaas-agent: 6 tests, no Docker or cluster needed
 ```
 
 The 27 tests run Postgres servers in Docker plus one unreachable address, and cover:
@@ -330,5 +333,6 @@ The 27 tests run Postgres servers in Docker plus one unreachable address, and co
 | `pgaas-servers.example.yml` | Template for `pgaas-servers.yml`, the git-ignored list of extra servers |
 | `frontend/` | React app; `npm run build` writes into `backend/src/main/resources/static` |
 | `registry/` | `databases.json`, the apps that may ask for a database, and the guide for app teams |
+| `agent/` | pgaas-agent: receives an app's credentials and writes them to a Kubernetes Secret |
 | `db/` | Init scripts for the local Postgres: the read-only role, sample data, demo databases and the metadata database |
 | `docs/` | Screenshots used here |
