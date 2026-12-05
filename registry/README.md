@@ -5,6 +5,7 @@ PGaas sends an app's credentials only to the `url` written here.
 
 > **Running in Kubernetes?** Use [pgaas-agent](../agent/README.md): it does steps 2 and 3 below for you and
 > puts the credentials in a Secret your app reads as environment variables. Then `url` is the agent's Service.
+> The whole flow, with diagrams: [docs/database-setup.md](../docs/database-setup.md).
 
 ## 1. Add your app by pull request
 

@@ -11,6 +11,9 @@ pgaas-agent ──writes──▶ Secret <app>-db
 your app pods ◀── envFrom: Secret <app>-db   (they wait until it exists, then start)
 ```
 
+**[docs/database-setup.md](../docs/database-setup.md)** walks through the whole flow with diagrams: setup,
+what happens on start, who may do what, failures and retries, and the benefits.
+
 [TaskManager](https://github.com/Himanshu-Koshti-lab/TaskManager) runs this way: see its
 `deploy/30-pgaas-agent.yaml`.
 
