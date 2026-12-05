@@ -1,0 +1,18 @@
+# Keep the build context small and free of secrets and local builds.
+.git
+.claude
+**/node_modules
+**/target
+frontend/dist
+backend/src/main/resources/static
+pgaas-servers.yml
+.env
+.env.*
+*.log
+.idea
+.vscode
+docs
+db
+Dockerfile
+.dockerignore
+docker-compose.yml

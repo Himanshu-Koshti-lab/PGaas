@@ -17,5 +17,24 @@ services:
       interval: 5s
       retries: 10
 
+  # PGaas itself, from the Dockerfile. Opt-in, so `docker compose up -d` still starts only Postgres:
+  #   docker compose --profile app up -d --build      → http://localhost:8090
+  # Extra servers: mount your pgaas-servers.yml at /config/pgaas-servers.yml (see pgaas-servers.example.yml).
+  app:
+    profiles: ["app"]
+    build: .
+    image: pgaas:latest
+    container_name: pgaas-app
+    ports:
+      - "8090:8090"
+    environment:
+      PGAAS_DB_URL: jdbc:postgresql://postgres:5432/pgaas
+      PGAAS_DB_USER: pgaas_reader
+      PGAAS_DB_PASSWORD: reader
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   pgaas-data:
