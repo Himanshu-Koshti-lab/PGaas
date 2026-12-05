@@ -106,7 +106,7 @@ Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERV
 
 ## Dashboard
 
-PGaas uses one layout throughout: a **sidebar** on the left and the selected view on the right. It shares its look with Red Skull: charcoal surfaces, one accent colour (Postgres blue here) and status colours kept apart from it.
+PGaas uses one layout throughout: a **sidebar** on the left and the selected view on the right. It shares its look with Red Skull: charcoal surfaces, one accent colour (Postgres blue here), status colours kept apart from it, and JetBrains Mono throughout (bundled, so no font install is needed).
 
 - **Sidebar:** the servers, each with a health dot, database count, a connection bar and its Postgres version, or its error if it is down. Admins also get **Managed databases**, **Registry** and **Users**. At the bottom are the signed-in user with their role, **Change password** and **Sign out**.
 - **Top bar:** where you are (`server / database`) and a **Database** selector. Below it are three tabs: **Databases**, **Info** and **Tables**.

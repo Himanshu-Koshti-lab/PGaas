@@ -49,11 +49,11 @@
   --glow-2: rgba(30, 64, 175, .14);
 
   --radius: 10px;
-  --mono: 'JetBrains Mono', ui-monospace, 'Fira Code', Menlo, Consolas, monospace;
+  /* JetBrains Mono everywhere: bundled (@fontsource-variable/jetbrains-mono), so it looks the same on every machine. */
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
   color-scheme: dark;
-  font-family: Inter, 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  font-size: 13px;
-  font-feature-settings: 'cv11', 'ss01';
+  font-family: var(--mono);
+  font-size: 12.5px;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
