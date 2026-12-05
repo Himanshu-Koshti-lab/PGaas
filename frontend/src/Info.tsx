@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { api, type Pool, type Row, type Scope, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
 import { Toolbar, useData } from './Explorer'
-import { bar, ms } from './format'
+import { ms } from './format'
+import { Meter } from './Meter'
 
 /** Two-column property/value grid. */
 const KV_COLS: Column[] = [
@@ -32,7 +33,7 @@ function poolRows(p: Pool): Row[] {
   const pct = max ? Math.round((p.active / max) * 100) : 0
   const tone = pct >= 90 ? 'red' : pct >= 60 ? 'yellow' : 'green'
   const meter = (v: number, cls: string, extra = '') => (
-    <><span className={cls}>{bar(v, max, 20)}</span> {v}{extra}</>
+    <span className="meter-cell"><Meter used={v} max={max} tone={cls} wide /> {v}{extra}</span>
   )
   return kvRows([
     ['pool name', <b className="cyan">{p.name}</b>],

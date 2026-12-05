@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth, users, type Me, type Role, type User } from './api'
 
 /** Admins: add logins, change roles, reset passwords, remove logins. */
-export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
+export function Users({ me }: { me: Me }) {
   const [rows, setRows] = useState<User[] | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -52,11 +52,6 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
 
   return (
     <section className="tab-body users">
-      <div className="toolbar">
-        <button onClick={onClose}>← dashboard</button>
-        <span className="toolbar-title">Users</span>
-      </div>
-
       <h3>Logins</h3>
       {!rows ? <p className="dim">loading…</p> : (
         <div className="grid-wrap">
@@ -112,7 +107,7 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
 }
 
 /** Change your own password. Other devices are signed out. */
-export function Account({ me, onClose }: { me: Me; onClose: () => void }) {
+export function Account({ me }: { me: Me }) {
   // Read from the fields only at submit and cleared right away; never kept in React state.
   const currentRef = useRef<HTMLInputElement>(null)
   const nextRef = useRef<HTMLInputElement>(null)
@@ -142,11 +137,7 @@ export function Account({ me, onClose }: { me: Me; onClose: () => void }) {
 
   return (
     <section className="tab-body users">
-      <div className="toolbar">
-        <button onClick={onClose}>← dashboard</button>
-        <span className="toolbar-title">Account</span>
-        <span className="dim">signed in as <b className="cyan">{me.username}</b> ({me.role})</span>
-      </div>
+      <p className="note dim">Signed in as <b className="cyan">{me.username}</b> ({me.role}). Changing your password signs out your other devices.</p>
       <h3>Change password</h3>
       <form className="form-col" onSubmit={submit}>
         <label><span className="dim">current password</span>

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **New look, shared with Red Skull:** the terminal theme is replaced by Red Skull's design: charcoal surfaces, one accent colour (Postgres blue for PGaas), Inter, cards and status colours kept apart from the accent.
+  - **Sidebar:** servers with health, database count, connection bar and version; the admin screens (Managed databases, Registry, Users); the signed-in user with **Change password** and **Sign out**.
+  - **Top bar:** `server / database` with a Database selector, and **Databases / Info / Tables** tabs in place of the in-pane `info ▸` / `tables ▸` / `← databases` buttons.
+  - Stat cards with usage bars, a server card, database cards, restyled tables, a new login page and a new icon. The text bars (`█░`) are now real meters.
+  - **Light theme and a Dark / Light switch** in the sidebar and on the login page. The light theme uses soft blue-grey surfaces, never pure white. Colours fade over 0.25 s when switching. The choice is saved in the browser (`localStorage`); without one, PGaas follows the system setting, applied before the first paint so there is no flash.
+  - **Databases PGaas may not connect to are hidden** from the cards and the Database selector, instead of being shown greyed out. The heading says how many are hidden.
+  - `npm run dev` can proxy to another backend: `API_TARGET=http://localhost:8102 npm run dev` uses the PGaas in kind.
+
 ## 0.13.0 — 2026-12-05
 
 - **Encrypted passwords:** passwords no longer travel in readable form between the browser and PGaas. Before signing in, changing a password, adding a login or resetting one, the UI fetches `GET /api/auth/challenge` (RSA-2048 public key + single-use nonce, 60 s) and sends only `RSA-OAEP(nonce + "\n" + password)`. A captured request cannot be replayed, and plain `password` fields are refused with `400 plaintext_password`. The key pair and nonces live in the metadata database, so it works across replicas. Password fields are no longer kept in React state. **Breaking for scripts** that call these endpoints with plain passwords: they must encrypt the same way (see README, Logins).
