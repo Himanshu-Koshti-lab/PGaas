@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.11.0 — 2026-12-05
 
 - **pgaas-agent:** a small agent apps run next to themselves in Kubernetes. It asks PGaas for the app's database, checks the signed delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`), so apps need no code to use the registry. `make agent-image` builds it for kind. See [agent/README.md](agent/README.md).
+- **Fixed: refusals right after a start.** Until PGaas had read the registry once (from GitHub, a moment after starting), apps got `403 not in registry`, and a pending delivery could be marked failed for good. Now the app API answers `503` with `Retry-After: 10`, and deliveries wait until the registry has been read.
 - **Registry:** TaskManager (`taskmanager/dev`) is the first app listed; it gets `taskmanager-dev-host-request-db` through pgaas-agent.
+
+**Upgrading** from 0.10.0: PGaas itself is unchanged, so only the new build is needed. To use the agent, build its image (`make agent-image` in kind, or `docker build agent/`) and follow [agent/README.md](agent/README.md).
 
 ## 0.10.0 — 2026-12-05
 

@@ -8,7 +8,7 @@
 
 KIND_CLUSTER ?= learn
 NS           := pgaas
-VERSION      := 0.10.0
+VERSION      := 0.11.0
 IMAGE        := pgaas:$(VERSION)
 AGENT_IMAGE  := pgaas-agent:$(VERSION)
 LOCAL_PORT   ?= 8102
