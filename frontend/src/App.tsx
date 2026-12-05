@@ -173,10 +173,8 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               Database
               <select value={current} onChange={(e) => pickDb(e.target.value)}>
                 {!dbs && <option value="">…</option>}
-                {dbs?.databases.map((d) => (
-                  <option key={String(d.name)} value={String(d.name)} disabled={!d.accessible}>
-                    {String(d.name)}{d.accessible ? '' : ' (no access)'}
-                  </option>
+                {dbs?.databases.filter((d) => d.accessible).map((d) => (
+                  <option key={String(d.name)} value={String(d.name)}>{String(d.name)}</option>
                 ))}
               </select>
             </label>

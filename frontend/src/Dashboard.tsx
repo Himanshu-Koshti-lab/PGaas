@@ -130,6 +130,9 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
   // useData keeps the last good result when a request fails or the server changes, so only show
   // databases that belong to the selected server.
   const dbs = data && data.server.id === currentServer && !isDown ? data : null
+  // Databases PGaas's login may not connect to are left out; the heading says how many.
+  const visible = dbs?.databases.filter((d) => d.accessible) ?? []
+  const hidden = (dbs?.databases.length ?? 0) - visible.length
   const conns = up.reduce((a, s) => a + (s.connections ?? 0), 0)
   const maxConns = up.reduce((a, s) => a + (s.max_connections ?? 0), 0)
   return (
@@ -168,7 +171,8 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
           {!servers.data && !servers.error && <p className="muted loading">connecting to servers<span className="cursor" /></p>}
 
           <div className="section-head">
-            <h2>Databases{dbs && <span className="count">{dbs.databases.length}</span>}</h2>
+            <h2>Databases{dbs && <span className="count">{visible.length}</span>}</h2>
+            {hidden > 0 && <span className="muted small" title="PGaas's login may not connect to these">{hidden} without access hidden</span>}
             <span className="spacer" />
             <Toolbar at={servers.at} onReload={() => { servers.reload(); detail.reload() }} />
           </div>
@@ -177,7 +181,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
           {!isDown && !dbs && !detail.error && <p className="muted loading">reading databases<span className="cursor" /></p>}
           {dbs && (
             <div className="db-grid">
-              {dbs.databases.map((d) => (
+              {visible.map((d) => (
                 <DbCard key={String(d.name)} d={d} info={dbs} selected={String(d.name) === currentDb}
                   onSelect={() => onDb(String(d.name))}
                   onTables={() => { onDb(String(d.name)); onView('tables') }} />

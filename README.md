@@ -119,7 +119,7 @@ Click a server in the sidebar to choose it. Then click a database card, or use t
 
 The server and database are kept in the URL (`?server=rpaas&db=rpaas`) and the open view in the hash (`#info`, `#tables`), so any view can be linked.
 
-On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
+On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. The others are hidden from the cards and the Database selector, and the heading says how many ("2 without access hidden"). The server totals still count them.
 
 | Dark | Light |
 |---|---|

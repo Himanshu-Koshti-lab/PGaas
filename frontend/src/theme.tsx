@@ -23,8 +23,23 @@ export function ThemeSwitch({ className = '' }: { className?: string }) {
   const pick = (t: Theme) => { if (t !== theme) { apply(t); setTheme(t) } }
   return (
     <div className={`theme-switch ${className}`} role="radiogroup" aria-label="Colour theme">
-      <button type="button" role="radio" aria-checked={theme === 'dark'} className={theme === 'dark' ? 'on' : ''} onClick={() => pick('dark')}>{'\u263E\uFE0E'} Dark</button>
-      <button type="button" role="radio" aria-checked={theme === 'light'} className={theme === 'light' ? 'on' : ''} onClick={() => pick('light')}>{'\u2600\uFE0E'} Light</button>
+      <button type="button" role="radio" aria-checked={theme === 'dark'} className={theme === 'dark' ? 'on' : ''} onClick={() => pick('dark')}><Moon /> Dark</button>
+      <button type="button" role="radio" aria-checked={theme === 'light'} className={theme === 'light' ? 'on' : ''} onClick={() => pick('light')}><Sun /> Light</button>
     </div>
+  )
+}
+
+const icon = { width: 13, height: 13, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, 'aria-hidden': true }
+
+function Moon() {
+  return <svg {...icon}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+}
+
+function Sun() {
+  return (
+    <svg {...icon}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
   )
 }
