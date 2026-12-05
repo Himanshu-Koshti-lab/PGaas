@@ -58,4 +58,4 @@ make admin-password   # the password for the login "admin"
 | [Development](docs/development.md) | Project layout, tests, releasing |
 
 All pages: **[docs/](docs/README.md)** · Changes: [CHANGELOG.md](CHANGELOG.md) ·
-Running PGaas with RPaaS and monitoring: [platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs)
+Running PGaas with RPaaS and monitoring: [platform-docs](https://github.com/Himanshu-Koshti-lab/platform-docs) ([how apps use the platforms, with charts](https://github.com/Himanshu-Koshti-lab/platform-docs/blob/main/docs/app-integration-flow.md))
