@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **pgaas-agent:** a small agent apps run next to themselves in Kubernetes. It asks PGaas for the app's database, checks the signed delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`), so apps need no code to use the registry. `make agent-image` builds it for kind. See [agent/README.md](agent/README.md).
+- **Registry:** TaskManager (`taskmanager/dev`) is the first app listed; it gets `taskmanager-dev-host-request-db` through pgaas-agent.
+
 ## 0.10.0 — 2026-12-05
 
 - **Registry:** `registry/databases.json` lists the apps that may ask for a database (`app`, `env`, `url`). Teams add an entry by pull request; PGaas reads the file from `main` every 2 minutes (`PGAAS_REGISTRY_SOURCE`, `PGAAS_REGISTRY_POLL_SECONDS`). Bad entries are skipped and shown, and a broken file keeps the last good copy.
