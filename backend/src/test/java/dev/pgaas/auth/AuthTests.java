@@ -54,6 +54,7 @@ class AuthTests {
         mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        mvc.perform(get("/api/auth/dev-accounts")).andExpect(status().isNotFound()); // off unless PGAAS_DEV_QUICK_LOGIN
         mvc.perform(get("/api/servers").cookie(new Cookie("PGAAS_SESSION", "made-up"))).andExpect(status().isUnauthorized());
     }
 

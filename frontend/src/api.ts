@@ -94,8 +94,17 @@ export interface User {
   locked: boolean
 }
 
+/** Development only (PGAAS_DEV_QUICK_LOGIN): logins offered on the login page. */
+export interface DevAccount {
+  username: string
+  role: Role
+  password: string
+}
+
 export const auth = {
   me: () => call<Me>('GET', 'auth/me'),
+  /** [] when the server has quick-login off (it answers 404) or cannot be reached. */
+  devAccounts: () => call<DevAccount[]>('GET', 'auth/dev-accounts').catch(() => [] as DevAccount[]),
   login: (username: string, password: string) => call<Me>('POST', 'auth/login', { username, password }),
   logout: () => call<void>('POST', 'auth/logout'),
   changePassword: (currentPassword: string, newPassword: string) =>

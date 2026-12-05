@@ -38,7 +38,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new SessionAuthenticationFilter(sessions), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/logout").permitAll()
+                        .requestMatchers("/api/auth/csrf", "/api/auth/login", "/api/auth/logout", "/api/auth/dev-accounts").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Bearer-token clients; the controller checks the token or an admin session itself.
                         .requestMatchers("/api/instances", "/api/instances/**").permitAll()

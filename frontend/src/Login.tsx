@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { auth, type Me } from './api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { auth, type DevAccount, type Me } from './api'
 import { BANNER } from './Dashboard'
 
 /** The only page shown until someone signs in. */
@@ -8,13 +8,22 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [devAccounts, setDevAccounts] = useState<DevAccount[]>([])
+
+  useEffect(() => {
+    auth.devAccounts().then(setDevAccounts)
+  }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    await signIn(username.trim(), password)
+  }
+
+  async function signIn(name: string, secret: string) {
     setPending(true)
     setError('')
     try {
-      onLogin(await auth.login(username.trim(), password))
+      onLogin(await auth.login(name, secret))
     } catch (err) {
       setError((err as Error).message)
       setPassword('')
@@ -42,6 +51,22 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
         <button type="submit" disabled={pending}>{pending ? 'signing in…' : 'sign in ▸'}</button>
         {error && <p role="alert" className="red login-note">{error}</p>}
         <p className="dim login-note">Ask a PGaas admin for an account. Five wrong passwords lock it for 15 minutes.</p>
+        {devAccounts.length > 0 && (
+          <div className="dev-login">
+            <div className="yellow dev-login-head">DEV quick login · PGAAS_DEV_QUICK_LOGIN is on</div>
+            {devAccounts.map((a) => (
+              <button type="button" key={a.username} disabled={pending} onClick={() => {
+                setUsername(a.username)
+                void signIn(a.username, a.password)
+              }}>
+                <span className="dev-login-user">{a.username}</span>
+                <span className="dim">{a.role}</span>
+                <code className="dev-login-pass">{a.password}</code>
+              </button>
+            ))}
+            <p className="dim login-note">Tap to sign in. Development only: never turn this on where others can reach PGaas.</p>
+          </div>
+        )}
       </form>
     </div>
   )

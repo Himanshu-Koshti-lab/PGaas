@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Dev quick login (development only):** `PGAAS_DEV_QUICK_LOGIN=true` makes the login page list the first admin with its password; a tap signs in. It is shown only while `PGAAS_ADMIN_PASSWORD` still is that login's password, so it goes away once the password is changed. New endpoint `GET /api/auth/dev-accounts` (`404` when off). Off by default, including in `deploy/`; a warning is logged at startup when on. In kind: `kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true`.
 - **Registry:** Red Skull (`red-skull/dev`) is listed. It gets `red-skull-dev-host-request-db` through pgaas-agent and stores its users, password hashes and login history there.
 
 ## 0.12.0 — 2026-12-05
