@@ -22,7 +22,7 @@ export const databaseName = (app: string, env: string, user: string) =>
 
 const APP_PATTERN = '[a-z][a-z0-9]*(-[a-z0-9]+)*'
 
-export function Instances({ me, environments, onClose }: { me: Me; environments: string[]; onClose: () => void }) {
+export function Instances({ me, environments }: { me: Me; environments: string[] }) {
   const [app, setApp] = useState('')
   const [env, setEnv] = useState(environments[0] ?? 'dev')
   const [key, setKey] = useState('')
@@ -113,12 +113,6 @@ export function Instances({ me, environments, onClose }: { me: Me; environments:
 
   return (
     <section className="tab-body users instances">
-      <div className="toolbar">
-        <button onClick={onClose}>← dashboard</button>
-        <span className="toolbar-title">Managed databases</span>
-        <span className="dim">admins create databases here; apps will get theirs from the registry</span>
-      </div>
-
       <h3>Create a database</h3>
       <form className="form-row" onSubmit={create}>
         <label><span className="dim">app name</span>

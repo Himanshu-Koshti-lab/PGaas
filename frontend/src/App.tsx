@@ -7,7 +7,8 @@ import { Instances } from './Instances'
 import { Login } from './Login'
 import { Registry } from './Registry'
 import { Account, Users } from './Users'
-import { bar } from './format'
+import { Meter } from './Meter'
+import { Sidebar, type Panel } from './Sidebar'
 
 const VIEWS: View[] = ['dashboard', 'info', 'tables']
 
@@ -26,12 +27,19 @@ export default function App() {
     return () => window.removeEventListener(SIGNED_OUT, signedOut)
   }, [])
 
-  if (me === undefined) return <div className="login"><p className="dim">connecting<span className="cursor" /></p></div>
+  if (me === undefined) return <div className="login-screen"><p className="muted">connecting<span className="cursor" /></p></div>
   if (me === null) return <Login notice={notice} onLogin={(m) => { setNotice(undefined); setMe(m) }} />
   return <Console me={me} onSignOut={() => { void auth.logout().finally(() => { setNotice(undefined); setMe(null) }) }} />
 }
 
-type Panel = 'console' | 'instances' | 'registry' | 'users' | 'account'
+/** Title and one-line description of each screen that replaces the console. */
+const PANEL_TITLES: Record<Panel, [string, string] | null> = {
+  console: null,
+  instances: ['Managed databases', 'Admins create databases here; apps get theirs from the registry'],
+  registry: ['Registry', 'Apps that may ask PGaas for a database, and their tokens'],
+  users: ['Users', 'Logins and roles'],
+  account: ['Account', 'Your password'],
+}
 
 function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
@@ -134,74 +142,82 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const scope = { server, db }
   const viewKey = `${currentServer}/${current}`
   const p = status?.pool
+  const provisioning = admin && environments !== null
+  const title = PANEL_TITLES[panel]
   return (
-    <div className="window">
-      <nav className="tabbar">
-        <span className="crumbs" aria-label="Where you are">
-          <button className="crumb" onClick={() => setTab('dashboard')}>dashboard</button>
-          <span className="dim"> › </span><span className="cyan">{currentServer || '…'}</span>
-          <span className="dim"> › </span><span className="cyan">{current || '…'}</span>
-          {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
-        </span>
-        {admin && environments && <button className={panel === 'instances' ? 'active' : ''} onClick={() => toggle('instances')} aria-expanded={panel === 'instances'}>Managed databases</button>}
-        {admin && environments && <button className={panel === 'registry' ? 'active' : ''} onClick={() => toggle('registry')} aria-expanded={panel === 'registry'}>Registry</button>}
-        {admin && <button className={panel === 'users' ? 'active' : ''} onClick={() => toggle('users')} aria-expanded={panel === 'users'}>Users</button>}
-        <label className="db-select">
-          <span className="dim">server</span>
-          <select value={currentServer} onChange={(e) => pickServer(e.target.value)}>
-            {!servers && <option value="">…</option>}
-            {servers?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.id}{s.status === 'down' ? ' — down' : ''}
-              </option>
-            ))}
-          </select>
-          <span className="dim">database</span>
-          <select value={current} onChange={(e) => pickDb(e.target.value)}>
-            {!dbs && <option value="">…</option>}
-            {dbs?.databases.map((d) => (
-              <option key={String(d.name)} value={String(d.name)} disabled={!d.accessible}>
-                {String(d.name)}{d.name === dbs.primary ? ' (configured)' : ''}{d.accessible ? '' : ' — no access'}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="user-menu">
-          <button className={panel === 'account' ? 'active' : ''} onClick={() => toggle('account')} title="Account: change your password">
-            <span className="cyan">{me.username}</span> <span className="dim">{me.role}</span>
-          </button>
-          <button onClick={onSignOut}>logout</button>
-        </span>
-      </nav>
+    <div className="shell">
+      <Sidebar me={me} servers={servers} current={currentServer} panel={panel} provisioning={provisioning}
+        onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }}
+        onPanel={toggle} onSignOut={onSignOut} />
 
-      <div className="panel">
-        {panel === 'instances' ? <Instances me={me} environments={environments ?? []} onClose={() => setPanel('console')} />
-          : panel === 'registry' ? <Registry onClose={() => setPanel('console')} />
-          : panel === 'users' ? <Users me={me} onClose={() => setPanel('console')} />
-          : panel === 'account' ? <Account me={me} onClose={() => setPanel('console')} />
-          : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
-          detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
-            : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
-            : null} />}
-      </div>
+      <main className="workspace">
+        <header className="topbar">
+          {title ? (
+            <div className="crumbs">
+              <button className="crumb-root" onClick={() => setPanel('console')}>{panel === 'account' ? me.username : 'Admin'}</button>
+              <span className="crumb-sep">/</span>
+              <h1>{title[0]}</h1>
+              <span className="crumb-note">{title[1]}</span>
+            </div>
+          ) : (
+            <div className="crumbs" aria-label="Where you are">
+              <button className="crumb-root" onClick={() => setTab('dashboard')}>{currentServer || '…'}</button>
+              <span className="crumb-sep">/</span>
+              <h1>{current || '…'}</h1>
+              {dbs && current === dbs.primary && <span className="tag">configured</span>}
+            </div>
+          )}
+          <span className="spacer" />
+          {!title && (
+            <label className="toggle">
+              Database
+              <select value={current} onChange={(e) => pickDb(e.target.value)}>
+                {!dbs && <option value="">…</option>}
+                {dbs?.databases.map((d) => (
+                  <option key={String(d.name)} value={String(d.name)} disabled={!d.accessible}>
+                    {String(d.name)}{d.accessible ? '' : ' (no access)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </header>
 
-      <div className="statusbar">
-        <span className="seg seg-name">PGaas</span>
-        {statusErr ? (
-          <span className="seg red">● disconnected — {statusErr}</span>
-        ) : status && p ? (
-          <>
-            <span className="seg">server <b className="cyan">{currentServer}</b></span>
-            <span className="seg">PG <b className="cyan">{dbName}</b></span>
-            <span className="seg">v{status.server.version}</span>
-            <span className="seg">pool <b>{p.name}</b> {bar(p.active, p.maximumPoolSize, 10)} active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="red"> · waiting {p.waiting}</span> : null}</span>
-            <span className="seg">{p.readOnly ? 'RO' : 'RW'}</span>
-            <span className="seg green right">● connected</span>
-          </>
-        ) : (
-          <span className="seg dim">connecting…</span>
+        {!title && (
+          <nav className="view-tabs tabs" aria-label="Views">
+            <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}>Databases</button>
+            <button className={tab === 'info' ? 'active' : ''} onClick={() => setTab('info')}>Info</button>
+            <button className={tab === 'tables' ? 'active' : ''} onClick={() => setTab('tables')}>Tables</button>
+          </nav>
         )}
-      </div>
+
+        <div className="content">
+          {panel === 'instances' ? <Instances me={me} environments={environments ?? []} />
+            : panel === 'registry' ? <Registry />
+            : panel === 'users' ? <Users me={me} />
+            : panel === 'account' ? <Account me={me} />
+            : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
+              : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
+              : null} />}
+        </div>
+
+        <footer className="statusbar">
+          {statusErr ? (
+            <span className="seg bad-text"><span className="dot bad" /> disconnected: {statusErr}</span>
+          ) : status && p ? (
+            <>
+              <span className="seg"><span className="live-dot" /> connected</span>
+              <span className="seg"><b>{currentServer}</b> / <b>{dbName}</b></span>
+              <span className="seg">PostgreSQL {status.server.version}</span>
+              <span className="seg">pool <b>{p.name}</b> <Meter used={p.active} max={p.maximumPoolSize} /> active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}</span>
+              <span className="seg">{p.readOnly ? 'read-only' : 'read-write'}</span>
+            </>
+          ) : (
+            <span className="seg muted">connecting…</span>
+          )}
+        </footer>
+      </main>
     </div>
   )
 }

@@ -30,7 +30,7 @@ const when = (t: string | null) => (t ? new Date(t).toLocaleString() : '—')
 const tone = (s: string | null) => (s === 'Ready' || s === 'Delivered' ? 'green' : s === 'Failed' ? 'red' : s ? 'yellow' : 'dim')
 
 /** Admins: the apps in registry/databases.json, their tokens, databases and credential deliveries. */
-export function Registry({ onClose }: { onClose: () => void }) {
+export function Registry() {
   const [view, setView] = useState<View | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -77,9 +77,7 @@ export function Registry({ onClose }: { onClose: () => void }) {
   return (
     <section className="tab-body users registry">
       <div className="toolbar">
-        <button onClick={onClose}>← dashboard</button>
-        <span className="toolbar-title">Registry</span>
-        <span className="dim">apps that may ask for a database: registry/databases.json</span>
+        <span className="dim">Read from <code>registry/databases.json</code></span>
         <span className="right dim">{view?.fromCopy ? 'saved copy, read' : 'read'} {when(view?.loadedAt ?? null)}</span>
         <button disabled={pending} onClick={() => void run(() => call('POST', 'registry/sync'), 'Registry read again.')}>⟳ sync now</button>
       </div>

@@ -1,6 +1,6 @@
 # PGaas — PostgreSQL monitoring and provisioning
 
-PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a one-page, terminal-styled React UI made of tables. Servers are listed on the left with their health and size; the selected server's databases are on the right. A server's **info** shows its details, the live state of its connection pool, its sessions and settings. A database's **tables** shows each table with its schema and recent operations.
+PGaas watches any number of PostgreSQL servers from one place and shows what is going on in them through a one-page React UI. Servers are listed in the sidebar with their health and connections; the selected server's databases fill the page. **Info** shows a database's server details, the live state of its connection pool, its sessions and settings. **Tables** shows each table with its schema and recent operations.
 
 The monitoring console is **read-only**. Its API uses fixed `GET` endpoints and never runs user-supplied SQL. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
@@ -8,7 +8,7 @@ Everything except the login page needs a **signed-in user**. Viewers see the das
 
 The current version is **0.13.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
-![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
+![PGaas: servers and admin screens in the sidebar, the selected server's databases on the right](docs/servers.png)
 
 ## Stack
 
@@ -49,7 +49,7 @@ To build a jar instead, run `./mvnw clean package` in `backend/`, after building
 
 Open http://localhost:8090 and sign in as `admin`.
 
-For UI development with hot reload, keep the backend running and run `npm run dev` in `frontend/`. Then open http://localhost:5174, which proxies `/api` to port 8090.
+For UI development with hot reload, keep the backend running and run `npm run dev` in `frontend/`. Then open http://localhost:5174, which proxies `/api` to port 8090. To work against the PGaas in kind instead, run `make port-forward` and then `API_TARGET=http://localhost:8102 npm run dev`.
 
 ## Pointing at your own Postgres
 
@@ -106,31 +106,27 @@ Each listed server gets its own read-only pool (at most `PGAAS_POOL_MAX_PER_SERV
 
 ## Dashboard
 
-PGaas is one page: the PGaas banner at the top left, totals below it, then two terminal panes side by side. There are no tabs. Info and Tables open in the right-hand pane.
+PGaas uses one layout throughout: a **sidebar** on the left and the selected view on the right. It shares its look with Red Skull: charcoal surfaces, one accent colour (Postgres blue here) and status colours kept apart from it.
 
-- **Totals across all servers:** servers up, databases, connections, total size and the Postgres versions in use.
-- **Servers** (left pane): one row per server with its status, version, a connection bar, database count and size, or the error if it is down. The selected server is marked `▶`.
-- **Databases on the selected server** (right pane): the server's address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks, then a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space. A server that is down shows only its error.
+- **Sidebar:** the servers, each with a health dot, database count, a connection bar and its Postgres version, or its error if it is down. Admins also get **Managed databases**, **Registry** and **Users**. At the bottom are the signed-in user with their role, **Change password** and **Sign out**.
+- **Top bar:** where you are (`server / database`) and a **Database** selector. Below it are three tabs: **Databases**, **Info** and **Tables**.
+- **Totals across all servers:** servers up, databases, connections (with a usage bar), total size and the Postgres versions in use.
+- **Databases** tab: a card with the selected server's address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks. Below it is a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space. A server that is down shows only its error.
+- **Status bar** at the bottom: connected or not, the server and database, the Postgres version and the pool's usage, refreshed every 3 seconds.
 
-Below 900px wide the two panes stack. Click a server row, or use the **server** selector at the top right, to choose the server. Then click a database card, or use the **database** selector, to choose the database.
-
-- **`info ▸`** on a server row opens **Info** for the selected database on that server.
-- **`tables ▸`** on a database card opens **Tables** for that database.
-- In either view, **`← databases`** or **Esc** goes back to the database cards, and the other view is one click away. The breadcrumb at the top left (`dashboard › server › database › view`) shows where you are.
+Click a server in the sidebar to choose it. Then click a database card, or use the **Database** selector, to choose the database. **Info →** on the server card and **Tables →** on a database card open those tabs. **Esc** goes back to the Databases tab, and closes the admin screens.
 
 The server and database are kept in the URL (`?server=rpaas&db=rpaas`) and the open view in the hash (`#info`, `#tables`), so any view can be linked.
 
 On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
 
-| A selected server and its databases | Tables on another server | Info on another server |
-|---|---|---|
-| ![Selected server](docs/server-selected.png) | ![Tables](docs/other-server-tables.png) | ![Info](docs/other-server-info.png) |
+![A selected database (inventory) with its cards](docs/server-selected.png)
 
 The local Docker setup adds two demo databases: `inventory`, with a few tables, and `archive`, which `pgaas_reader` may not connect to. These scripts run only when the data volume is first created, so to add them to an older setup, run `docker compose down -v && docker compose up -d` (this deletes the local demo data).
 
 ## Info
 
-Opened with **`info ▸`** on a server row. Everything about the selected database. Every section is a table, starting with the Server and Connection pool tables. The last update time and the refresh button are at the bottom right, after Settings.
+The **Info** tab, or **Info →** on the server card. Everything about the selected database. Every section is a table, starting with the Server and Connection pool tables. The last update time and the refresh button are at the bottom right, after Settings.
 
 It updates in the background: the pool every 2 s, and the server and sessions every 5 s.
 
@@ -143,11 +139,11 @@ It updates in the background: the pool every 2 s, and the server and sessions ev
 | **Sessions** | Other clients' sessions on this database from `pg_stat_activity` (PGaas's own pool is shown under Connection pool instead) |
 | **Settings** | Key settings from `pg_settings` |
 
-The status bar at the bottom shows the PG name and pool usage, refreshed every 3 seconds.
+The status bar at the bottom shows the database and its pool usage, refreshed every 3 seconds.
 
 ## Tables
 
-Opened with **`tables ▸`** on a database card. It lists every user table in that database: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
+The **Tables** tab, or **Tables →** on a database card. It lists every user table in that database: rows, columns, size, index size, inserts/updates/deletes, dead rows, and sequential and index scans. Click a header to sort. Click a table to show its details underneath, in two tabs:
 
 | Detail tab | Shows |
 |---|---|
@@ -169,9 +165,9 @@ PGaas has its own username and password logins, with two roles:
 | Role | Can |
 |---|---|
 | **viewer** | see every dashboard: servers, databases, Info, Tables |
-| **admin** | also add, change and delete logins (**Users** in the top bar), create managed databases (**Managed databases**), and read `/actuator/metrics` and the health details |
+| **admin** | also add, change and delete logins (**Users** in the sidebar), create managed databases (**Managed databases**), and read `/actuator/metrics` and the health details |
 
-- **First admin:** when there are no logins yet, PGaas creates one from `PGAAS_ADMIN_USERNAME` and `PGAAS_ADMIN_PASSWORD`, and refuses to start without the password. After that the variables are ignored. Change the password after the first login by clicking your name at the top right.
+- **First admin:** when there are no logins yet, PGaas creates one from `PGAAS_ADMIN_USERNAME` and `PGAAS_ADMIN_PASSWORD`, and refuses to start without the password. After that the variables are ignored. Change the password after the first login with **Change password** at the bottom of the sidebar.
 - **Passwords** are at least 12 characters and are stored as bcrypt hashes. Five wrong passwords in a row lock the login for 15 minutes; an admin's password reset unlocks it at once.
 - **Sessions** are kept in the metadata database, so they work across replicas and survive restarts. The browser holds only a random token in an `HttpOnly`, `SameSite=Strict` cookie, and the database holds only its SHA-256. A password change or reset signs that user out everywhere. Role changes take effect on the next request.
 - **Passwords never travel in readable form.** Before sending one (sign-in, password change, adding a login, a
@@ -208,7 +204,7 @@ Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/ta
 
 ## Managed database provisioning
 
-When provisioning is on, **Managed databases** in the top bar lets admins create a database. Viewers don't see it; other teams' apps will get their databases through the JSON registry instead (coming next). Give an app name and pick an environment; the database is named
+When provisioning is on, **Managed databases** in the sidebar lets admins create a database. Viewers don't see it; other teams' apps will get their databases through the JSON registry instead (coming next). Give an app name and pick an environment; the database is named
 
 ```
 <app>-<env>-<your login>-db        e.g. orders-dev-alice-db
@@ -260,7 +256,7 @@ With provisioning on, apps listed in [`registry/databases.json`](registry/README
  The file is also the access list: credentials only ever go to the `url` in an app's entry.
 
 1. The app's team adds `{"app": "orders", "env": "dev", "url": "http://orders.orders.svc.cluster.local:8080"}` by pull request. PGaas reads the file every `PGAAS_REGISTRY_POLL_SECONDS` (default 120), or at once with **sync now**.
-2. An admin opens **Registry** in the top bar and clicks **issue token** for the entry. The token is shown once; only its SHA-256 is stored. Tokens can be replaced or revoked there.
+2. An admin opens **Registry** in the sidebar and clicks **issue token** for the entry. The token is shown once; only its SHA-256 is stored. Tokens can be replaced or revoked there.
 3. The app calls `POST /api/v1/databases/orders/dev` with `Authorization: Bearer <token>`. PGaas answers `202` without credentials, creates `orders-dev-host-request-db` if needed, and POSTs the credentials to `<url>/pgaas/credentials`. The body is signed: `X-PGaas-Signature: sha256=HMAC-SHA256(SHA-256(token), "<X-PGaas-Timestamp>.<body>")`.
 4. Failed deliveries are retried after `PGAAS_REGISTRY_RETRY_SECONDS` (10), doubling up to 10 minutes, `PGAAS_REGISTRY_DELIVERY_ATTEMPTS` (10) times. Asking again, or **resend**, sends them again.
 

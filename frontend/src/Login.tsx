@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth, type DevAccount, type Me } from './api'
-import { BANNER } from './Dashboard'
 
 /** The only page shown until someone signs in. */
 export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?: string }) {
@@ -36,38 +35,48 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
   }
 
   return (
-    <div className="login">
-      <form className="login-box" onSubmit={submit} aria-labelledby="login-title">
-        <pre className="green" aria-hidden="true">{BANNER}</pre>
-        <h1 id="login-title" className="login-title"><span className="dim">$</span> login</h1>
-        {notice && !error && <p className="yellow login-note">{notice}</p>}
-        <label>
-          <span className="dim">username</span>
+    <div className="login-screen">
+      <form className="login-card card" onSubmit={submit} aria-labelledby="login-title">
+        <div className="login-brand">
+          <img src="/favicon.svg" alt="" width={40} height={40} />
+          <div>
+            <h1 id="login-title" className="login-title">PGaas</h1>
+            <div className="muted small">Postgres as a Service: servers, databases and apps</div>
+          </div>
+        </div>
+        {notice && !error && <div className="banner warn">{notice}</div>}
+        {error && <div role="alert" className="banner bad">{error}</div>}
+        <label className="field">
+          <span>Username</span>
           <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username"
             autoCapitalize="none" spellCheck={false} required autoFocus disabled={pending} />
         </label>
-        <label>
-          <span className="dim">password</span>
-          <input type="password" ref={passwordRef}
-            autoComplete="current-password" required disabled={pending} />
+        <label className="field">
+          <span>Password</span>
+          <input type="password" ref={passwordRef} autoComplete="current-password" required disabled={pending} />
         </label>
-        <button type="submit" disabled={pending}>{pending ? 'signing in…' : 'sign in ▸'}</button>
-        {error && <p role="alert" className="red login-note">{error}</p>}
-        <p className="dim login-note">Ask a PGaas admin for an account. Five wrong passwords lock it for 15 minutes.</p>
+        <button className="primary" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
+        <p className="muted small login-note">Ask a PGaas admin for an account. Five wrong passwords lock it for 15 minutes.</p>
         {devAccounts.length > 0 && (
           <div className="dev-login">
-            <div className="yellow dev-login-head">DEV quick login · PGAAS_DEV_QUICK_LOGIN is on</div>
+            <div className="dev-login-head">
+              <span className="tag dev">dev</span>
+              <span className="muted small">Quick login · PGAAS_DEV_QUICK_LOGIN is on</span>
+            </div>
             {devAccounts.map((a) => (
-              <button type="button" key={a.username} disabled={pending} onClick={() => {
+              <button type="button" className="dev-account" key={a.username} disabled={pending} onClick={() => {
                 setUsername(a.username)
                 void signIn(a.username, a.password)
               }}>
-                <span className="dev-login-user">{a.username}</span>
-                <span className="dim">{a.role}</span>
-                <code className="dev-login-pass">{a.password}</code>
+                <span className="avatar small">{a.username.slice(0, 1).toUpperCase()}</span>
+                <span className="dev-cred">
+                  <span><b>{a.username}</b><span className={`tag${a.role === 'admin' ? ' admin' : ''}`}>{a.role}</span></span>
+                  <code className="dev-login-pass">{a.password}</code>
+                </span>
+                <span className="dev-go">→</span>
               </button>
             ))}
-            <p className="dim login-note">Tap to sign in. Development only: never turn this on where others can reach PGaas.</p>
+            <p className="muted small login-note">Development only: never turn this on where others can reach PGaas.</p>
           </div>
         )}
       </form>
