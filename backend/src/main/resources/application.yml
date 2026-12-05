@@ -72,6 +72,9 @@ pgaas:
     session-max-hours: ${PGAAS_SESSION_MAX_HOURS:12}
     # Mark the session cookie Secure. Turn on when PGaas is served over HTTPS behind a proxy.
     secure-cookie: ${PGAAS_SECURE_COOKIE:false}
+    # DEVELOPMENT ONLY: the login page lists the first admin with its password (while it still matches
+    # admin-password) for one-tap sign-in. Never turn on where others can reach PGaas.
+    dev-quick-login: ${PGAAS_DEV_QUICK_LOGIN:false}
 
   # Apps that may ask for a database (with provisioning on): registry/databases.json, from a file or
   # an http(s) URL such as the raw file on GitHub's main branch. Read every poll-seconds.

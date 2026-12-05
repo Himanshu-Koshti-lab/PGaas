@@ -76,6 +76,7 @@ Set these environment variables. Use a role that can only read, ideally one gran
 | `PGAAS_SESSION_IDLE_MINUTES` | `60` (a session ends after this long without requests) |
 | `PGAAS_SESSION_MAX_HOURS` | `12` (and at the latest this long after login) |
 | `PGAAS_SECURE_COOKIE` | `false` (set `true` when PGaas is served over HTTPS behind a proxy) |
+| `PGAAS_DEV_QUICK_LOGIN` | `false` (**development only**: the login page offers the first admin with its password; see [Logins](#logins)) |
 
 A read-only role on your own server:
 
@@ -175,8 +176,14 @@ PGaas has its own username and password logins, with two roles:
 - **Sessions** are kept in the metadata database, so they work across replicas and survive restarts. The browser holds only a random token in an `HttpOnly`, `SameSite=Strict` cookie, and the database holds only its SHA-256. A password change or reset signs that user out everywhere. Role changes take effect on the next request.
 - **CSRF:** every change sends the `XSRF-TOKEN` cookie's value back in an `X-XSRF-TOKEN` header. Requests with an `Authorization: Bearer` header, which browsers cannot send cross-site, are exempt.
 - PGaas always keeps at least one admin, and you cannot delete your own login.
+- **Dev quick login (development only):** with `PGAAS_DEV_QUICK_LOGIN=true` the login page lists the first admin
+  (`PGAAS_ADMIN_USERNAME`) with its password, and a tap signs in. It is listed only while `PGAAS_ADMIN_PASSWORD` is
+  still that login's password, so it disappears once the password is changed. Off by default, including in
+  `deploy/`; PGaas logs a warning at startup when it is on. **Never turn it on where others can reach PGaas.**
 
-Auth endpoints: `GET /api/auth/csrf` (sets the CSRF cookie) · `POST /api/auth/login` `{"username","password"}` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/password` `{"currentPassword","newPassword"}`.
+  ![Dev quick login on the login page](docs/dev-quick-login.png)
+
+Auth endpoints: `GET /api/auth/csrf` (sets the CSRF cookie) · `POST /api/auth/login` `{"username","password"}` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/password` `{"currentPassword","newPassword"}` · `GET /api/auth/dev-accounts` (only with `PGAAS_DEV_QUICK_LOGIN`, `404` otherwise).
 Admin only: `GET /api/users` · `POST /api/users` `{"username","password","role"}` · `PUT /api/users/{name}/role` `{"role"}` · `PUT /api/users/{name}/password` `{"password"}` · `DELETE /api/users/{name}`.
 
 ## API
@@ -291,6 +298,8 @@ What a Kubernetes deployment needs from the image:
 make deploy          # build image → kind load → secrets + init scripts → kubectl apply → wait for rollout
 make port-forward    # → http://localhost:8102
 make admin-password  # the first admin's password (login "admin")
+# development only: show it on the login page (undo with PGAAS_DEV_QUICK_LOGIN-)
+kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true
 make db-port-forward # the cluster's Postgres on localhost:15432, to reach managed databases from the laptop
 make status          # pods, services, volumes
 make undeploy        # deletes the pgaas namespace, data included
@@ -314,13 +323,13 @@ cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Dock
 python3 -m unittest discover -s agent   # pgaas-agent: 6 tests, no Docker or cluster needed
 ```
 
-The 27 tests run Postgres servers in Docker plus one unreachable address, and cover:
+The 28 tests run Postgres servers in Docker plus one unreachable address, and cover:
 - the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
 - the server list (including a server that is down), reading another server with `server`, the dashboard's database list, and switching database with `db`
 - writes being refused through every kind of pool: the configured one, other servers' pools, and per-database pools
 - unknown servers, and unknown, closed (`template0`) or malformed database names, being refused
 - `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
-- logins: everything but login and probes refused without a session, CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored
+- logins: everything but login and probes refused without a session, CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored; dev quick login `404` by default, and when on, listing the first admin only while its seed password still works
 - the registry: bad and duplicate entries skipped, tokens checked per entry, credentials POSTed to the entry's url with a valid signature (and retried after a failure), the delivered password logging in, entries removed from the file refused, a broken file keeping the last good copy, a restart with the source down using the copy saved in the database (and a refused connection with no copy staying unloaded), revoked tokens refused
 - wiping (data gone, login still works, connected apps cut off) and deleting (database and login gone, a repeat request makes a new one), both needing the name repeated
 - managed databases: the bearer token or an admin session (with CSRF), viewers refused; `<app>-<env>-<user>-db` names, get-or-create, bad names and environments refused
