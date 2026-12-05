@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.sun.net.httpserver.HttpServer;
+import dev.pgaas.metadata.MetadataDb;
 import dev.pgaas.registry.AppTokenStore;
 import dev.pgaas.registry.RegistryService;
 import java.io.IOException;
@@ -31,6 +32,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.core.env.Environment;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -125,6 +128,8 @@ class RegistryTests {
     @Autowired RegistryService registry;
     @Autowired AppTokenStore tokens;
     @Autowired JsonMapper json;
+    @Autowired Environment environment;
+    @Autowired MetadataDb metadataDb;
 
     @Test
     void registeredAppsGetTheirDatabaseCredentialsPostedToTheirUrl() throws Exception {
@@ -219,6 +224,38 @@ class RegistryTests {
         mvc.perform(delete("/api/registry/orders/dev/token").with(admin).with(csrf())).andExpect(status().isNoContent());
         mvc.perform(post("/api/v1/databases/orders/dev").header("Authorization", "Bearer " + orders))
                 .andExpect(status().isUnauthorized());
+
+        // A restart while the file cannot be read (GitHub down): the copy saved in the database, at once.
+        var restarted = new RegistryService(environment, json, metadataDb);
+        assertThat(restarted.loaded()).isFalse();
+        var copy = restarted.reload();
+        assertThat(restarted.loaded()).isTrue();
+        assertThat(copy.fromCopy()).isTrue();
+        assertThat(copy.error()).isNotNull();
+        assertThat(copy.entries()).extracting(RegistryService.Entry::app).containsExactly("orders");
+        assertThat(copy.loadedAt()).isEqualTo(registry.snapshot().loadedAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        // Still down at the next poll: the copy stays.
+        assertThat(restarted.reload().fromCopy()).isTrue();
+
+        // The file can be read again: it replaces the copy, and the database copy follows it.
+        writeRegistry("""
+                {"databases": [{"app": "orders", "env": "dev", "url": "%s"},
+                               {"app": "billing", "env": "qa", "url": "%s"}]}""".formatted(appUrl(), appUrl()));
+        var fresh = restarted.reload();
+        assertThat(fresh.fromCopy()).isFalse();
+        assertThat(fresh.error()).isNull();
+        assertThat(fresh.entries()).hasSize(2);
+        writeRegistry("{ not json");
+        assertThat(new RegistryService(environment, json, metadataDb).reload().entries()).hasSize(2);
+        mvc.perform(get("/api/registry").with(admin)).andExpect(jsonPath("$.fromCopy").value(false));
+
+        // A source that refuses the connection (in some JDKs an error without a message), with no copy saved for it: not
+        // loaded, and the error is still reported.
+        var refusing = new MockEnvironment().withProperty("pgaas.registry.source", "http://127.0.0.1:1/databases.json");
+        var unreachable = new RegistryService(refusing, json, metadataDb).reload();
+        assertThat(unreachable.loadedAt()).isNull();
+        assertThat(unreachable.fromCopy()).isFalse();
+        assertThat(unreachable.error()).isNotBlank();
     }
 
     private String issue(org.springframework.test.web.servlet.request.RequestPostProcessor admin, String app, String env)
