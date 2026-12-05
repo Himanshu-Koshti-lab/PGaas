@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Registry:** RPaaS (`rpaas/dev`) is listed; it gets `rpaas-dev-host-request-db` through pgaas-agent, as TaskManager does.
+
 ## 0.11.0 — 2026-12-05
 
 - **pgaas-agent:** a small agent apps run next to themselves in Kubernetes. It asks PGaas for the app's database, checks the signed delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`), so apps need no code to use the registry. `make agent-image` builds it for kind. See [agent/README.md](agent/README.md).
