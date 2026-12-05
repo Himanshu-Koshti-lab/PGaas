@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **Docs reorganised.** The README is now short: what PGaas is, three screenshots, and how to run it. Everything else
+  moved to `docs/`, one topic per page, with an index grouped by audience (`docs/README.md`). Environment variables
+  are listed only in `docs/configuration.md`, and endpoints only in `docs/api.md`, which now also covers the
+  Registry admin endpoints, `GET /api/v1/databases/{app}/{env}` and `/api/instances/available`. Screenshots moved to
+  `docs/screenshots/`. `docs/database-setup.md` keeps its path, because other repos link to it.
+
 ## 0.14.1 — 2026-12-05
 
 - **JetBrains Mono everywhere.** The whole UI uses JetBrains Mono (it was Inter, with JetBrains Mono only where the system had it), bundled with the app (`@fontsource-variable/jetbrains-mono`) so it looks the same on machines without the font. The base size is 12.5 px, since a monospace font is wider. Red Skull uses the same font.

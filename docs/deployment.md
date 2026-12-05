@@ -1,0 +1,62 @@
+# Deployment
+
+How to build the PGaas container image, what Kubernetes needs to run it, and how the local kind setup works.
+For the settings, see [configuration.md](configuration.md).
+
+## Container image
+
+The root `Dockerfile` builds the UI and the backend into one image, which serves both on port 8090. The image
+contains no passwords.
+
+```bash
+docker build -t pgaas:0.14.1 .
+docker compose --profile app up -d --build   # local Postgres + PGaas → http://localhost:8090
+```
+
+The `app` compose profile is opt-in, so `docker compose up -d` still starts only Postgres. The image build doesn't
+run the tests, because Testcontainers needs Docker. Run them in CI instead ([development.md](development.md#tests)).
+
+## Kubernetes requirements
+
+| | |
+|---|---|
+| **Port** | `8090` (`PGAAS_PORT`) |
+| **Probes** | Liveness: `GET /actuator/health/liveness`. Readiness: `GET /actuator/health/readiness`. Don't use `/actuator/health` for liveness: it includes the database, so a database outage would restart the pod |
+| **User** | UID/GID `10001`, so `runAsNonRoot: true` works. With `readOnlyRootFilesystem: true`, mount an `emptyDir` at `/tmp` |
+| **Secrets** | `PGAAS_DB_PASSWORD`, the metadata and admin passwords, and the `PGAAS_PROVISIONING_*` secrets, all from a Secret |
+| **More servers** | Mount `pgaas-servers.yml` from a Secret at `/config/pgaas-servers.yml`. The file is optional |
+| **Memory** | The JVM sizes its heap to 75 % of the memory limit, so set one |
+| **Replicas** | Two or more work: sessions, login keys and nonces are in the metadata database |
+| **Service links** | Set `enableServiceLinks: false`. Otherwise Kubernetes injects `PGAAS_PORT=tcp://…` for a Service named `pgaas`, and PGaas fails to start |
+| **TLS** | Terminate it at the Ingress |
+
+## kind
+
+`deploy/` runs PGaas, and a Postgres for it to watch, in a local [kind](https://kind.sigs.k8s.io/) cluster
+(`KIND_CLUSTER`, default `learn`).
+
+| Command | Does |
+|---|---|
+| `make deploy` | Build the image → load it into kind → create secrets and init scripts → apply → wait for the rollout |
+| `make port-forward` | Serve PGaas at http://localhost:8102 |
+| `make admin-password` | Print the first admin's password |
+| `make db-port-forward` | Serve the cluster's Postgres at `localhost:15432`, to reach managed databases from your laptop |
+| `make status` | Show pods, services and volumes |
+| `make undeploy` | Delete the `pgaas` namespace, **data included** |
+
+| File | Creates |
+|---|---|
+| `deploy/00-namespace.yaml` | The `pgaas` namespace |
+| `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with a 1 Gi volume, behind the headless Service `postgres`. On first start it runs the scripts in the `pgaas-db-init` ConfigMap |
+| `deploy/20-app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes. An init container waits for Postgres |
+| `deploy/postgres-init/03-reader-password.sh` | Sets `pgaas_reader`'s password to the random one from the Secret, on first start |
+| `db/provisioner.sql` | The login `pgaas_provisioner` (`CREATEDB CREATEROLE`, not a superuser), run by `make provisioner-db` on every deploy |
+| `db/metadata.sql` | The metadata database `pgaas_meta` and its login `pgaas_app`, run by `make metadata-db` on every deploy. It creates only what is missing |
+
+**Passwords are not in git.** `make secrets` creates the Secret `pgaas-secrets` with random values. When a newer
+version needs new keys, it adds them without touching the existing ones.
+
+`make deploy` builds the `pgaas-db-init` ConfigMap from `db/init.sql`, `db/demo-databases.sql` and the script above,
+the same files docker-compose uses.
+
+*See also:* [security.md](security.md#hardening-checklist) · [configuration.md](configuration.md)

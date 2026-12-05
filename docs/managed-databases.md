@@ -1,0 +1,64 @@
+# Managed databases
+
+How admins create, wipe and delete PostgreSQL databases with PGaas, in the UI or through the API. To let apps ask
+for their own database instead, see [registry.md](registry.md).
+
+![Managed databases: create, list, connection details, wipe and delete](screenshots/managed-databases.png)
+
+## Turning it on
+
+Provisioning is opt-in (`PGAAS_PROVISIONING_ENABLED=true`). It needs a separate PostgreSQL cluster for the managed
+databases, and a provisioning login there that can create roles and databases. That login should not be a superuser.
+All the settings are in [configuration.md](configuration.md#provisioning). How to harden it is in
+[security.md](security.md#provisioning).
+
+In kind, `make deploy` sets all of this up on the cluster's own Postgres, with the login `pgaas_provisioner`.
+
+## Creating a database
+
+Open **Managed databases** in the sidebar (admins only). Enter an app name and pick an environment. The database and
+its owner login get the same name:
+
+```
+<app>-<env>-<your login>-db        e.g. orders-dev-alice-db
+```
+
+- The name is shown as you type. A `.` or `_` in your login becomes `-`. The whole name must fit in 63 characters.
+- Asking again for the same app and environment returns the existing database, and retries it if it failed.
+- Each database starts with `CONNECT` revoked from everyone else.
+- The environments come from `PGAAS_PROVISIONING_ENVIRONMENTS` (default `dev,qa,stage,prod`).
+- The list shows every managed database, who created it, and its connection details: endpoint, login, password and JDBC URL.
+- With `PGAAS_PROVISIONING_MONITOR_ROLE` set (for example `pgaas_reader`), each new database grants that login
+  `CONNECT`, so the dashboard can watch it.
+
+## Wiping and deleting
+
+Both are admin-only. You must type the database name to confirm, and anyone still connected is disconnected.
+**There is no undo**, so take a backup first if the data matters. PGaas logs who did it.
+
+| Action | What happens |
+|---|---|
+| **wipe** | Drops every table, view, sequence, function and schema the owner login created. The database, login and password stay, so the app reconnects to an empty database |
+| **delete** | Drops the database and its login (`DROP DATABASE … WITH (FORCE)`, `DROP ROLE`), and PGaas forgets it. If a registry app asks again, it gets a new, empty database with the same name |
+
+## Through the API
+
+Send the operator token (`PGAAS_PROVISIONING_TOKEN`) as `Authorization: Bearer <token>`. When that header is
+present, only the token counts, not a session.
+
+1. `POST /api/instances` with `{"app":"orders","env":"dev"}` and an `Idempotency-Key` header. With the token, the
+   database is named `orders-dev-operator-db`. Reuse the same key when you retry a request.
+2. `GET /api/instances` shows each database's status.
+3. `GET /api/instances/{id}/connection` returns the credentials once the database is ready.
+
+The full list is in [api.md](api.md#managed-databases).
+
+## When something fails
+
+If a worker stops before saving a job's status, it picks up the same database and role after a restart. A job
+marked **Failed** may leave a role or database behind. Before you try again, check the managed cluster for that
+instance ID.
+
+Project access, credential rotation, backups and restores are not covered by this workflow.
+
+*See also:* [registry.md](registry.md) · [configuration.md](configuration.md#provisioning)
