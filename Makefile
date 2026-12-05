@@ -7,7 +7,7 @@
 
 KIND_CLUSTER ?= learn
 NS           := pgaas
-VERSION      := 0.8.0
+VERSION      := 0.9.0
 IMAGE        := pgaas:$(VERSION)
 LOCAL_PORT   ?= 8102
 DB_LOCAL_PORT ?= 15432

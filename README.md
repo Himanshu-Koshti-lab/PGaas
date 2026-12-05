@@ -6,7 +6,7 @@ The monitoring console is **read-only**. Its API uses fixed `GET` endpoints and 
 
 Everything except the login page needs a **signed-in user**. Viewers see the dashboards; admins also manage logins and managed databases. Logins and sessions live in PGaas's own small metadata database, the only place PGaas writes. See [Logins](#logins).
 
-The current version is **0.8.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
+The current version is **0.9.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
 ![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
 
@@ -45,7 +45,7 @@ Postgres volumes made before 0.9.0 have no metadata database. Add it without los
 docker exec -i pgaas-postgres psql -U pgaas_admin -d pgaas < db/metadata.sql
 ```
 
-To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.8.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.9.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090 and sign in as `admin`.
 
@@ -230,7 +230,7 @@ If a worker stops before committing the job's status, it resumes the same databa
 The `Dockerfile` at the repository root builds the UI and the backend into one image, which serves both on port 8090. Its settings are the environment variables in this README. The image contains no passwords.
 
 ```bash
-docker build -t pgaas:0.8.0 .
+docker build -t pgaas:0.9.0 .
 docker compose --profile app up -d --build   # local Postgres + PGaas → http://localhost:8090
 ```
 
