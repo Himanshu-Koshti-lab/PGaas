@@ -27,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import dev.pgaas.pg.ServerRegistry;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,6 +36,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+// The monitoring API needs a signed-in user; AuthTests covers logging in.
+@WithMockUser
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @Testcontainers
@@ -48,8 +51,16 @@ class PgaasApplicationTests {
     @Container
     static PostgreSQLContainer other = new PostgreSQLContainer("postgres:17-alpine").withDatabaseName("shop");
 
+    /** PGaas's own metadata database (logins and sessions), kept apart so it adds no tables or databases above. */
+    @Container
+    static PostgreSQLContainer meta = new PostgreSQLContainer("postgres:17-alpine");
+
     @DynamicPropertySource
     static void servers(DynamicPropertyRegistry r) {
+        r.add("pgaas.metadata.url", meta::getJdbcUrl);
+        r.add("pgaas.metadata.username", meta::getUsername);
+        r.add("pgaas.metadata.password", meta::getPassword);
+        r.add("pgaas.auth.admin-password", () -> "first-admin-password");
         r.add("pgaas.servers[0].id", () -> "other");
         r.add("pgaas.servers[0].url", other::getJdbcUrl);
         r.add("pgaas.servers[0].username", other::getUsername);

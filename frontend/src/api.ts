@@ -42,16 +42,73 @@ export interface Status {
 
 type Params = Record<string, string | number | undefined>
 
+/** Fired when the API says the session is gone; the app then shows the login page. */
+export const SIGNED_OUT = 'pgaas:signed-out'
+
+/** The double-submit CSRF token: the server sets the XSRF-TOKEN cookie, every change echoes it back. */
+async function csrfToken(): Promise<string> {
+  const read = () => document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.slice('XSRF-TOKEN='.length)
+  let token = read()
+  if (!token) {
+    await fetch('/api/auth/csrf', { cache: 'no-store' })
+    token = read()
+  }
+  return decodeURIComponent(token ?? '')
+}
+
+/** Calls the API. Changes (POST/PUT/DELETE) carry the CSRF header; a 401 signs the UI out. */
+export async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
+  const init: RequestInit = { method, cache: 'no-store', headers: { ...headers } }
+  if (method !== 'GET') (init.headers as Record<string, string>)['X-XSRF-TOKEN'] = await csrfToken()
+  if (body !== undefined) {
+    (init.headers as Record<string, string>)['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(body)
+  }
+  const res = await fetch(`/api/${path}`, init)
+  const data = res.status === 204 ? {} : await res.json().catch(() => ({}))
+  if (!res.ok) {
+    if (res.status === 401 && !path.startsWith('auth/')) window.dispatchEvent(new Event(SIGNED_OUT))
+    const detail = data?.detail ? `: ${data.detail}` : ''
+    throw new Error(`${data?.error ?? `HTTP ${res.status}`}${detail}`)
+  }
+  return data as T
+}
+
 async function get<T>(path: string, params: Params = {}): Promise<T> {
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') q.set(k, String(v))
-  const res = await fetch(`/api/${path}${q.size ? `?${q}` : ''}`)
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) {
-    const detail = body?.detail ? `: ${body.detail}` : ''
-    throw new Error(`${body?.error ?? `HTTP ${res.status}`}${detail}`)
-  }
-  return body as T
+  return call<T>('GET', `${path}${q.size ? `?${q}` : ''}`)
+}
+
+export type Role = 'viewer' | 'admin'
+
+export interface Me {
+  username: string
+  role: Role
+}
+
+export interface User {
+  username: string
+  role: Role
+  createdAt: string
+  locked: boolean
+}
+
+export const auth = {
+  me: () => call<Me>('GET', 'auth/me'),
+  login: (username: string, password: string) => call<Me>('POST', 'auth/login', { username, password }),
+  logout: () => call<void>('POST', 'auth/logout'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    call<void>('POST', 'auth/password', { currentPassword, newPassword }),
+}
+
+export const users = {
+  list: () => call<User[]>('GET', 'users'),
+  create: (username: string, password: string, role: Role) => call<void>('POST', 'users', { username, password, role }),
+  setRole: (username: string, role: Role) => call<void>('PUT', `users/${encodeURIComponent(username)}/role`, { role }),
+  setPassword: (username: string, password: string) =>
+    call<void>('PUT', `users/${encodeURIComponent(username)}/password`, { password }),
+  remove: (username: string) => call<void>('DELETE', `users/${encodeURIComponent(username)}`),
 }
 
 /** Which server and database a call reads; undefined parts mean the configured defaults. */

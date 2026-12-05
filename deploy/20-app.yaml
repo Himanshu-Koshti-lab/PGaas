@@ -1,5 +1,5 @@
 # PGaas itself: API + dashboard on port 8090, two replicas behind the Service "pgaas".
-# Settings come from the pgaas-config ConfigMap, the reader password from the pgaas-secrets Secret.
+# Settings come from the pgaas-config ConfigMap, passwords from the pgaas-secrets Secret.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -9,6 +9,18 @@ data:
   PGAAS_DB_URL: jdbc:postgresql://postgres:5432/pgaas
   PGAAS_DB_USER: pgaas_reader
   PGAAS_SERVER_NAME: pgaas
+  # Logins, sessions and provisioning jobs (writable; `make metadata-db` creates it).
+  PGAAS_METADATA_URL: jdbc:postgresql://postgres:5432/pgaas_meta
+  PGAAS_METADATA_USER: pgaas_app
+  # Managed databases ("<app>-<env>-<user>-db") are created on this same Postgres by pgaas_provisioner
+  # (`make provisioner-db`), and pgaas_reader may connect to them so the dashboard shows them.
+  PGAAS_PROVISIONING_ENABLED: "true"
+  PGAAS_PROVISIONING_ADMIN_URL: jdbc:postgresql://postgres:5432/postgres
+  PGAAS_PROVISIONING_ADMIN_USER: pgaas_provisioner
+  PGAAS_PROVISIONING_ENDPOINT: postgres.pgaas.svc.cluster.local:5432
+  PGAAS_PROVISIONING_MONITOR_ROLE: pgaas_reader
+  # From the laptop the cluster DNS name does not resolve: `make db-port-forward` opens Postgres here.
+  PGAAS_PROVISIONING_EXTERNAL_ENDPOINT: localhost:15432
   # The pool per replica: 2 replicas x 10 stays well under Postgres's 100 connections.
   PGAAS_POOL_MAX: "10"
 ---
@@ -84,6 +96,17 @@ spec:
           env:
             - name: PGAAS_DB_PASSWORD
               valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_DB_PASSWORD}}
+            - name: PGAAS_METADATA_PASSWORD
+              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_METADATA_PASSWORD}}
+            - name: PGAAS_PROVISIONING_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_PROVISIONING_ADMIN_PASSWORD}}
+            - name: PGAAS_PROVISIONING_TOKEN
+              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_PROVISIONING_TOKEN}}
+            - name: PGAAS_PROVISIONING_PASSWORD_KEY
+              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_PROVISIONING_PASSWORD_KEY}}
+            # Creates the "admin" login on the very first start only (`make admin-password` shows it).
+            - name: PGAAS_ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_ADMIN_PASSWORD}}
           volumeMounts:
             - {name: tmp, mountPath: /tmp}   # the root filesystem is read-only; Tomcat needs a temp dir
           # The JVM takes a while to start: the startup probe gives it up to 2 minutes, then hands over to liveness.

@@ -41,7 +41,9 @@ management:
         include: health,info,metrics
   endpoint:
     health:
-      show-details: always
+      # Probes get only UP/DOWN; admins also see the details.
+      show-details: when-authorized
+      roles: ADMIN
 
 pgaas:
   # Id of the server behind spring.datasource above.
@@ -54,11 +56,31 @@ pgaas:
   # (see pgaas-servers.example.yml and spring.config.import above).
 
 
+  # PGaas's own writable database: logins, sessions and provisioning jobs. The monitoring pools above
+  # stay read-only. The PGAAS_PROVISIONING_METADATA_* names from 0.7.0 still work.
+  metadata:
+    url: ${PGAAS_METADATA_URL:${PGAAS_PROVISIONING_METADATA_URL:jdbc:postgresql://localhost:5433/pgaas_meta}}
+    username: ${PGAAS_METADATA_USER:${PGAAS_PROVISIONING_METADATA_USER:pgaas_app}}
+    password: ${PGAAS_METADATA_PASSWORD:${PGAAS_PROVISIONING_METADATA_PASSWORD:app}}
+
+  auth:
+    # Creates the first admin when there are no users yet; ignored after that.
+    admin-username: ${PGAAS_ADMIN_USERNAME:admin}
+    admin-password: ${PGAAS_ADMIN_PASSWORD:}
+    # A session ends after this long without requests, or this long after login, whichever comes first.
+    session-idle-minutes: ${PGAAS_SESSION_IDLE_MINUTES:60}
+    session-max-hours: ${PGAAS_SESSION_MAX_HOURS:12}
+    # Mark the session cookie Secure. Turn on when PGaas is served over HTTPS behind a proxy.
+    secure-cookie: ${PGAAS_SECURE_COOKIE:false}
+
   provisioning:
     enabled: ${PGAAS_PROVISIONING_ENABLED:false}
-    metadata-url: ${PGAAS_PROVISIONING_METADATA_URL:}
-    metadata-user: ${PGAAS_PROVISIONING_METADATA_USER:}
-    metadata-password: ${PGAAS_PROVISIONING_METADATA_PASSWORD:}
+    # The <env> part of "<app>-<env>-<user>-db", offered in the UI.
+    environments: ${PGAAS_PROVISIONING_ENVIRONMENTS:dev,qa,stage,prod}
+    # Granted CONNECT on each new database so the dashboard can watch it, e.g. pgaas_reader. Empty: none.
+    monitor-role: ${PGAAS_PROVISIONING_MONITOR_ROLE:}
+    # Shown next to the endpoint: how people reach the same server from outside (e.g. a port-forward).
+    external-endpoint: ${PGAAS_PROVISIONING_EXTERNAL_ENDPOINT:}
     admin-url: ${PGAAS_PROVISIONING_ADMIN_URL:}
     admin-user: ${PGAAS_PROVISIONING_ADMIN_USER:}
     admin-password: ${PGAAS_PROVISIONING_ADMIN_PASSWORD:}

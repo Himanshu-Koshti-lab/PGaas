@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Logins:** PGaas now has a login page. Every API endpoint except login and the health probes needs a signed-in user. There are two roles: **viewer** (dashboards) and **admin** (also logins and managed databases). Passwords are stored as bcrypt hashes, and five wrong tries lock a login for 15 minutes.
+- **Users screen** for admins: add logins, change roles, reset passwords (which unlocks the login and signs it out everywhere) and delete logins. Click your name to change your own password.
+- **Sessions** are kept in the database, so they work across replicas: an `HttpOnly`, `SameSite=Strict` cookie, with CSRF protection on every change.
+- **Metadata database:** logins, sessions and provisioning jobs now share one writable database, `PGAAS_METADATA_URL` / `_USER` / `_PASSWORD`. The `PGAAS_PROVISIONING_METADATA_*` variables still work as fallbacks.
+- **Create databases from the UI (admins):** **Managed databases** asks for an app name and an environment. The database and its owner login are named `<app>-<env>-<admin>-db`, for example `orders-dev-alice-db`. Asking again returns the existing database. The list shows who created each database, and connection details now include a JDBC URL. The UI needs no operator token; API clients still send it. Viewers get 403; their apps will get databases through the registry.
+- **Provisioning settings:** `PGAAS_PROVISIONING_ENVIRONMENTS` (default `dev,qa,stage,prod`) and `PGAAS_PROVISIONING_MONITOR_ROLE`, which grants a login such as `pgaas_reader` `CONNECT` on each new database so the dashboard can show it.
+- **Connecting from the laptop:** `PGAAS_PROVISIONING_EXTERNAL_ENDPOINT` adds a "from your laptop" address and JDBC URL to the connection details. In kind it is `localhost:15432`, opened by `make db-port-forward`, because `postgres.pgaas.svc.cluster.local` resolves only inside the cluster.
+- **Kind:** provisioning is on. Databases are created on the same Postgres by `pgaas_provisioner` (`CREATEDB CREATEROLE`, not a superuser), set up by `make provisioner-db`.
+- `/actuator/health` shows only UP/DOWN unless an admin asks; `/actuator/info` and `/actuator/metrics` need an admin.
+
+**Upgrading:** PGaas needs the metadata database and, on its first start, `PGAAS_ADMIN_PASSWORD`. Locally, run `docker exec -i pgaas-postgres psql -U pgaas_admin -d pgaas < db/metadata.sql` on an existing volume. In kind, `make deploy` does both.
+
 ## 0.8.0 — 2026-12-05
 
 - **Container image:** a `Dockerfile` at the repository root builds the UI and the backend into one image, serving both on port 8090. It runs as UID 10001 and turns on the `/actuator/health/liveness` and `/readiness` probe endpoints. Extra servers come from a mounted `/config/pgaas-servers.yml`. `docker compose --profile app up -d --build` runs it next to the local Postgres.

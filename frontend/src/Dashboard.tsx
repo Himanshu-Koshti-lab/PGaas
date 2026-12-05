@@ -17,7 +17,7 @@ function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: Re
 }
 
 // figlet "PGaas"
-const BANNER = [
+export const BANNER = [
   ' ____   ____',
   '|  _ \\ / ___| __ _  __ _ ___',
   '| |_) | |  _ / _` |/ _` / __|',
