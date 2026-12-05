@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **JetBrains Mono everywhere.** The whole UI uses JetBrains Mono (it was Inter, with JetBrains Mono only where the system had it), bundled with the app (`@fontsource-variable/jetbrains-mono`) so it looks the same on machines without the font. The base size is 12.5 px, since a monospace font is wider. Red Skull uses the same font.
+
 ## 0.14.0 — 2026-12-05
 
 - **New look, shared with Red Skull:** the terminal theme is replaced by Red Skull's design: charcoal surfaces, one accent colour (Postgres blue for PGaas), Inter, cards and status colours kept apart from the accent.
