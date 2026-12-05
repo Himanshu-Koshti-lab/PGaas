@@ -34,7 +34,8 @@ type Panel = 'console' | 'instances' | 'users' | 'account'
 
 function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
-  const [canProvision, setCanProvision] = useState(false)
+  // Environments offered for new databases; null while provisioning is off or for viewers.
+  const [environments, setEnvironments] = useState<string[] | null>(null)
   // Managed databases, Users and Account replace the console while open.
   const [panel, setPanel] = useState<Panel>('console')
   const toggle = (p: Panel) => setPanel((open) => (open === p ? 'console' : p))
@@ -53,7 +54,8 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     if (!admin) return
     const controller = new AbortController()
     fetch('/api/instances/available', { signal: controller.signal, cache: 'no-store' })
-      .then((response) => setCanProvision(response.status === 204))
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => setEnvironments(body?.environments ?? null))
       .catch(() => {})
     return () => controller.abort()
   }, [admin])
@@ -140,7 +142,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           <span className="dim"> › </span><span className="cyan">{current || '…'}</span>
           {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
         </span>
-        {admin && canProvision && <button className={panel === 'instances' ? 'active' : ''} onClick={() => toggle('instances')} aria-expanded={panel === 'instances'}>Managed databases</button>}
+        {admin && environments && <button className={panel === 'instances' ? 'active' : ''} onClick={() => toggle('instances')} aria-expanded={panel === 'instances'}>Managed databases</button>}
         {admin && <button className={panel === 'users' ? 'active' : ''} onClick={() => toggle('users')} aria-expanded={panel === 'users'}>Users</button>}
         <label className="db-select">
           <span className="dim">server</span>
@@ -171,7 +173,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
       </nav>
 
       <div className="panel">
-        {panel === 'instances' ? <Instances onClose={() => setPanel('console')} />
+        {panel === 'instances' ? <Instances me={me} environments={environments ?? []} onClose={() => setPanel('console')} />
           : panel === 'users' ? <Users me={me} onClose={() => setPanel('console')} />
           : panel === 'account' ? <Account me={me} onClose={() => setPanel('console')} />
           : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}

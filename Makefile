@@ -2,6 +2,7 @@
 #   make deploy         build image → load into kind → secrets + init scripts → apply → wait
 #   make port-forward   open http://localhost:8102
 #   make admin-password show the first admin's password (user "admin")
+#   make db-port-forward  reach the cluster's Postgres (managed databases) on localhost:15432
 #   make undeploy       delete everything, data included
 
 KIND_CLUSTER ?= learn
@@ -9,8 +10,9 @@ NS           := pgaas
 VERSION      := 0.8.0
 IMAGE        := pgaas:$(VERSION)
 LOCAL_PORT   ?= 8102
+DB_LOCAL_PORT ?= 15432
 
-.PHONY: image kind-load secrets db-init metadata-db deploy status port-forward admin-password undeploy
+.PHONY: image kind-load secrets db-init metadata-db provisioner-db deploy db-port-forward status port-forward admin-password undeploy
 
 image:
 	docker build -t $(IMAGE) .
@@ -18,17 +20,19 @@ image:
 kind-load: image
 	kind load docker-image $(IMAGE) --name $(KIND_CLUSTER)
 
-SECRET_KEYS := POSTGRES_PASSWORD PGAAS_DB_PASSWORD PGAAS_METADATA_PASSWORD PGAAS_ADMIN_PASSWORD
+SECRET_KEYS := POSTGRES_PASSWORD PGAAS_DB_PASSWORD PGAAS_METADATA_PASSWORD PGAAS_ADMIN_PASSWORD \
+               PGAAS_PROVISIONING_ADMIN_PASSWORD PGAAS_PROVISIONING_TOKEN PGAAS_PROVISIONING_PASSWORD_KEY
 
 ## Random passwords, created once. Existing keys are never regenerated (Postgres keeps the first ones);
-## keys added by a newer version are filled in.
+## keys added by a newer version are filled in. The provisioning key must be 32 random bytes in Base64.
 secrets:
 	@kubectl apply -f deploy/00-namespace.yaml >/dev/null
 	@kubectl -n $(NS) get secret pgaas-secrets >/dev/null 2>&1 || kubectl -n $(NS) create secret generic pgaas-secrets
 	@for key in $(SECRET_KEYS); do \
 	  if [ -z "$$(kubectl -n $(NS) get secret pgaas-secrets -o jsonpath="{.data.$$key}")" ]; then \
 	    kubectl -n $(NS) patch secret pgaas-secrets --type merge \
-	      -p "{\"stringData\":{\"$$key\":\"$$(openssl rand -hex 24)\"}}" >/dev/null && echo "pgaas-secrets: added $$key"; \
+	      -p "{\"stringData\":{\"$$key\":\"$$(if [ $$key = PGAAS_PROVISIONING_PASSWORD_KEY ]; then openssl rand -base64 32; else openssl rand -hex 24; fi)\"}}" \
+	      >/dev/null && echo "pgaas-secrets: added $$key"; \
 	  fi; done
 
 ## Postgres first-start scripts, from the same files docker-compose uses (numbered: they run in name order).
@@ -47,11 +51,18 @@ metadata-db:
 	  "$$(kubectl -n $(NS) get secret pgaas-secrets -o jsonpath='{.data.PGAAS_METADATA_PASSWORD}' | base64 -d)" \
 	  | kubectl -n $(NS) exec -i postgres-0 -- psql -q -v ON_ERROR_STOP=1 -U pgaas_admin -d pgaas
 
+## The login that creates managed databases ("Managed databases" in the UI) on this same Postgres.
+provisioner-db:
+	kubectl -n $(NS) exec -i postgres-0 -- psql -q -v ON_ERROR_STOP=1 -U pgaas_admin -d pgaas < db/provisioner.sql
+	@printf "ALTER ROLE pgaas_provisioner PASSWORD '%s';\n" \
+	  "$$(kubectl -n $(NS) get secret pgaas-secrets -o jsonpath='{.data.PGAAS_PROVISIONING_ADMIN_PASSWORD}' | base64 -d)" \
+	  | kubectl -n $(NS) exec -i postgres-0 -- psql -q -v ON_ERROR_STOP=1 -U pgaas_admin -d pgaas
+
 deploy: kind-load secrets db-init
 	@# Postgres first, then the metadata database, then PGaas, which needs it to start.
 	kubectl apply -f deploy/00-namespace.yaml -f deploy/10-postgres.yaml
 	kubectl -n $(NS) rollout status statefulset/postgres --timeout=180s
-	$(MAKE) metadata-db
+	$(MAKE) metadata-db provisioner-db
 	@# Same image tag after a rebuild: if PGaas was already running, restart it so the pods pick up the new image.
 	@existed=$$(kubectl -n $(NS) get deploy/pgaas -o name 2>/dev/null); \
 	  kubectl apply -f deploy/ && \
@@ -64,6 +75,11 @@ status:
 
 port-forward:
 	kubectl -n $(NS) port-forward svc/pgaas $(LOCAL_PORT):8090
+
+## Managed databases from the laptop (psql, DBeaver, an app run locally): localhost:$(DB_LOCAL_PORT).
+## Inside the cluster apps use postgres.pgaas.svc.cluster.local:5432 instead.
+db-port-forward:
+	kubectl -n $(NS) port-forward svc/postgres $(DB_LOCAL_PORT):5432
 
 ## The first admin's password. Change it in the UI (click your name) after the first login.
 admin-password:

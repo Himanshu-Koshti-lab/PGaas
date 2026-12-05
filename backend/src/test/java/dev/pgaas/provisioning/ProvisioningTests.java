@@ -1,6 +1,7 @@
 package dev.pgaas.provisioning;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItems;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -22,7 +23,9 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -55,6 +58,7 @@ class ProvisioningTests {
         properties.add(prefix + "admin-password", managed::getPassword);
         properties.add(prefix + "endpoint", () -> managed.getHost() + ":" + managed.getMappedPort(5432));
         properties.add(prefix + "token", () -> TOKEN);
+        properties.add(prefix + "external-endpoint", () -> "localhost:15432");
         properties.add(prefix + "password-key", () -> PASSWORD_KEY);
     }
 
@@ -67,7 +71,7 @@ class ProvisioningTests {
         mvc.perform(create("orders", "request-1")).andExpect(status().isAccepted());
         mvc.perform(create("orders", "request-1")).andExpect(status().isAccepted());
         mvc.perform(create("billing", "request-1")).andExpect(status().isConflict());
-        assertThat(service.list()).hasSize(1);
+        assertThat(legacy()).hasSize(1);
         mvc.perform(create("billing", "request-2")).andExpect(status().isAccepted());
 
         long deadline = System.nanoTime() + 10_000_000_000L;
@@ -75,7 +79,7 @@ class ProvisioningTests {
                 && System.nanoTime() < deadline) {
             Thread.sleep(100);
         }
-        var instances = service.list();
+        var instances = legacy();
         assertThat(instances).extracting(ProvisioningService.Instance::status).containsOnly("Ready");
         var first = instances.getFirst();
         var second = instances.getLast();
@@ -102,17 +106,75 @@ class ProvisioningTests {
         // A session alone is not enough to create: the UI sends the CSRF token too.
         mvc.perform(post("/api/instances").header("Idempotency-Key", "session-1").contentType("application/json")
                 .content("{\"name\":\"session\"}")).andExpect(status().isForbidden());
-        // With it the request gets through to validation (an invalid name, so no database is made here).
+        // With it the request gets through to validation (no app or env, so no database is made here).
         mvc.perform(post("/api/instances").with(csrf()).header("Idempotency-Key", "session-1")
-                .contentType("application/json").content("{\"name\":\"Not Valid\"}")).andExpect(status().isBadRequest());
+                .contentType("application/json").content("{\"name\":\"legacy\"}")).andExpect(status().isBadRequest());
         // With an Authorization header only the token counts.
         mvc.perform(get("/api/instances").header("Authorization", "Bearer wrong")).andExpect(status().isUnauthorized());
     }
 
     @Test
-    @WithMockUser(roles = "VIEWER")
-    void viewersCannotProvision() throws Exception {
-        mvc.perform(get("/api/instances")).andExpect(status().isForbidden());
+    void adminsCreateAppEnvUserDatabasesViewersCannot() throws Exception {
+        var alice = user("alice", "ADMIN");
+        var bob = user("bob.smith", "ADMIN");
+        var viewer = user("vic", "VIEWER");
+        mvc.perform(get("/api/instances/available").with(alice))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.environments[0]").value("dev"));
+        mvc.perform(get("/api/instances/available").with(viewer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/instances").with(viewer)).andExpect(status().isForbidden());
+        mvc.perform(userCreate(viewer, "{\"app\":\"orders\",\"env\":\"dev\"}", "vic-1"))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\",\"env\":\"dev\"}", "alice-1"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.database").value("orders-dev-alice-db"))
+                .andExpect(jsonPath("$.owner").value("alice"));
+        // Asking again, even with a new key, returns the same database.
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\",\"env\":\"dev\"}", "alice-2"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.database").value("orders-dev-alice-db"));
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\",\"env\":\"qa\"}", "alice-1"))
+                .andExpect(status().isConflict());
+        mvc.perform(userCreate(alice, "{\"app\":\"Orders\",\"env\":\"dev\"}", "alice-3")).andExpect(status().isBadRequest());
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\",\"env\":\"moon\"}", "alice-4")).andExpect(status().isBadRequest());
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\"}", "alice-5")).andExpect(status().isBadRequest());
+        // Dots and underscores in a username become hyphens.
+        mvc.perform(userCreate(bob, "{\"app\":\"billing-api\",\"env\":\"prod\"}", "bob-1"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.database").value("billing-api-prod-bob-smith-db"));
+
+        mvc.perform(get("/api/instances").with(alice))
+                .andExpect(jsonPath("$[*].database", hasItems("orders-dev-alice-db", "billing-api-prod-bob-smith-db")));
+
+        long deadline = System.nanoTime() + 10_000_000_000L;
+        while (service.list().stream().anyMatch(row -> row.status().equals("Provisioning")) && System.nanoTime() < deadline) {
+            Thread.sleep(100);
+        }
+        var orders = service.list().stream().filter(i -> "orders-dev-alice-db".equals(i.database())).findFirst().orElseThrow();
+        assertThat(orders.status()).isEqualTo("Ready");
+        mvc.perform(get("/api/instances/{id}/connection", orders.id()).with(viewer)).andExpect(status().isForbidden());
+        var details = service.details(orders);
+        mvc.perform(get("/api/instances/{id}/connection", orders.id()).with(alice))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.database").value("orders-dev-alice-db"))
+                .andExpect(jsonPath("$.externalEndpoint").value("localhost:15432"));
+        try (var connection = DriverManager.getConnection(
+                "jdbc:postgresql://" + managed.getHost() + ":" + managed.getMappedPort(5432) + "/orders-dev-alice-db",
+                details.username(), details.password());
+             var statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE things (id int)");
+        }
+    }
+
+    /** Databases asked for by name with the token, as in 0.7.0 (other tests add user-owned ones). */
+    private List<ProvisioningService.Instance> legacy() {
+        return service.list().stream().filter(i -> i.owner() == null).toList();
+    }
+
+    private static RequestPostProcessor user(String name, String role) {
+        return SecurityMockMvcRequestPostProcessors.user(name).roles(role);
+    }
+
+    private static MockHttpServletRequestBuilder userCreate(RequestPostProcessor who, String body, String key) {
+        return post("/api/instances").with(who).with(csrf()).header("Idempotency-Key", key)
+                .contentType("application/json").content(body);
     }
 
     @Test
