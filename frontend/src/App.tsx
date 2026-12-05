@@ -1,19 +1,44 @@
 import { useEffect, useState } from 'react'
-import { api, type DashboardData, type ServerSummary, type Status } from './api'
+import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary, type Status } from './api'
 import { DashboardTab, type View } from './Dashboard'
 import { InfoTab } from './Info'
 import { TablesTab, type Target } from './Explorer'
 import { Instances } from './Instances'
+import { Login } from './Login'
+import { Account, Users } from './Users'
 import { bar } from './format'
 
 const VIEWS: View[] = ['dashboard', 'info', 'tables']
 
 const POLL_MS = 3000
 
+/** Signs in first: the console is shown only to a signed-in user. */
 export default function App() {
-  // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
+  // undefined: still asking the server; null: signed out.
+  const [me, setMe] = useState<Me | null | undefined>(undefined)
+  const [notice, setNotice] = useState<string>()
+
+  useEffect(() => {
+    auth.me().then(setMe).catch(() => setMe(null))
+    const signedOut = () => { setMe(null); setNotice('Your session ended. Please sign in again.') }
+    window.addEventListener(SIGNED_OUT, signedOut)
+    return () => window.removeEventListener(SIGNED_OUT, signedOut)
+  }, [])
+
+  if (me === undefined) return <div className="login"><p className="dim">connecting<span className="cursor" /></p></div>
+  if (me === null) return <Login notice={notice} onLogin={(m) => { setNotice(undefined); setMe(m) }} />
+  return <Console me={me} onSignOut={() => { void auth.logout().finally(() => { setNotice(undefined); setMe(null) }) }} />
+}
+
+type Panel = 'console' | 'instances' | 'users' | 'account'
+
+function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
+  const admin = me.role === 'admin'
   const [canProvision, setCanProvision] = useState(false)
-  const [showInstances, setShowInstances] = useState(false)
+  // Managed databases, Users and Account replace the console while open.
+  const [panel, setPanel] = useState<Panel>('console')
+  const toggle = (p: Panel) => setPanel((open) => (open === p ? 'console' : p))
+  // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
   const [tab, setTab] = useState<View>(() => VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
   // Selected server and database; undefined = the configured ones. Kept in the URL as ?server=&db=.
   const [server, setServer] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('server') ?? undefined)
@@ -25,12 +50,13 @@ export default function App() {
   const [statusErr, setStatusErr] = useState<string | null>(null)
 
   useEffect(() => {
+    if (!admin) return
     const controller = new AbortController()
     fetch('/api/instances/available', { signal: controller.signal, cache: 'no-store' })
       .then((response) => setCanProvision(response.status === 204))
       .catch(() => {})
     return () => controller.abort()
-  }, [])
+  }, [admin])
 
   // Server list for the selector.
   useEffect(() => {
@@ -85,7 +111,7 @@ export default function App() {
   // Esc goes back from Info / Tables to the databases.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement)) setTab('dashboard')
+      if (e.key === 'Escape' && !(e.target instanceof HTMLSelectElement) && !(e.target instanceof HTMLInputElement)) { setTab('dashboard'); setPanel('console') }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -114,7 +140,8 @@ export default function App() {
           <span className="dim"> › </span><span className="cyan">{current || '…'}</span>
           {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
         </span>
-        {canProvision && <button onClick={() => setShowInstances((open) => !open)} aria-expanded={showInstances}>Managed databases</button>}
+        {admin && canProvision && <button className={panel === 'instances' ? 'active' : ''} onClick={() => toggle('instances')} aria-expanded={panel === 'instances'}>Managed databases</button>}
+        {admin && <button className={panel === 'users' ? 'active' : ''} onClick={() => toggle('users')} aria-expanded={panel === 'users'}>Users</button>}
         <label className="db-select">
           <span className="dim">server</span>
           <select value={currentServer} onChange={(e) => pickServer(e.target.value)}>
@@ -135,10 +162,19 @@ export default function App() {
             ))}
           </select>
         </label>
+        <span className="user-menu">
+          <button className={panel === 'account' ? 'active' : ''} onClick={() => toggle('account')} title="Account: change your password">
+            <span className="cyan">{me.username}</span> <span className="dim">{me.role}</span>
+          </button>
+          <button onClick={onSignOut}>logout</button>
+        </span>
       </nav>
 
       <div className="panel">
-        {showInstances ? <Instances onClose={() => setShowInstances(false)} /> : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
+        {panel === 'instances' ? <Instances onClose={() => setPanel('console')} />
+          : panel === 'users' ? <Users me={me} onClose={() => setPanel('console')} />
+          : panel === 'account' ? <Account me={me} onClose={() => setPanel('console')} />
+          : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
           detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
             : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
             : null} />}

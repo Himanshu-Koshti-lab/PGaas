@@ -4,6 +4,8 @@ PGaas watches any number of PostgreSQL servers from one place and shows what is 
 
 The monitoring console is **read-only**. Its API uses fixed `GET` endpoints and never runs user-supplied SQL. Every pool, on every server and database, is set to read-only (`hikari.read-only`, `readOnlyMode=always`), and each session runs `SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY`. Tests check that writes through the pools fail.
 
+Everything except the login page needs a **signed-in user**. Viewers see the dashboards; admins also manage logins and managed databases. Logins and sessions live in PGaas's own small metadata database, the only place PGaas writes. See [Logins](#logins).
+
 The current version is **0.8.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
 ![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
@@ -26,19 +28,26 @@ To run a Spring Boot or Node.js project on PGaas, [RPaaS](https://github.com/Him
 You need Java 25 or newer, Node 20 or newer, and Docker.
 
 ```bash
-# 1. Start a local Postgres on port 5433 with a read-only role and sample data
+# 1. Start a local Postgres on port 5433 with a read-only role, sample data and PGaas's metadata database
 docker compose up -d
 
 # 2. Build the UI into the backend's static folder
 cd frontend && npm install && npm run build && cd ..
 
-# 3. Run the backend: it serves both the API and the UI
-cd backend && ./mvnw spring-boot:run
+# 3. Run the backend: it serves both the API and the UI.
+#    The first start creates the login "admin" with this password (at least 12 characters).
+cd backend && PGAAS_ADMIN_PASSWORD='choose-a-long-one' ./mvnw spring-boot:run
+```
+
+Postgres volumes made before 0.9.0 have no metadata database. Add it without losing data:
+
+```bash
+docker exec -i pgaas-postgres psql -U pgaas_admin -d pgaas < db/metadata.sql
 ```
 
 To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.8.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
-Open http://localhost:8090.
+Open http://localhost:8090 and sign in as `admin`.
 
 For UI development with hot reload, keep the backend running and run `npm run dev` in `frontend/`. Then open http://localhost:5174, which proxies `/api` to port 8090.
 
@@ -59,6 +68,14 @@ Set these environment variables. Use a role that can only read, ideally one gran
 | `PGAAS_POOL_MAX_PER_SERVER` | `5` (pool size for each server listed in the servers file) |
 | `PGAAS_SERVERS_FILE` | `../pgaas-servers.yml` (more servers to watch; see below) |
 | `PGAAS_PORT` | `8090` |
+| `PGAAS_METADATA_URL` | `jdbc:postgresql://localhost:5433/pgaas_meta` (PGaas's own writable database: logins, sessions, provisioning jobs) |
+| `PGAAS_METADATA_USER` | `pgaas_app` |
+| `PGAAS_METADATA_PASSWORD` | `app` |
+| `PGAAS_ADMIN_USERNAME` | `admin` (first admin, created only when there are no logins yet) |
+| `PGAAS_ADMIN_PASSWORD` | none: required on the first start |
+| `PGAAS_SESSION_IDLE_MINUTES` | `60` (a session ends after this long without requests) |
+| `PGAAS_SESSION_MAX_HOURS` | `12` (and at the latest this long after login) |
+| `PGAAS_SECURE_COOKIE` | `false` (set `true` when PGaas is served over HTTPS behind a proxy) |
 
 A read-only role on your own server:
 
@@ -142,9 +159,29 @@ The largest table is selected when the view opens. Open Info or Tables directly 
 |---|---|
 | ![Tables with Schema](docs/tab-tables.png) | ![Tables with Recent ops](docs/tab-table-ops.png) |
 
+## Logins
+
+PGaas has its own username and password logins, with two roles:
+
+![The PGaas login page](docs/login.png)
+
+| Role | Can |
+|---|---|
+| **viewer** | see every dashboard: servers, databases, Info, Tables |
+| **admin** | also add, change and delete logins (**Users** in the top bar), open **Managed databases**, and read `/actuator/metrics` and the health details |
+
+- **First admin:** when there are no logins yet, PGaas creates one from `PGAAS_ADMIN_USERNAME` and `PGAAS_ADMIN_PASSWORD`, and refuses to start without the password. After that the variables are ignored. Change the password after the first login by clicking your name at the top right.
+- **Passwords** are at least 12 characters and are stored as bcrypt hashes. Five wrong passwords in a row lock the login for 15 minutes; an admin's password reset unlocks it at once.
+- **Sessions** are kept in the metadata database, so they work across replicas and survive restarts. The browser holds only a random token in an `HttpOnly`, `SameSite=Strict` cookie, and the database holds only its SHA-256. A password change or reset signs that user out everywhere. Role changes take effect on the next request.
+- **CSRF:** every change sends the `XSRF-TOKEN` cookie's value back in an `X-XSRF-TOKEN` header. Requests with an `Authorization: Bearer` header, which browsers cannot send cross-site, are exempt.
+- PGaas always keeps at least one admin, and you cannot delete your own login.
+
+Auth endpoints: `GET /api/auth/csrf` (sets the CSRF cookie) · `POST /api/auth/login` `{"username","password"}` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/password` `{"currentPassword","newPassword"}`.
+Admin only: `GET /api/users` · `POST /api/users` `{"username","password","role"}` · `PUT /api/users/{name}/role` `{"role"}` · `PUT /api/users/{name}/password` `{"password"}` · `DELETE /api/users/{name}`.
+
 ## API
 
-The monitoring endpoints use `GET`:
+The monitoring endpoints use `GET` and need a signed-in user (see [Logins](#logins)). Only `/actuator/health` and its probes are open.
 
 `/api/servers` · `/api/dashboard` · `/api/status` · `/api/server` · `/api/pool` · `/api/databases` · `/api/activity` · `/api/tables` · `/api/settings` · `/actuator/health`
 
@@ -158,13 +195,11 @@ Explorer: `/api/explorer/tables` · `/api/explorer/schemas` · `/api/explorer/ta
 
 This opt-in workflow is for a single trusted operator on a private deployment. It creates a PostgreSQL database and an owner login on a dedicated provisioning cluster. Each database starts with public connection privileges revoked. The dashboard's monitoring connections remain read-only.
 
-Before enabling provisioning, create a dedicated metadata database with a login that can create and update service tables there. Set up a separate PostgreSQL cluster for provisioned databases. Give the provisioning login permission to create roles and databases, assign database ownership to the generated roles, and manage those databases. Serve the console over HTTPS, use private PostgreSQL endpoints, and configure TLS with certificate verification in the JDBC URLs and application clients. Restrict application logins on the managed cluster to their intended databases with database ACLs and PostgreSQL access rules.
+Provisioning keeps its jobs in PGaas's metadata database (`PGAAS_METADATA_*`, next to logins). Set up a separate PostgreSQL cluster for provisioned databases. Give the provisioning login permission to create roles and databases, assign database ownership to the generated roles, and manage those databases. Serve the console over HTTPS, use private PostgreSQL endpoints, and configure TLS with certificate verification in the JDBC URLs and application clients. Restrict application logins on the managed cluster to their intended databases with database ACLs and PostgreSQL access rules.
 
 | Environment variable | Value |
 |---|---|
 | `PGAAS_PROVISIONING_ENABLED` | `true` |
-| `PGAAS_PROVISIONING_METADATA_URL` | JDBC URL for the service metadata database |
-| `PGAAS_PROVISIONING_METADATA_USER`, `PGAAS_PROVISIONING_METADATA_PASSWORD` | Service metadata credentials |
 | `PGAAS_PROVISIONING_ADMIN_URL` | JDBC URL for the managed cluster's maintenance database |
 | `PGAAS_PROVISIONING_ADMIN_USER`, `PGAAS_PROVISIONING_ADMIN_PASSWORD` | Provisioning credentials |
 | `PGAAS_PROVISIONING_ENDPOINT` | Private PostgreSQL host and port reachable by apps |
@@ -173,7 +208,7 @@ Before enabling provisioning, create a dedicated metadata database with a login 
 
 Keep the credential key in your secrets manager and reuse it across restarts and replicas. PGaas derives each database password from the key and the instance ID. Changing the key requires rotating the actual database passwords.
 
-Open **Managed databases** in the dashboard and enter the operator token. The API accepts `POST /api/instances` with a JSON body such as `{"name":"orders"}` and an `Idempotency-Key` header. Reuse the key when retrying the same request. Use `GET /api/instances` to see status and `GET /api/instances/{id}/connection` after the instance is ready. Send the bearer token on each of these requests.
+Signed-in admins open **Managed databases** in the top bar; no token is needed there. `PGAAS_PROVISIONING_METADATA_URL`, `_USER` and `_PASSWORD` from 0.7.0 still work as fallbacks for `PGAAS_METADATA_*`. API clients send the operator token. The API accepts `POST /api/instances` with a JSON body such as `{"name":"orders"}` and an `Idempotency-Key` header. Reuse the key when retrying the same request. Use `GET /api/instances` to see status and `GET /api/instances/{id}/connection` after the instance is ready. Send the bearer token on each of these requests; when the `Authorization` header is present only the token counts, not a session.
 
 If a worker stops before committing the job's status, it resumes the same database and role after restart. A job marked **Failed** can leave a role or database behind. Inspect the managed cluster using the instance ID before submitting a new request. Project access, credential rotation, backups, and restore are outside this workflow.
 
@@ -207,6 +242,7 @@ What a Kubernetes deployment needs from the image:
 ```bash
 make deploy          # build image → kind load → secrets + init scripts → kubectl apply → wait for rollout
 make port-forward    # → http://localhost:8102
+make admin-password  # the first admin's password (login "admin")
 make status          # pods, services, volumes
 make undeploy        # deletes the pgaas namespace, data included
 ```
@@ -217,8 +253,9 @@ make undeploy        # deletes the pgaas namespace, data included
 | `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with its own 1 Gi volume, behind the headless Service `postgres`. On first start it runs the `pgaas-db-init` ConfigMap's scripts |
 | `deploy/20-app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes (an init container waits for Postgres first) |
 | `deploy/postgres-init/03-reader-password.sh` | first-start script that gives `pgaas_reader` the random password from the Secret instead of the demo one |
+| `db/metadata.sql` | the metadata database `pgaas_meta` and its login `pgaas_app`. `make metadata-db` runs it on every deploy (it creates only what is missing, so older volumes get it too) and sets the password from the Secret |
 
-`make deploy` builds the `pgaas-db-init` ConfigMap from `db/init.sql`, `db/demo-databases.sql` and the script above, the same files docker-compose uses. Passwords are not in git: `make secrets` creates the Secret `pgaas-secrets` once, with random values. The Deployment sets `enableServiceLinks: false`. Without it, Kubernetes injects `PGAAS_PORT=tcp://…` for the Service `pgaas`, which overrides PGaas's own `PGAAS_PORT` setting, and PGaas fails to start.
+`make deploy` builds the `pgaas-db-init` ConfigMap from `db/init.sql`, `db/demo-databases.sql` and the script above, the same files docker-compose uses. Passwords are not in git: `make secrets` creates the Secret `pgaas-secrets` with random values, and adds keys that a newer version needs (`PGAAS_METADATA_PASSWORD`, `PGAAS_ADMIN_PASSWORD`) without touching existing ones. The Deployment sets `enableServiceLinks: false`. Without it, Kubernetes injects `PGAAS_PORT=tcp://…` for the Service `pgaas`, which overrides PGaas's own `PGAAS_PORT` setting, and PGaas fails to start.
 
 ## Tests
 
@@ -226,19 +263,21 @@ make undeploy        # deletes the pgaas namespace, data included
 cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Docker
 ```
 
-The 16 tests run two Postgres servers plus one unreachable address, and cover:
+The 26 tests run Postgres servers in Docker plus one unreachable address, and cover:
 - the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
 - the server list (including a server that is down), reading another server with `server`, the dashboard's database list, and switching database with `db`
 - writes being refused through every kind of pool: the configured one, other servers' pools, and per-database pools
 - unknown servers, and unknown, closed (`template0`) or malformed database names, being refused
 - `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
+- logins: everything but login and probes refused without a session, CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored
+- managed databases: the bearer token or an admin session (with CSRF), and viewers refused
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `backend/` | Spring Boot app: `pg/` holds the read-only queries, the server registry and each server's pools, `web/` the REST controllers, `config/` caching for the UI |
+| `backend/` | Spring Boot app: `pg/` holds the read-only queries, the server registry and each server's pools, `web/` the REST controllers, `config/` caching for the UI, `auth/` logins, sessions and access rules, `metadata/` the pool for PGaas's own writable database, `provisioning/` managed databases |
 | `pgaas-servers.example.yml` | Template for `pgaas-servers.yml`, the git-ignored list of extra servers |
 | `frontend/` | React app; `npm run build` writes into `backend/src/main/resources/static` |
-| `db/` | Init scripts for the local Postgres: the read-only role, sample data and demo databases |
+| `db/` | Init scripts for the local Postgres: the read-only role, sample data, demo databases and the metadata database |
 | `docs/` | Screenshots used here |

@@ -10,6 +10,9 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,7 +77,19 @@ class ProvisioningController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.details(instance));
     }
 
+    /**
+     * API clients send the operator bearer token. Without an Authorization header, a signed-in admin's
+     * session is accepted instead (the UI); with one, only the token counts.
+     */
     private void authorize(String header) {
+        if (header.isEmpty()) {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            boolean admin = auth != null && auth.getAuthorities().stream()
+                    .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+            if (admin) return;
+            throw new ResponseStatusException(auth != null && auth.isAuthenticated()
+                    && !(auth instanceof AnonymousAuthenticationToken) ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED);
+        }
         if (!MessageDigest.isEqual(authorization, header.getBytes(StandardCharsets.UTF_8))) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         }

@@ -1,5 +1,6 @@
 package dev.pgaas.provisioning;
 
+import dev.pgaas.metadata.MetadataDb;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -15,7 +16,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -40,16 +40,16 @@ class ProvisioningService {
     private final String endpoint;
     private final byte[] passwordKey;
 
-    ProvisioningService(Environment env) {
-        var catalog = dataSource(env, "metadata");
-        metadata = new JdbcTemplate(catalog);
-        transaction = new TransactionTemplate(new DataSourceTransactionManager(catalog));
+    ProvisioningService(MetadataDb metadataDb, Environment env) {
         admin = new JdbcTemplate(dataSource(env, "admin"));
         endpoint = required(env, "endpoint");
         passwordKey = Base64.getDecoder().decode(required(env, "password-key"));
         if (passwordKey.length < 32 || isRepeatedByte(passwordKey)) {
             throw new IllegalArgumentException("Provisioning password key must contain at least 32 random bytes");
         }
+        // Jobs live in PGaas's metadata database, next to users and sessions.
+        metadata = metadataDb.jdbc();
+        transaction = metadataDb.transaction();
     }
 
     // Catches placeholder keys such as all zeros, which would make every derived password guessable.

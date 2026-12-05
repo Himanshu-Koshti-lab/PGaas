@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **Logins:** PGaas now has a login page. Every API endpoint except login and the health probes needs a signed-in user. There are two roles: **viewer** (dashboards) and **admin** (also logins and managed databases). Passwords are stored as bcrypt hashes, and five wrong tries lock a login for 15 minutes.
+- **Users screen** for admins: add logins, change roles, reset passwords (which unlocks the login and signs it out everywhere) and delete logins. Click your name to change your own password.
+- **Sessions** are kept in the database, so they work across replicas: an `HttpOnly`, `SameSite=Strict` cookie, with CSRF protection on every change.
+- **Metadata database:** logins, sessions and provisioning jobs now share one writable database, `PGAAS_METADATA_URL` / `_USER` / `_PASSWORD`. The `PGAAS_PROVISIONING_METADATA_*` variables still work as fallbacks.
+- **Managed databases** opens for signed-in admins without the operator token; API clients still send the token.
+- `/actuator/health` shows only UP/DOWN unless an admin asks; `/actuator/info` and `/actuator/metrics` need an admin.
+
+**Upgrading:** PGaas needs the metadata database and, on its first start, `PGAAS_ADMIN_PASSWORD`. Locally, run `docker exec -i pgaas-postgres psql -U pgaas_admin -d pgaas < db/metadata.sql` on an existing volume. In kind, `make deploy` does both.
+
 ## 0.8.0 — 2026-12-05
 
 - **Container image:** a `Dockerfile` at the repository root builds the UI and the backend into one image, serving both on port 8090. It runs as UID 10001 and turns on the `/actuator/health/liveness` and `/readiness` probe endpoints. Extra servers come from a mounted `/config/pgaas-servers.yml`. `docker compose --profile app up -d --build` runs it next to the local Postgres.

@@ -6,9 +6,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class ApiErrorHandler {
+
+    /** Thrown with a reason meant for the user; the UI shows it. */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
+        String reason = e.getReason() != null ? e.getReason() : String.valueOf(e.getStatusCode().value());
+        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", reason));
+    }
 
     @ExceptionHandler(DataAccessException.class)
     public ResponseEntity<Map<String, String>> database(DataAccessException e) {

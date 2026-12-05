@@ -2,6 +2,7 @@ package dev.pgaas.provisioning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.env.MockEnvironment;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,9 +46,10 @@ class ProvisioningTests {
     static void settings(DynamicPropertyRegistry properties) {
         String prefix = "pgaas.provisioning.";
         properties.add(prefix + "enabled", () -> "true");
-        properties.add(prefix + "metadata-url", metadata::getJdbcUrl);
-        properties.add(prefix + "metadata-user", metadata::getUsername);
-        properties.add(prefix + "metadata-password", metadata::getPassword);
+        properties.add("pgaas.metadata.url", metadata::getJdbcUrl);
+        properties.add("pgaas.metadata.username", metadata::getUsername);
+        properties.add("pgaas.metadata.password", metadata::getPassword);
+        properties.add("pgaas.auth.admin-password", () -> "first-admin-password");
         properties.add(prefix + "admin-url", managed::getJdbcUrl);
         properties.add(prefix + "admin-user", managed::getUsername);
         properties.add(prefix + "admin-password", managed::getPassword);
@@ -93,17 +96,36 @@ class ProvisioningTests {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
+    void signedInAdminsNeedNoToken() throws Exception {
+        mvc.perform(get("/api/instances")).andExpect(status().isOk());
+        // A session alone is not enough to create: the UI sends the CSRF token too.
+        mvc.perform(post("/api/instances").header("Idempotency-Key", "session-1").contentType("application/json")
+                .content("{\"name\":\"session\"}")).andExpect(status().isForbidden());
+        // With it the request gets through to validation (an invalid name, so no database is made here).
+        mvc.perform(post("/api/instances").with(csrf()).header("Idempotency-Key", "session-1")
+                .contentType("application/json").content("{\"name\":\"Not Valid\"}")).andExpect(status().isBadRequest());
+        // With an Authorization header only the token counts.
+        mvc.perform(get("/api/instances").header("Authorization", "Bearer wrong")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser(roles = "VIEWER")
+    void viewersCannotProvision() throws Exception {
+        mvc.perform(get("/api/instances")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void rejectsPlaceholderPasswordKeys() {
         var env = new MockEnvironment();
-        for (String setting : List.of("metadata-url", "metadata-user", "metadata-password",
-                "admin-url", "admin-user", "admin-password", "endpoint")) {
+        for (String setting : List.of("admin-url", "admin-user", "admin-password", "endpoint")) {
             env.setProperty("pgaas.provisioning." + setting, "unused");
         }
         for (String key : List.of(Base64.getEncoder().encodeToString(new byte[32]),
                 Base64.getEncoder().encodeToString("a".repeat(32).getBytes()),
                 Base64.getEncoder().encodeToString(new byte[16]))) {
             env.setProperty("pgaas.provisioning.password-key", key);
-            assertThatThrownBy(() -> new ProvisioningService(env))
+            assertThatThrownBy(() -> new ProvisioningService(null, env))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("32 random bytes");
         }

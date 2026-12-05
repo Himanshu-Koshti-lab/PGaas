@@ -296,3 +296,35 @@ html, body, #root { height: 100%; margin: 0; }
 .instances button:disabled { opacity: .45; }
 .instances li { margin-bottom: 8px; }
 .instances dd { overflow-wrap: anywhere; }
+
+/* ---- login, users, account ---- */
+.user-menu { display: flex; align-items: center; gap: 2px; margin-left: 12px; }
+.user-menu button { font-size: 12px; }
+
+.login { min-height: 100%; display: grid; place-items: center; background: var(--bg); padding: 24px; box-sizing: border-box; }
+.login-box {
+  display: flex; flex-direction: column; gap: 12px; width: min(380px, 100%);
+  border: 1px solid #1f2937; border-radius: 6px; background: var(--panel); padding: 22px 24px;
+}
+.login-box pre { margin: 0 0 6px; line-height: 1.15; font-size: 13px; }
+.login-title { font-size: 15px; font-weight: 700; margin: 0; color: var(--fg); }
+.login-note { font-size: 12px; margin: 0; line-height: 1.5; }
+.login-box label, .form-col label, .form-row label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.login-box input, .users input, .users select, .instances input {
+  font: inherit; font-size: 13px; color: var(--fg); background: var(--bg);
+  border: 1px solid #374151; border-radius: 4px; padding: 6px 8px;
+}
+.login-box input:focus, .users input:focus, .users select:focus, .instances input:focus { outline: none; border-color: var(--green); }
+.login-box button, .users form button, .row-actions button {
+  font: inherit; font-size: 13px; color: #052e16; background: var(--green); border: 1px solid var(--green);
+  border-radius: 4px; padding: 6px 12px; cursor: pointer; font-weight: 700;
+}
+.row-actions { display: flex; gap: 6px; }
+.row-actions button { font-size: 12px; padding: 2px 8px; color: var(--fg); background: transparent; border-color: #374151; font-weight: 400; }
+.row-actions button:hover { border-color: var(--green); }
+.row-actions button.danger:hover { border-color: var(--red); color: var(--red); }
+.login-box button:disabled, .users button:disabled { opacity: .5; cursor: default; }
+.users .grid select { padding: 2px 6px; font-size: 12px; }
+.form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.form-col { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
+.form-col button { align-self: flex-start; }
