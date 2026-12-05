@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0 — 2026-12-05
 
 - **Logins:** PGaas now has a login page. Every API endpoint except login and the health probes needs a signed-in user. There are two roles: **viewer** (dashboards) and **admin** (also logins and managed databases). Passwords are stored as bcrypt hashes, and five wrong tries lock a login for 15 minutes.
 - **Users screen** for admins: add logins, change roles, reset passwords (which unlocks the login and signs it out everywhere) and delete logins. Click your name to change your own password.
