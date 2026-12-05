@@ -29,7 +29,7 @@ and its owner login has the same name. One entry per app and environment.
 After the PR is merged, PGaas picks it up within 2 minutes. Then ask a PGaas admin for your
 **app token** (Registry → issue token). Keep it in a Secret.
 
-![The Registry screen in PGaas](../docs/registry.png)
+![The Registry screen in PGaas](../docs/screenshots/registry.png)
 
 ## 2. Ask for the database
 

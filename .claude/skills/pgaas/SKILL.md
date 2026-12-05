@@ -5,7 +5,7 @@ description: Run, test and change PGaas, the read-only Postgres console (Spring 
 
 # PGaas
 
-A read-only console for PostgreSQL. One backend watches the server behind `PGAAS_DB_URL` plus any servers in `pgaas-servers.yml`, and serves the API and the built React UI on port 8090. `README.md` is the full reference; this file is the working summary.
+A read-only console for PostgreSQL. One backend watches the server behind `PGAAS_DB_URL` plus any servers in `pgaas-servers.yml`, and serves the API and the built React UI on port 8090. `docs/` is the full reference (one topic per page, index in `docs/README.md`); this file is the working summary.
 
 ## The rule that matters most: read-only
 
@@ -74,7 +74,7 @@ UI: one page, no tabs. Servers on the left; on the right the selected server's d
 
 ## Releasing
 
-Version lives in three places: `backend/pom.xml`, `frontend/package.json` and the README ("current version" and the jar name). Bump them together and add a `CHANGELOG.md` entry. Update `README.md` (and screenshots in `docs/` if the UI changed) for user-visible changes.
+Follow `docs/development.md#releasing`: it lists every file that carries the version. Add a `CHANGELOG.md` entry, and update the matching page in `docs/` (and screenshots in `docs/screenshots/` if the UI changed) for user-visible changes. Environment variables are documented only in `docs/configuration.md`, endpoints only in `docs/api.md`.
 
 ## Troubleshooting
 
