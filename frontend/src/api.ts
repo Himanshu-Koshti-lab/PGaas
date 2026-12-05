@@ -56,6 +56,32 @@ async function csrfToken(): Promise<string> {
   return decodeURIComponent(token ?? '')
 }
 
+/**
+ * Fetches a fresh single-use nonce and PGaas's RSA public key from /api/auth/challenge and returns an encrypter
+ * for `nonce + "\n" + password` (RSA-OAEP, SHA-256). Requests then carry only ciphertext, which only PGaas can
+ * decrypt and which can't be replayed. Passwords never leave the browser in plain text.
+ */
+async function challenge(): Promise<(password: string) => Promise<string>> {
+  if (!window.crypto?.subtle) {
+    throw new Error('Secure sign-in needs HTTPS (or localhost): the browser disables Web Crypto on plain HTTP.')
+  }
+  const { publicKey, nonce } = await call<{ publicKey: string; nonce: string }>('GET', 'auth/challenge')
+  const key = await crypto.subtle.importKey(
+    'spki',
+    Uint8Array.from(atob(publicKey), (c) => c.charCodeAt(0)),
+    { name: 'RSA-OAEP', hash: 'SHA-256' },
+    false,
+    ['encrypt'],
+  )
+  return async (password: string) => {
+    const cipher = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(`${nonce}\n${password}`))
+    // Base64 only makes the ciphertext fit in JSON; it hides nothing by itself.
+    let bin = ''
+    for (const b of new Uint8Array(cipher)) bin += String.fromCharCode(b)
+    return btoa(bin)
+  }
+}
+
 /** Calls the API. Changes (POST/PUT/DELETE) carry the CSRF header; a 401 signs the UI out. */
 export async function call<T>(method: string, path: string, body?: unknown, headers: Record<string, string> = {}): Promise<T> {
   const init: RequestInit = { method, cache: 'no-store', headers: { ...headers } }
@@ -105,18 +131,29 @@ export const auth = {
   me: () => call<Me>('GET', 'auth/me'),
   /** [] when the server has quick-login off (it answers 404) or cannot be reached. */
   devAccounts: () => call<DevAccount[]>('GET', 'auth/dev-accounts').catch(() => [] as DevAccount[]),
-  login: (username: string, password: string) => call<Me>('POST', 'auth/login', { username, password }),
+  login: async (username: string, password: string) => {
+    const encrypt = await challenge()
+    return call<Me>('POST', 'auth/login', { username, credential: await encrypt(password) })
+  },
   logout: () => call<void>('POST', 'auth/logout'),
-  changePassword: (currentPassword: string, newPassword: string) =>
-    call<void>('POST', 'auth/password', { currentPassword, newPassword }),
+  /** Both passwords are encrypted under the same single-use nonce; the request holds only ciphertext. */
+  changePassword: async (current: string, next: string) => {
+    const encrypt = await challenge()
+    return call<void>('POST', 'auth/password', { current: await encrypt(current), next: await encrypt(next) })
+  },
 }
 
 export const users = {
   list: () => call<User[]>('GET', 'users'),
-  create: (username: string, password: string, role: Role) => call<void>('POST', 'users', { username, password, role }),
+  create: async (username: string, password: string, role: Role) => {
+    const encrypt = await challenge()
+    return call<void>('POST', 'users', { username, credential: await encrypt(password), role })
+  },
   setRole: (username: string, role: Role) => call<void>('PUT', `users/${encodeURIComponent(username)}/role`, { role }),
-  setPassword: (username: string, password: string) =>
-    call<void>('PUT', `users/${encodeURIComponent(username)}/password`, { password }),
+  setPassword: async (username: string, password: string) => {
+    const encrypt = await challenge()
+    return call<void>('PUT', `users/${encodeURIComponent(username)}/password`, { credential: await encrypt(password) })
+  },
   remove: (username: string) => call<void>('DELETE', `users/${encodeURIComponent(username)}`),
 }
 

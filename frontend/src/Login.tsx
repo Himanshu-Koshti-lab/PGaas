@@ -1,11 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth, type DevAccount, type Me } from './api'
 import { BANNER } from './Dashboard'
 
 /** The only page shown until someone signs in. */
 export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?: string }) {
   const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  // The password is read from the field only at submit, never kept in React state, and cleared right away.
+  const passwordRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [devAccounts, setDevAccounts] = useState<DevAccount[]>([])
@@ -16,7 +17,10 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    await signIn(username.trim(), password)
+    const field = passwordRef.current
+    const secret = field?.value ?? ''
+    if (field) field.value = ''
+    await signIn(username.trim(), secret)
   }
 
   async function signIn(name: string, secret: string) {
@@ -26,7 +30,6 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
       onLogin(await auth.login(name, secret))
     } catch (err) {
       setError((err as Error).message)
-      setPassword('')
     } finally {
       setPending(false)
     }
@@ -45,7 +48,7 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
         </label>
         <label>
           <span className="dim">password</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+          <input type="password" ref={passwordRef}
             autoComplete="current-password" required disabled={pending} />
         </label>
         <button type="submit" disabled={pending}>{pending ? 'signing in…' : 'sign in ▸'}</button>

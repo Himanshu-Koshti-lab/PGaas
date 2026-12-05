@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth, users, type Me, type Role, type User } from './api'
 
 /** Admins: add logins, change roles, reset passwords, remove logins. */
@@ -7,7 +7,7 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const passwordRef = useRef<HTMLInputElement>(null)
   const [role, setRole] = useState<Role>('viewer')
   const [pending, setPending] = useState(false)
 
@@ -32,10 +32,12 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
   function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const name = username.trim()
+    const field = passwordRef.current
+    const password = field?.value ?? ''
+    if (field) field.value = ''
     void run(async () => {
       await users.create(name, password, role)
       setUsername('')
-      setPassword('')
     }, `Added ${name}.`)
   }
 
@@ -93,7 +95,7 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
             title="3-32 characters: lowercase letters, digits, '.', '_' or '-', starting with a letter"
             autoComplete="off" spellCheck={false} disabled={pending} /></label>
         <label><span className="dim">password</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={12}
+          <input type="password" ref={passwordRef} required minLength={12}
             autoComplete="new-password" disabled={pending} /></label>
         <label><span className="dim">role</span>
           <select value={role} onChange={(e) => setRole(e.target.value as Role)} disabled={pending}>
@@ -111,9 +113,10 @@ export function Users({ me, onClose }: { me: Me; onClose: () => void }) {
 
 /** Change your own password. Other devices are signed out. */
 export function Account({ me, onClose }: { me: Me; onClose: () => void }) {
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [repeat, setRepeat] = useState('')
+  // Read from the fields only at submit and cleared right away; never kept in React state.
+  const currentRef = useRef<HTMLInputElement>(null)
+  const nextRef = useRef<HTMLInputElement>(null)
+  const repeatRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
@@ -122,11 +125,13 @@ export function Account({ me, onClose }: { me: Me; onClose: () => void }) {
     event.preventDefault()
     setError('')
     setNotice('')
+    const fields = [currentRef.current, nextRef.current, repeatRef.current]
+    const [current, next, repeat] = fields.map((f) => f?.value ?? '')
+    fields.forEach((f) => { if (f) f.value = '' })
     if (next !== repeat) { setError('The new passwords do not match'); return }
     setPending(true)
     try {
       await auth.changePassword(current, next)
-      setCurrent(''); setNext(''); setRepeat('')
       setNotice('Password changed. Your other devices were signed out.')
     } catch (err) {
       setError((err as Error).message)
@@ -145,13 +150,13 @@ export function Account({ me, onClose }: { me: Me; onClose: () => void }) {
       <h3>Change password</h3>
       <form className="form-col" onSubmit={submit}>
         <label><span className="dim">current password</span>
-          <input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} required
+          <input type="password" ref={currentRef} required
             autoComplete="current-password" disabled={pending} /></label>
         <label><span className="dim">new password</span>
-          <input type="password" value={next} onChange={(e) => setNext(e.target.value)} required minLength={12}
+          <input type="password" ref={nextRef} required minLength={12}
             autoComplete="new-password" disabled={pending} /></label>
         <label><span className="dim">new password again</span>
-          <input type="password" value={repeat} onChange={(e) => setRepeat(e.target.value)} required minLength={12}
+          <input type="password" ref={repeatRef} required minLength={12}
             autoComplete="new-password" disabled={pending} /></label>
         <button type="submit" disabled={pending}>change password</button>
       </form>

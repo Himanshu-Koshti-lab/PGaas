@@ -52,21 +52,26 @@ class DevQuickLoginTests {
 
         Cookie session = login("root", SEED);
         mvc.perform(withCsrf(post("/api/auth/password")).cookie(session).contentType("application/json")
-                .content("{\"currentPassword\":\"" + SEED + "\",\"newPassword\":\"a-brand-new-password\"}"))
+                .content(change(SEED, "a-brand-new-password")))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/dev-accounts")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
 
         Cookie again = login("root", "a-brand-new-password");
         mvc.perform(withCsrf(post("/api/auth/password")).cookie(again).contentType("application/json")
-                .content("{\"currentPassword\":\"a-brand-new-password\",\"newPassword\":\"" + SEED + "\"}"))
+                .content(change("a-brand-new-password", SEED)))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/auth/dev-accounts")).andExpect(jsonPath("$[0].username").value("root"));
     }
 
     private Cookie login(String username, String password) throws Exception {
         return mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json")
-                        .content("{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}"))
+                        .content("{\"username\":\"" + username + "\",\"credential\":\"" + Sealed.seal(mvc, password)[0] + "\"}"))
                 .andExpect(status().isOk()).andReturn().getResponse().getCookie("PGAAS_SESSION");
+    }
+
+    private String change(String current, String next) throws Exception {
+        String[] sealed = Sealed.seal(mvc, current, next);
+        return "{\"current\":\"" + sealed[0] + "\",\"next\":\"" + sealed[1] + "\"}";
     }
 
     private MockHttpServletRequestBuilder withCsrf(MockHttpServletRequestBuilder request) throws Exception {

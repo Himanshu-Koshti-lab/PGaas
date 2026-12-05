@@ -69,6 +69,31 @@ class AuthTests {
     }
 
     @Test
+    void passwordsTravelOnlyEncryptedAndEachChallengeWorksOnce() throws Exception {
+        // Plain text is refused outright, even when right.
+        mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json")
+                .content("{\"username\":\"root\",\"password\":\"" + ADMIN_PASSWORD + "\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/auth/challenge")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.algorithm").value("RSA-OAEP-256"))
+                .andExpect(jsonPath("$.publicKey").isNotEmpty());
+
+        // A captured request can't be sent again: its nonce is used up.
+        String body = credentials("root", ADMIN_PASSWORD);
+        mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json").content(body))
+                .andExpect(status().isOk());
+        mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json").content(body))
+                .andExpect(status().isBadRequest());
+
+        // Garbage and missing ciphertexts are refused without reaching the password check.
+        mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json")
+                .content("{\"username\":\"root\",\"credential\":\"bm90LWEtY2lwaGVydGV4dA==\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json")
+                .content("{\"username\":\"root\"}")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void adminManagesUsersAndViewersOnlyWatch() throws Exception {
         Cookie admin = login("root", ADMIN_PASSWORD);
         mvc.perform(get("/api/auth/me").cookie(admin))
@@ -81,17 +106,17 @@ class AuthTests {
         assertThat(raw).isZero();
 
         mvc.perform(withCsrf(post("/api/users")).cookie(admin).contentType("application/json")
-                .content("{\"username\":\"alice\",\"password\":\"short\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"alice\",\"credential\":\"" + seal("short") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("12 characters")));
         mvc.perform(post("/api/users").cookie(admin).contentType("application/json")
-                .content("{\"username\":\"alice\",\"password\":\"alice-password-1\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"alice\",\"credential\":\"" + seal("alice-password-1") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(withCsrf(post("/api/users")).cookie(admin).contentType("application/json")
-                .content("{\"username\":\"alice\",\"password\":\"alice-password-1\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"alice\",\"credential\":\"" + seal("alice-password-1") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isCreated());
         mvc.perform(withCsrf(post("/api/users")).cookie(admin).contentType("application/json")
-                .content("{\"username\":\"alice\",\"password\":\"alice-password-1\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"alice\",\"credential\":\"" + seal("alice-password-1") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isConflict());
         mvc.perform(get("/api/users").cookie(admin))
                 .andExpect(status().isOk())
@@ -110,7 +135,7 @@ class AuthTests {
 
         // Resetting a password signs the user out everywhere.
         mvc.perform(withCsrf(put("/api/users/alice/password")).cookie(admin).contentType("application/json")
-                .content("{\"password\":\"alice-password-2\"}")).andExpect(status().isNoContent());
+                .content("{\"credential\":\"" + seal("alice-password-2") + "\"}")).andExpect(status().isNoContent());
         mvc.perform(get("/api/servers").cookie(alice)).andExpect(status().isUnauthorized());
 
         mvc.perform(withCsrf(delete("/api/users/root")).cookie(admin)).andExpect(status().isConflict());
@@ -131,7 +156,7 @@ class AuthTests {
     void fiveWrongPasswordsLockTheAccountUntilAnAdminResetsIt() throws Exception {
         Cookie admin = login("root", ADMIN_PASSWORD);
         mvc.perform(withCsrf(post("/api/users")).cookie(admin).contentType("application/json")
-                .content("{\"username\":\"bob\",\"password\":\"bob-password-01\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"bob\",\"credential\":\"" + seal("bob-password-01") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isCreated());
         for (int i = 0; i < UserStore.MAX_FAILURES; i++) {
             mvc.perform(withCsrf(post("/api/auth/login")).contentType("application/json")
@@ -143,7 +168,7 @@ class AuthTests {
                 .andExpect(jsonPath("$[?(@.username == 'bob')].locked").value(hasItem(true)));
 
         mvc.perform(withCsrf(put("/api/users/bob/password")).cookie(admin).contentType("application/json")
-                .content("{\"password\":\"bob-password-02\"}")).andExpect(status().isNoContent());
+                .content("{\"credential\":\"" + seal("bob-password-02") + "\"}")).andExpect(status().isNoContent());
         login("bob", "bob-password-02");
     }
 
@@ -151,16 +176,16 @@ class AuthTests {
     void logoutAndPasswordChangeEndSessions() throws Exception {
         Cookie admin = login("root", ADMIN_PASSWORD);
         mvc.perform(withCsrf(post("/api/users")).cookie(admin).contentType("application/json")
-                .content("{\"username\":\"carol\",\"password\":\"carol-password-1\",\"role\":\"viewer\"}"))
+                .content("{\"username\":\"carol\",\"credential\":\"" + seal("carol-password-1") + "\",\"role\":\"viewer\"}"))
                 .andExpect(status().isCreated());
         Cookie laptop = login("carol", "carol-password-1");
         Cookie phone = login("carol", "carol-password-1");
 
         mvc.perform(withCsrf(post("/api/auth/password")).cookie(laptop).contentType("application/json")
-                .content("{\"currentPassword\":\"wrong-one-12345\",\"newPassword\":\"carol-password-2\"}"))
+                .content(change("wrong-one-12345", "carol-password-2")))
                 .andExpect(status().isForbidden());
         var changed = mvc.perform(withCsrf(post("/api/auth/password")).cookie(laptop).contentType("application/json")
-                        .content("{\"currentPassword\":\"carol-password-1\",\"newPassword\":\"carol-password-2\"}"))
+                        .content(change("carol-password-1", "carol-password-2")))
                 .andExpect(status().isNoContent()).andReturn();
         Cookie fresh = changed.getResponse().getCookie("PGAAS_SESSION");
         assertThat(fresh).isNotNull();
@@ -192,7 +217,16 @@ class AuthTests {
         return request.cookie(token).header("X-XSRF-TOKEN", token.getValue());
     }
 
-    private static String credentials(String username, String password) {
-        return "{\"username\":\"" + username + "\",\"password\":\"" + password + "\"}";
+    private String credentials(String username, String password) throws Exception {
+        return "{\"username\":\"" + username + "\",\"credential\":\"" + seal(password) + "\"}";
+    }
+
+    private String seal(String password) throws Exception {
+        return Sealed.seal(mvc, password)[0];
+    }
+
+    private String change(String current, String next) throws Exception {
+        String[] sealed = Sealed.seal(mvc, current, next);
+        return "{\"current\":\"" + sealed[0] + "\",\"next\":\"" + sealed[1] + "\"}";
     }
 }
