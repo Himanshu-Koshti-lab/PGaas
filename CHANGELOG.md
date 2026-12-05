@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Registry:** Red Skull (`red-skull/dev`) is listed. It gets `red-skull-dev-host-request-db` through pgaas-agent and stores its users, password hashes and login history there.
+
 ## 0.12.0 — 2026-12-05
 
 - **Registry copy in the database ([#20](https://github.com/Himanshu-Koshti-lab/PGaas/issues/20)):** every good read of `registry/databases.json` is saved in the metadata database (`pgaas_registry_copy`). If PGaas starts while the file cannot be read (GitHub down or unreachable), it uses that copy at once instead of answering `503` to every app, and the next good read replaces it. The Registry screen says when it is showing the saved copy and when that copy was read.
