@@ -73,6 +73,15 @@ pgaas:
     # Mark the session cookie Secure. Turn on when PGaas is served over HTTPS behind a proxy.
     secure-cookie: ${PGAAS_SECURE_COOKIE:false}
 
+  # Apps that may ask for a database (with provisioning on): registry/databases.json, from a file or
+  # an http(s) URL such as the raw file on GitHub's main branch. Read every poll-seconds.
+  registry:
+    source: ${PGAAS_REGISTRY_SOURCE:file:../registry/databases.json}
+    poll-seconds: ${PGAAS_REGISTRY_POLL_SECONDS:120}
+    # Credentials POSTed to an app: retried after retry-seconds, doubling up to 10 minutes, this many times.
+    retry-seconds: ${PGAAS_REGISTRY_RETRY_SECONDS:10}
+    delivery-attempts: ${PGAAS_REGISTRY_DELIVERY_ATTEMPTS:10}
+
   provisioning:
     enabled: ${PGAAS_PROVISIONING_ENABLED:false}
     # The <env> part of "<app>-<env>-<user>-db", offered in the UI.

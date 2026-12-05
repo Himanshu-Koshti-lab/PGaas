@@ -72,6 +72,33 @@ export function Instances({ me, environments, onClose }: { me: Me; environments:
     }
   }
 
+  /** Wipe or delete, after the admin types the database name. */
+  async function destroy(i: Instance, action: 'wipe' | 'delete') {
+    const what = action === 'wipe'
+      ? `WIPE ${i.database}: every table and all data in it are dropped. The database, login and password stay. Anyone connected is disconnected.`
+      : `DELETE ${i.database}: the database, its data and its login are dropped for good. Anyone connected is disconnected.`
+    const typed = window.prompt(`${what}\n\nType the database name to confirm:`)
+    if (typed === null) return
+    if (typed.trim() !== i.database) { setError('The name did not match; nothing was changed.'); return }
+    setPending(true)
+    setError('')
+    setNotice('')
+    try {
+      const q = `?confirm=${encodeURIComponent(i.database)}`
+      if (action === 'wipe') await request<void>(`/${i.id}/wipe${q}`, 'POST')
+      else await request<void>(`/${i.id}${q}`, 'DELETE')
+      if (action === 'delete') {
+        setInstances((current) => (current ?? []).filter((row) => row.id !== i.id))
+        if (connection?.database === i.database) setConnection(undefined)
+      }
+      setNotice(action === 'wipe' ? `${i.database} wiped: it is empty now.` : `${i.database} deleted.`)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setPending(false)
+    }
+  }
+
   async function reveal(id: string) {
     setConnection(undefined)
     setError('')
@@ -128,7 +155,9 @@ export function Instances({ me, environments, onClose }: { me: Me; environments:
                   <td>{i.owner ?? <span className="dim">api</span>}</td>
                   <td className={i.status === 'Ready' ? 'green' : i.status === 'Failed' ? 'red' : 'yellow'}>{i.status}</td>
                   <td className="row-actions">
-                    {i.status === 'Ready' && <button onClick={() => void reveal(i.id)}>connection details</button>}
+                    {i.status === 'Ready' && <button disabled={pending} onClick={() => void reveal(i.id)}>connection details</button>}
+                    {i.status === 'Ready' && <button disabled={pending} className="danger" onClick={() => void destroy(i, 'wipe')}>wipe</button>}
+                    {i.status !== 'Provisioning' && <button disabled={pending} className="danger" onClick={() => void destroy(i, 'delete')}>delete</button>}
                   </td>
                 </tr>
               ))}

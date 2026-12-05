@@ -14,12 +14,14 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -36,6 +38,7 @@ import org.springframework.web.server.ResponseStatusException;
 @EnableScheduling
 @ConditionalOnProperty(name = "pgaas.provisioning.enabled", havingValue = "true")
 class ProvisioningController {
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ProvisioningController.class);
     record CreateRequest(String name, String app, String env) {}
 
     /** Who is asking: the operator token (owner null), or a signed-in admin. */
@@ -111,6 +114,49 @@ class ProvisioningController {
         if (instance == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such database");
         if (!instance.status().equals("Ready")) throw new ResponseStatusException(HttpStatus.CONFLICT, "Not ready yet");
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.details(instance));
+    }
+
+    /** Drops the database and its login. ?confirm= must repeat the database name. */
+    @DeleteMapping("/{id}")
+    ResponseEntity<Void> delete(@RequestHeader(name = "Authorization", defaultValue = "") String auth,
+            @PathVariable UUID id, @RequestParam(defaultValue = "") String confirm) {
+        Caller caller = authorize(auth);
+        var instance = confirmed(id, confirm);
+        run(() -> service.delete(instance));
+        log.info("Deleted database {} ({})", instance.database(), who(caller));
+        return ResponseEntity.noContent().build();
+    }
+
+    /** Drops everything in the database but keeps it and its login. ?confirm= must repeat the database name. */
+    @PostMapping("/{id}/wipe")
+    ResponseEntity<Void> wipe(@RequestHeader(name = "Authorization", defaultValue = "") String auth,
+            @PathVariable UUID id, @RequestParam(defaultValue = "") String confirm) {
+        Caller caller = authorize(auth);
+        var instance = confirmed(id, confirm);
+        run(() -> service.wipe(instance));
+        log.info("Wiped database {} ({})", instance.database(), who(caller));
+        return ResponseEntity.noContent().build();
+    }
+
+    private ProvisioningService.Instance confirmed(UUID id, String confirm) {
+        var instance = service.find(id);
+        if (instance == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such database");
+        if (!instance.database().equals(confirm)) {
+            throw bad("To confirm, repeat the database name: ?confirm=" + instance.database());
+        }
+        return instance;
+    }
+
+    private static void run(Runnable action) {
+        try {
+            action.run();
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        }
+    }
+
+    private static String who(Caller caller) {
+        return caller.owner() == null ? "operator token" : "by " + caller.owner();
     }
 
     /**

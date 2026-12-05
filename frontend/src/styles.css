@@ -328,3 +328,7 @@ html, body, #root { height: 100%; margin: 0; }
 .form-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .form-col { display: flex; flex-direction: column; gap: 10px; max-width: 360px; }
 .form-col button { align-self: flex-start; }
+.token-box { margin-bottom: 8px; }
+.token-box pre.token { font-size: 14px; padding: 8px 10px; background: var(--bg); border: 1px solid #374151; border-radius: 4px; overflow-x: auto; user-select: all; }
+.registry .note ul { margin: 4px 0 0; padding-left: 18px; }
+.registry .grid td.wrap, .registry .grid td .wrap { white-space: normal; overflow-wrap: anywhere; min-width: 200px; max-width: 360px; }

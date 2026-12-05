@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItems;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -21,6 +22,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
@@ -31,6 +33,8 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+// Closes the app when done, so its scheduled jobs stop before this class's containers do.
+@DirtiesContext
 @SpringBootTest
 @AutoConfigureMockMvc
 @Testcontainers
@@ -161,6 +165,42 @@ class ProvisioningTests {
              var statement = connection.createStatement()) {
             statement.execute("CREATE TABLE things (id int)");
         }
+        String url = "jdbc:postgresql://" + managed.getHost() + ":" + managed.getMappedPort(5432) + "/orders-dev-alice-db";
+
+        // Wipe: the data goes, the database and login stay.
+        mvc.perform(post("/api/instances/{id}/wipe", orders.id()).with(viewer).with(csrf()).param("confirm", "orders-dev-alice-db"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/instances/{id}/wipe", orders.id()).with(alice).param("confirm", "orders-dev-alice-db"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/instances/{id}/wipe", orders.id()).with(alice).with(csrf()).param("confirm", "orders"))
+                .andExpect(status().isBadRequest());
+        try (var open = DriverManager.getConnection(url, details.username(), details.password())) {
+            // An app still connected is disconnected by the wipe.
+            mvc.perform(post("/api/instances/{id}/wipe", orders.id()).with(alice).with(csrf()).param("confirm", "orders-dev-alice-db"))
+                    .andExpect(status().isNoContent());
+            assertThat(open.isValid(2)).isFalse();
+        }
+        try (var connection = DriverManager.getConnection(url, details.username(), details.password());
+             var statement = connection.createStatement();
+             var rs = statement.executeQuery("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")) {
+            rs.next();
+            assertThat(rs.getInt(1)).isZero();
+            statement.execute("CREATE TABLE fresh (id int)");
+        }
+
+        // Delete: the database and login go, and PGaas forgets it.
+        mvc.perform(delete("/api/instances/{id}", orders.id()).with(alice).with(csrf()).param("confirm", "nope"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/instances/{id}", orders.id()).with(alice).with(csrf()).param("confirm", "orders-dev-alice-db"))
+                .andExpect(status().isNoContent());
+        assertThatThrownBy(() -> DriverManager.getConnection(url, details.username(), details.password()))
+                .isInstanceOf(SQLException.class);
+        assertThat(service.find(orders.id())).isNull();
+        mvc.perform(delete("/api/instances/{id}", orders.id()).with(alice).with(csrf()).param("confirm", "orders-dev-alice-db"))
+                .andExpect(status().isNotFound());
+        // Asking again makes a new, empty one.
+        mvc.perform(userCreate(alice, "{\"app\":\"orders\",\"env\":\"dev\"}", "alice-again"))
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.status").value("Provisioning"));
     }
 
     /** Databases asked for by name with the token, as in 0.7.0 (other tests add user-owned ones). */

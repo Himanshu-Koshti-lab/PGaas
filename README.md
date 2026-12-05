@@ -199,7 +199,19 @@ When provisioning is on, **Managed databases** in the top bar lets admins create
 <app>-<env>-<your login>-db        e.g. orders-dev-alice-db
 ```
 
-where the last part is the admin who created it, and gets an owner login with the same name. The name is shown as you type. `.` and `_` in a login become `-`, and the whole name must fit Postgres's 63 characters. Asking again for the same app and environment returns the existing database (and retries one that failed). The list shows every managed database and who created it, with connection details (endpoint, login, password, JDBC URL) for each. The environments come from `PGAAS_PROVISIONING_ENVIRONMENTS` (default `dev,qa,stage,prod`).
+where the last part is the admin who created it, and gets an owner login with the same name.
+
+![Managed databases: create, list, connection details, wipe and delete](docs/managed-databases.png)
+ The name is shown as you type. `.` and `_` in a login become `-`, and the whole name must fit Postgres's 63 characters. Asking again for the same app and environment returns the existing database (and retries one that failed). The list shows every managed database and who created it, with connection details (endpoint, login, password, JDBC URL) for each. The environments come from `PGAAS_PROVISIONING_ENVIRONMENTS` (default `dev,qa,stage,prod`).
+
+Each row also has two destructive actions, for admins only. Both ask you to type the database name, and both disconnect anyone still using the database:
+
+| Action | What happens | API (`?confirm=<database>` required) |
+|---|---|---|
+| **wipe** | drops every table, view, sequence, function and schema the database's owner login created. The database, login and password stay, so the app reconnects to an empty database | `POST /api/instances/{id}/wipe` |
+| **delete** | drops the database and its login (`DROP DATABASE … WITH (FORCE)`, `DROP ROLE`), and PGaas forgets it. A registry app that asks again gets a new, empty database of the same name | `DELETE /api/instances/{id}` |
+
+Both are logged with who did them. There is no undo: take a backup first if the data matters.
 
 With `PGAAS_PROVISIONING_MONITOR_ROLE` set (for example `pgaas_reader`), each new database grants that login `CONNECT`, so the dashboard can watch it when the managed cluster is also a watched server.
 
@@ -224,6 +236,27 @@ Keep the credential key in your secrets manager and reuse it across restarts and
 In the UI the session is enough; no token is needed there. `PGAAS_PROVISIONING_METADATA_URL`, `_USER` and `_PASSWORD` from 0.7.0 still work as fallbacks for `PGAAS_METADATA_*`. API clients send the operator token. The API accepts `POST /api/instances` with a JSON body `{"app":"orders","env":"dev"}` (from the UI, or with the token, which makes `orders-dev-operator-db`) or, as in 0.7.0, `{"name":"orders"}` with the token (database `pgaas_<id>`), and an `Idempotency-Key` header. Reuse the key when retrying the same request. Use `GET /api/instances` to see status and `GET /api/instances/{id}/connection` after the instance is ready. Send the bearer token on each of these requests; when the `Authorization` header is present only the token counts, not a session.
 
 If a worker stops before committing the job's status, it resumes the same database and role after restart. A job marked **Failed** can leave a role or database behind. Inspect the managed cluster using the instance ID before submitting a new request. Project access, credential rotation, backups, and restore are outside this workflow.
+
+## Registry: apps ask for their own database
+
+With provisioning on, apps listed in [`registry/databases.json`](registry/README.md) get a database without anyone clicking anything.
+
+![Registry: an app's entry, its token, database and credential delivery](docs/registry.png)
+ The file is also the access list: credentials only ever go to the `url` in an app's entry.
+
+1. The app's team adds `{"app": "orders", "env": "dev", "url": "http://orders.orders.svc.cluster.local:8080"}` by pull request. PGaas reads the file every `PGAAS_REGISTRY_POLL_SECONDS` (default 120), or at once with **sync now**.
+2. An admin opens **Registry** in the top bar and clicks **issue token** for the entry. The token is shown once; only its SHA-256 is stored. Tokens can be replaced or revoked there.
+3. The app calls `POST /api/v1/databases/orders/dev` with `Authorization: Bearer <token>`. PGaas answers `202` without credentials, creates `orders-dev-host-request-db` if needed, and POSTs the credentials to `<url>/pgaas/credentials`. The body is signed: `X-PGaas-Signature: sha256=HMAC-SHA256(SHA-256(token), "<X-PGaas-Timestamp>.<body>")`.
+4. Failed deliveries are retried after `PGAAS_REGISTRY_RETRY_SECONDS` (10), doubling up to 10 minutes, `PGAAS_REGISTRY_DELIVERY_ATTEMPTS` (10) times. Asking again, or **resend**, sends them again.
+
+Requests are refused when the token is missing or belongs to another entry (401/403), or when the entry is not (or no longer) in the registry (403). A file that cannot be read keeps the last good copy, and bad entries are listed on the Registry screen and skipped. [registry/README.md](registry/README.md) is the guide for app teams, with signature checks for Spring Boot and Node.js.
+
+| Variable | Default |
+|---|---|
+| `PGAAS_REGISTRY_SOURCE` | `file:../registry/databases.json`; in kind, the raw file on GitHub's `main` |
+| `PGAAS_REGISTRY_POLL_SECONDS` | `120` |
+| `PGAAS_REGISTRY_RETRY_SECONDS` | `10` |
+| `PGAAS_REGISTRY_DELIVERY_ATTEMPTS` | `10` |
 
 ## Container image
 
@@ -278,21 +311,24 @@ make undeploy        # deletes the pgaas namespace, data included
 cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Docker
 ```
 
-The 26 tests run Postgres servers in Docker plus one unreachable address, and cover:
+The 27 tests run Postgres servers in Docker plus one unreachable address, and cover:
 - the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
 - the server list (including a server that is down), reading another server with `server`, the dashboard's database list, and switching database with `db`
 - writes being refused through every kind of pool: the configured one, other servers' pools, and per-database pools
 - unknown servers, and unknown, closed (`template0`) or malformed database names, being refused
 - `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
 - logins: everything but login and probes refused without a session, CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored
+- the registry: bad and duplicate entries skipped, tokens checked per entry, credentials POSTed to the entry's url with a valid signature (and retried after a failure), the delivered password logging in, entries removed from the file refused, a broken file keeping the last good copy, revoked tokens refused
+- wiping (data gone, login still works, connected apps cut off) and deleting (database and login gone, a repeat request makes a new one), both needing the name repeated
 - managed databases: the bearer token or an admin session (with CSRF), viewers refused; `<app>-<env>-<user>-db` names, get-or-create, bad names and environments refused
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `backend/` | Spring Boot app: `pg/` holds the read-only queries, the server registry and each server's pools, `web/` the REST controllers, `config/` caching for the UI, `auth/` logins, sessions and access rules, `metadata/` the pool for PGaas's own writable database, `provisioning/` managed databases |
+| `backend/` | Spring Boot app: `pg/` holds the read-only queries, the server registry and each server's pools, `web/` the REST controllers, `config/` caching for the UI, `auth/` logins, sessions and access rules, `metadata/` the pool for PGaas's own writable database, `provisioning/` managed databases, the app API and credential delivery, `registry/` reading the registry file and app tokens |
 | `pgaas-servers.example.yml` | Template for `pgaas-servers.yml`, the git-ignored list of extra servers |
 | `frontend/` | React app; `npm run build` writes into `backend/src/main/resources/static` |
+| `registry/` | `databases.json`, the apps that may ask for a database, and the guide for app teams |
 | `db/` | Init scripts for the local Postgres: the read-only role, sample data, demo databases and the metadata database |
 | `docs/` | Screenshots used here |

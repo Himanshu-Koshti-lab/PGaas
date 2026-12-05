@@ -17,7 +17,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
  *
  * Sessions live in the metadata database (see SessionStore), so Spring's HTTP session is not used.
  * CSRF uses the double-submit cookie (XSRF-TOKEN cookie, X-XSRF-TOKEN header). Requests that carry
- * a bearer token are exempt: a browser cannot add that header to a cross-site request.
+ * a bearer token are exempt: a browser cannot add that header to a cross-site request. So is the app
+ * API under /api/v1, which accepts only app tokens and never a session.
  */
 @Configuration
 public class SecurityConfig {
@@ -29,7 +30,7 @@ public class SecurityConfig {
                 .csrf(c -> c.spa().ignoringRequestMatchers(r -> {
                     String auth = r.getHeader("Authorization");
                     return auth != null && auth.startsWith("Bearer ");
-                }))
+                }).ignoringRequestMatchers("/api/v1/**"))
                 .formLogin(AbstractHttpConfigurer::disable)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
@@ -41,7 +42,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Bearer-token clients; the controller checks the token or an admin session itself.
                         .requestMatchers("/api/instances", "/api/instances/**").permitAll()
-                        .requestMatchers("/api/users", "/api/users/**", "/actuator/**").hasRole("ADMIN")
+                        // Registry apps: the controller checks the app's token.
+                        .requestMatchers("/api/v1/databases/**").permitAll()
+                        .requestMatchers("/api/users", "/api/users/**", "/api/registry", "/api/registry/**", "/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll());
         return http.build();
