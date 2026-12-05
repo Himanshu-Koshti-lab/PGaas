@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>dev.pgaas</groupId>
 	<artifactId>pgaas</artifactId>
-	<version>0.11.0</version>
+	<version>0.12.0</version>
 	<name>pgaas</name>
 	<description>PGaas - read-only PostgreSQL insight service</description>
 	<properties>
