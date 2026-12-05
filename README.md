@@ -6,7 +6,7 @@ The monitoring console is **read-only**. Its API uses fixed `GET` endpoints and 
 
 Everything except the login page needs a **signed-in user**. Viewers see the dashboards; admins also manage logins and managed databases. Logins and sessions live in PGaas's own small metadata database, the only place PGaas writes. See [Logins](#logins).
 
-The current version is **0.10.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
+The current version is **0.11.0**. See [CHANGELOG.md](CHANGELOG.md) and the [releases](https://github.com/Himanshu-Koshti-lab/PGaas/releases).
 
 ![PGaas: servers on the left, the selected server's databases on the right](docs/servers.png)
 
@@ -45,7 +45,7 @@ Postgres volumes made before 0.9.0 have no metadata database. Add it without los
 docker exec -i pgaas-postgres psql -U pgaas_admin -d pgaas < db/metadata.sql
 ```
 
-To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.10.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
+To build a jar instead, run `./mvnw clean package` in `backend/`, after building the UI, and start it with `java -jar target/pgaas-0.11.0.jar`. Always build the UI first: the jar takes whatever is in `backend/src/main/resources/static`.
 
 Open http://localhost:8090 and sign in as `admin`.
 
@@ -249,7 +249,7 @@ With provisioning on, apps listed in [`registry/databases.json`](registry/README
 3. The app calls `POST /api/v1/databases/orders/dev` with `Authorization: Bearer <token>`. PGaas answers `202` without credentials, creates `orders-dev-host-request-db` if needed, and POSTs the credentials to `<url>/pgaas/credentials`. The body is signed: `X-PGaas-Signature: sha256=HMAC-SHA256(SHA-256(token), "<X-PGaas-Timestamp>.<body>")`.
 4. Failed deliveries are retried after `PGAAS_REGISTRY_RETRY_SECONDS` (10), doubling up to 10 minutes, `PGAAS_REGISTRY_DELIVERY_ATTEMPTS` (10) times. Asking again, or **resend**, sends them again.
 
-Requests are refused when the token is missing or belongs to another entry (401/403), or when the entry is not (or no longer) in the registry (403). A file that cannot be read keeps the last good copy, and bad entries are listed on the Registry screen and skipped. [registry/README.md](registry/README.md) is the guide for app teams, with signature checks for Spring Boot and Node.js.
+Requests are refused when the token is missing or belongs to another entry (401/403), or when the entry is not (or no longer) in the registry (403). Just after PGaas starts, before it has read the registry, requests get `503` with `Retry-After: 10`. A file that cannot be read keeps the last good copy, and bad entries are listed on the Registry screen and skipped. [registry/README.md](registry/README.md) is the guide for app teams, with signature checks for Spring Boot and Node.js.
 
 **In Kubernetes, apps don't need any code for this:** [pgaas-agent](agent/README.md) runs next to the app, asks for the database, checks the delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`) that the app reads as environment variables. TaskManager gets its database this way. **[How it works, with flow charts and benefits](docs/database-setup.md).**
 
@@ -265,7 +265,7 @@ Requests are refused when the token is missing or belongs to another entry (401/
 The `Dockerfile` at the repository root builds the UI and the backend into one image, which serves both on port 8090. Its settings are the environment variables in this README. The image contains no passwords.
 
 ```bash
-docker build -t pgaas:0.10.0 .
+docker build -t pgaas:0.11.0 .
 docker compose --profile app up -d --build   # local Postgres + PGaas → http://localhost:8090
 ```
 

@@ -76,6 +76,11 @@ public class RegistryService {
         return snapshot;
     }
 
+    /** False until the registry has been read once. Until then, "not listed" means "not known yet". */
+    public boolean loaded() {
+        return snapshot.loadedAt() != null;
+    }
+
     public Optional<Entry> find(String app, String env) {
         return snapshot.entries().stream().filter(e -> e.app().equals(app) && e.env().equals(env)).findFirst();
     }

@@ -5,6 +5,7 @@ import dev.pgaas.registry.RegistryService;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -67,8 +68,22 @@ class AppDatabaseController {
         if (!grant.app().equals(app) || !grant.env().equals(env)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This token is for " + grant.app() + "/" + grant.env());
         }
+        if (!registry.loaded()) throw notReadYet();
         return registry.find(app, env).orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                 app + "/" + env + " is not in registry/databases.json"));
+    }
+
+    /** Just after a start, before the registry was read: ask again soon, rather than a 403 that looks final. */
+    private static ResponseStatusException notReadYet() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "PGaas has not read registry/databases.json yet; try again shortly") {
+            @Override
+            public HttpHeaders getHeaders() {
+                var headers = new HttpHeaders();
+                headers.set(HttpHeaders.RETRY_AFTER, "10");
+                return headers;
+            }
+        };
     }
 
     private static Map<String, Object> answer(ProvisioningService.Instance instance, String delivery,

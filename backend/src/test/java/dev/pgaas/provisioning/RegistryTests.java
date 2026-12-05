@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -127,6 +128,14 @@ class RegistryTests {
 
     @Test
     void registeredAppsGetTheirDatabaseCredentialsPostedToTheirUrl() throws Exception {
+        // Just after a start, before the registry was read (here the file is still empty): "try again", not 403.
+        assertThat(registry.loaded()).isFalse();
+        String early = tokens.issue("orders", "dev", "root");
+        mvc.perform(post("/api/v1/databases/orders/dev").header("Authorization", "Bearer " + early))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Retry-After", "10"));
+        tokens.revoke("orders", "dev");
+
         writeRegistry("""
                 {"databases": [
                   {"app": "orders", "env": "dev", "url": "%s"},

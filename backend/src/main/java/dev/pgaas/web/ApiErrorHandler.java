@@ -15,7 +15,7 @@ public class ApiErrorHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> status(ResponseStatusException e) {
         String reason = e.getReason() != null ? e.getReason() : String.valueOf(e.getStatusCode().value());
-        return ResponseEntity.status(e.getStatusCode()).body(Map.of("error", reason));
+        return ResponseEntity.status(e.getStatusCode()).headers(e.getHeaders()).body(Map.of("error", reason));
     }
 
     @ExceptionHandler(DataAccessException.class)
