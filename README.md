@@ -200,6 +200,26 @@ What a Kubernetes deployment needs from the image:
 | Memory | the JVM sizes its heap to 75% of the container memory limit (`JAVA_TOOL_OPTIONS`), so set a memory limit |
 | TLS | terminate at the Ingress |
 
+## Kubernetes (kind)
+
+`deploy/` holds plain Kubernetes manifests that run PGaas and a Postgres for it to watch in a local [kind](https://kind.sigs.k8s.io/) cluster (default name `learn`, see `KIND_CLUSTER` in the `Makefile`).
+
+```bash
+make deploy          # build image → kind load → secrets + init scripts → kubectl apply → wait for rollout
+make port-forward    # → http://localhost:8102
+make status          # pods, services, volumes
+make undeploy        # deletes the pgaas namespace, data included
+```
+
+| File | What it creates |
+|---|---|
+| `deploy/00-namespace.yaml` | the `pgaas` namespace that holds everything below |
+| `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with its own 1 Gi volume, behind the headless Service `postgres`. On first start it runs the `pgaas-db-init` ConfigMap's scripts |
+| `deploy/20-app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes (an init container waits for Postgres first) |
+| `deploy/postgres-init/03-reader-password.sh` | first-start script that gives `pgaas_reader` the random password from the Secret instead of the demo one |
+
+`make deploy` builds the `pgaas-db-init` ConfigMap from `db/init.sql`, `db/demo-databases.sql` and the script above, the same files docker-compose uses. Passwords are not in git: `make secrets` creates the Secret `pgaas-secrets` once, with random values. The Deployment sets `enableServiceLinks: false`. Without it, Kubernetes injects `PGAAS_PORT=tcp://…` for the Service `pgaas`, which overrides PGaas's own `PGAAS_PORT` setting, and PGaas fails to start.
+
 ## Tests
 
 ```bash
