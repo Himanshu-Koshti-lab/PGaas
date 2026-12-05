@@ -45,6 +45,9 @@ class ProvisioningService {
 
     private final JdbcTemplate metadata;
     private final JdbcTemplate admin;
+    private final String adminUrl;
+    private final String adminUser;
+    private final String adminPassword;
     private final TransactionTemplate transaction;
     private final String endpoint;
     private final byte[] passwordKey;
@@ -58,6 +61,9 @@ class ProvisioningService {
 
     ProvisioningService(MetadataDb metadataDb, Environment env) {
         admin = new JdbcTemplate(dataSource(env, "admin"));
+        adminUrl = required(env, "admin-url");
+        adminUser = required(env, "admin-user");
+        adminPassword = required(env, "admin-password");
         endpoint = required(env, "endpoint");
         passwordKey = Base64.getDecoder().decode(required(env, "password-key"));
         if (passwordKey.length < 32 || isRepeatedByte(passwordKey)) {
@@ -120,6 +126,15 @@ class ProvisioningService {
                         ADD COLUMN IF NOT EXISTS database text""");
             jdbc.update("UPDATE pgaas_instances SET database = 'pgaas_' || replace(id::text, '-', '') WHERE database IS NULL");
             jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS pgaas_instances_database ON pgaas_instances (database)");
+            // 0.10.0: databases for registry apps, whose credentials are POSTed to the app's url.
+            jdbc.execute("""
+                    ALTER TABLE pgaas_instances
+                        ADD COLUMN IF NOT EXISTS delivery_status text CHECK (delivery_status IN ('Pending', 'Delivered', 'Failed')),
+                        ADD COLUMN IF NOT EXISTS delivery_url text,
+                        ADD COLUMN IF NOT EXISTS delivery_attempts int NOT NULL DEFAULT 0,
+                        ADD COLUMN IF NOT EXISTS delivery_next_at timestamptz,
+                        ADD COLUMN IF NOT EXISTS delivery_error text,
+                        ADD COLUMN IF NOT EXISTS delivered_at timestamptz""");
         });
     }
 
@@ -153,6 +168,114 @@ class ProvisioningService {
                     ProvisioningService::instance, database);
         });
     }
+
+    /** A registry database and where its credentials stand. */
+    record RegistryState(Instance instance, String deliveryStatus, String deliveryUrl, int deliveryAttempts,
+                         String deliveryError, java.time.OffsetDateTime deliveredAt) {}
+
+    /**
+     * Get or create the registry app's database and (again) queue its credentials for the app's url.
+     * Called each time the app asks, so asking again re-sends them.
+     */
+    Instance enqueueForRegistry(String app, String env) {
+        String key = "registry-" + app + "-" + env;
+        Instance instance = enqueue(app, env, dev.pgaas.registry.RegistryService.OWNER, key);
+        metadata.update("""
+                UPDATE pgaas_instances SET delivery_status = 'Pending', delivery_attempts = 0, delivery_next_at = now(),
+                    delivery_error = NULL WHERE id = ?""", instance.id());
+        return instance;
+    }
+
+    List<RegistryState> registryStates() {
+        return metadata.query("SELECT " + COLUMNS + """
+                , delivery_status, delivery_url, delivery_attempts, delivery_error, delivered_at
+                FROM pgaas_instances WHERE owner = ? AND delivery_status IS NOT NULL""",
+                (rs, i) -> new RegistryState(instance(rs, i), rs.getString("delivery_status"), rs.getString("delivery_url"),
+                        rs.getInt("delivery_attempts"), rs.getString("delivery_error"),
+                        rs.getObject("delivered_at", java.time.OffsetDateTime.class)),
+                dev.pgaas.registry.RegistryService.OWNER);
+    }
+
+    /**
+     * Runs work on the next Ready database whose credentials are due, holding its row so another replica
+     * skips it. The work returns the outcome to record.
+     */
+    void deliverNext(java.util.function.Function<Instance, DeliveryOutcome> work, int maxAttempts, int retrySeconds) {
+        transaction.executeWithoutResult(ignored -> {
+            var due = metadata.query("SELECT " + COLUMNS + """
+                     FROM pgaas_instances
+                    WHERE status = 'Ready' AND delivery_status = 'Pending' AND delivery_next_at <= now()
+                    ORDER BY delivery_next_at LIMIT 1 FOR UPDATE SKIP LOCKED""", ProvisioningService::instance);
+            if (due.isEmpty()) return;
+            Instance instance = due.getFirst();
+            DeliveryOutcome outcome = work.apply(instance);
+            if (outcome.error() == null) {
+                metadata.update("""
+                        UPDATE pgaas_instances SET delivery_status = 'Delivered', delivery_url = ?, delivery_error = NULL,
+                            delivery_attempts = delivery_attempts + 1, delivered_at = now() WHERE id = ?""",
+                        outcome.url(), instance.id());
+            } else {
+                // Waits retrySeconds, then twice that, and so on, up to 10 minutes; gives up after maxAttempts.
+                metadata.update("""
+                        UPDATE pgaas_instances SET delivery_url = ?, delivery_error = ?,
+                            delivery_attempts = delivery_attempts + 1,
+                            delivery_status = CASE WHEN ? OR delivery_attempts + 1 >= ? THEN 'Failed' ELSE 'Pending' END,
+                            delivery_next_at = now() + least(? * power(2, delivery_attempts), 600) * interval '1 second'
+                        WHERE id = ?""",
+                        outcome.url(), outcome.error(), outcome.permanent(), maxAttempts, retrySeconds, instance.id());
+            }
+        });
+    }
+
+    /**
+     * Drops the database and its owner login, disconnecting anyone still on it, and forgets it. A registry
+     * app that asks again gets a new, empty database of the same name.
+     */
+    void delete(Instance instance) {
+        String name = checkedName(instance);
+        transaction.executeWithoutResult(ignored -> {
+            lockSettled(instance);
+            admin.execute("DROP DATABASE IF EXISTS \"" + name + "\" WITH (FORCE)");
+            admin.execute("DROP ROLE IF EXISTS \"" + name + "\"");
+            metadata.update("DELETE FROM pgaas_instances WHERE id = ?", instance.id());
+        });
+    }
+
+    /**
+     * Empties the database: drops everything its owner login created in it (tables, views, sequences,
+     * functions, schemas), after disconnecting anyone on it. The database, login and password stay.
+     */
+    void wipe(Instance instance) {
+        String name = checkedName(instance);
+        if (!"Ready".equals(instance.status())) throw new IllegalStateException("Only a Ready database can be wiped");
+        String url = adminUrl.replaceFirst("^(jdbc:postgresql://[^/]+/)[^?]*", "$1" + name);
+        try (var connection = java.sql.DriverManager.getConnection(url, adminUser, adminPassword);
+             var statement = connection.createStatement()) {
+            statement.execute("SET lock_timeout = '10s'");
+            statement.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                    + "WHERE datname = current_database() AND pid <> pg_backend_pid()");
+            statement.execute("DROP OWNED BY \"" + name + "\"");
+        } catch (SQLException e) {
+            throw new IllegalStateException("Wipe failed (SQLSTATE " + e.getSQLState() + ")", e);
+        }
+    }
+
+    private static String checkedName(Instance instance) {
+        String name = instance.database();
+        if (name == null || !SAFE_NAME.matcher(name).matches()) throw new IllegalStateException("Unsafe database name");
+        return name;
+    }
+
+    /** Holds the row so the worker cannot be creating it meanwhile; a database still being created is refused. */
+    private void lockSettled(Instance instance) {
+        String status = metadata.query("SELECT status FROM pgaas_instances WHERE id = ? FOR UPDATE",
+                (rs, i) -> rs.getString(1), instance.id()).stream().findFirst().orElse(null);
+        if (status == null) throw new IllegalStateException("Already deleted");
+        if ("Provisioning".equals(status)) throw new IllegalStateException("Still being created; try again in a moment");
+    }
+
+    /** url: where it went (may be null); error: null when delivered; permanent: no point retrying. */
+    record DeliveryOutcome(String url, String error, boolean permanent) {}
 
     private Instance byKey(String key) {
         return metadata.query("SELECT " + COLUMNS + " FROM pgaas_instances WHERE request_key = ?",

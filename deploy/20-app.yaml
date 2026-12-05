@@ -21,6 +21,9 @@ data:
   PGAAS_PROVISIONING_MONITOR_ROLE: pgaas_reader
   # From the laptop the cluster DNS name does not resolve: `make db-port-forward` opens Postgres here.
   PGAAS_PROVISIONING_EXTERNAL_ENDPOINT: localhost:15432
+  # Apps that may ask for a database: the registry file on main, read every 2 minutes. A merged PR that adds
+  # an entry counts from the next read ("sync now" on the Registry screen reads at once).
+  PGAAS_REGISTRY_SOURCE: https://raw.githubusercontent.com/Himanshu-Koshti-lab/PGaas/main/registry/databases.json
   # The pool per replica: 2 replicas x 10 stays well under Postgres's 100 connections.
   PGAAS_POOL_MAX: "10"
 ---

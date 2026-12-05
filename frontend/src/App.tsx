@@ -5,6 +5,7 @@ import { InfoTab } from './Info'
 import { TablesTab, type Target } from './Explorer'
 import { Instances } from './Instances'
 import { Login } from './Login'
+import { Registry } from './Registry'
 import { Account, Users } from './Users'
 import { bar } from './format'
 
@@ -30,7 +31,7 @@ export default function App() {
   return <Console me={me} onSignOut={() => { void auth.logout().finally(() => { setNotice(undefined); setMe(null) }) }} />
 }
 
-type Panel = 'console' | 'instances' | 'users' | 'account'
+type Panel = 'console' | 'instances' | 'registry' | 'users' | 'account'
 
 function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
@@ -143,6 +144,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           {tab !== 'dashboard' && <><span className="dim"> › </span><span className="green">{tab}</span></>}
         </span>
         {admin && environments && <button className={panel === 'instances' ? 'active' : ''} onClick={() => toggle('instances')} aria-expanded={panel === 'instances'}>Managed databases</button>}
+        {admin && environments && <button className={panel === 'registry' ? 'active' : ''} onClick={() => toggle('registry')} aria-expanded={panel === 'registry'}>Registry</button>}
         {admin && <button className={panel === 'users' ? 'active' : ''} onClick={() => toggle('users')} aria-expanded={panel === 'users'}>Users</button>}
         <label className="db-select">
           <span className="dim">server</span>
@@ -174,6 +176,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
       <div className="panel">
         {panel === 'instances' ? <Instances me={me} environments={environments ?? []} onClose={() => setPanel('console')} />
+          : panel === 'registry' ? <Registry onClose={() => setPanel('console')} />
           : panel === 'users' ? <Users me={me} onClose={() => setPanel('console')} />
           : panel === 'account' ? <Account me={me} onClose={() => setPanel('console')} />
           : <DashboardTab server={server} db={db} view={tab} onServer={pickServer} onDb={(name) => pickDb(name)} onView={setTab}
