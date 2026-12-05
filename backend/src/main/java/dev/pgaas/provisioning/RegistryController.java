@@ -107,6 +107,7 @@ class RegistryController {
         body.put("loadedAt", snapshot.loadedAt());
         body.put("checkedAt", snapshot.checkedAt());
         body.put("error", snapshot.error());
+        body.put("fromCopy", snapshot.fromCopy());
         body.put("problems", snapshot.problems());
         body.put("entries", rows);
         return body;

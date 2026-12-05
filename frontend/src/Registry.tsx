@@ -21,6 +21,7 @@ type View = {
   loadedAt: string | null
   checkedAt: string | null
   error: string | null
+  fromCopy: boolean
   problems: string[]
   entries: Entry[]
 }
@@ -79,11 +80,18 @@ export function Registry({ onClose }: { onClose: () => void }) {
         <button onClick={onClose}>← dashboard</button>
         <span className="toolbar-title">Registry</span>
         <span className="dim">apps that may ask for a database: registry/databases.json</span>
-        <span className="right dim">read {when(view?.loadedAt ?? null)}</span>
+        <span className="right dim">{view?.fromCopy ? 'saved copy, read' : 'read'} {when(view?.loadedAt ?? null)}</span>
         <button disabled={pending} onClick={() => void run(() => call('POST', 'registry/sync'), 'Registry read again.')}>⟳ sync now</button>
       </div>
 
-      {view?.error && <p role="alert" className="red">Could not read {view.source}: {view.error}{view.loadedAt ? ' (showing the last good copy)' : ''}</p>}
+      {view?.error && (
+        <p role="alert" className="red">
+          Could not read {view.source}: {view.error}
+          {view.fromCopy
+            ? `. Using the copy saved in PGaas's database, read ${when(view.loadedAt)}; the file is read again at the next poll.`
+            : view.loadedAt ? ' (showing the last good copy)' : ''}
+        </p>
+      )}
       {view && view.problems.length > 0 && (
         <div className="note yellow">
           Skipped entries (fix them in the file):

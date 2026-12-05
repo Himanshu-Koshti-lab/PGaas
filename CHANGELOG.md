@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Registry copy in the database ([#20](https://github.com/Himanshu-Koshti-lab/PGaas/issues/20)):** every good read of `registry/databases.json` is saved in the metadata database (`pgaas_registry_copy`). If PGaas starts while the file cannot be read (GitHub down or unreachable), it uses that copy at once instead of answering `503` to every app, and the next good read replaces it. The Registry screen says when it is showing the saved copy and when that copy was read.
+- **Fixed: an unreported registry error.** In some Java versions a refused connection to the registry source has no error message. That crashed the read with a `NullPointerException` in the log, so the Registry screen did not show the error, and the saved copy (above) would never have been used. The error is now reported as the exception's name, for example `ConnectException`.
 - **Registry:** RPaaS (`rpaas/dev`) and Vault Manager (`vault-manager/dev`) are listed; they get `rpaas-dev-host-request-db` and `vault-manager-dev-host-request-db` through pgaas-agent, as TaskManager does. Vault Manager's master key stays in its own namespace, so PGaas holds only ciphertext.
 
 ## 0.11.0 — 2026-12-05
