@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-05
+
+- **Container image:** a `Dockerfile` at the repository root builds the UI and the backend into one image, serving both on port 8090. It runs as UID 10001 and turns on the `/actuator/health/liveness` and `/readiness` probe endpoints. Extra servers come from a mounted `/config/pgaas-servers.yml`. `docker compose --profile app up -d --build` runs it next to the local Postgres.
+- **Kubernetes:** `deploy/` holds plain manifests and the `Makefile` holds the commands to run PGaas and a Postgres for it in a local kind cluster. `make deploy` creates two replicas spread over nodes, random passwords kept in a Secret, and the first-start scripts from `db/`. `make port-forward` opens it on http://localhost:8102. See the README's "Kubernetes (kind)" section.
+
+Nothing changes when you run the jar directly. Upgrading from 0.7.0 needs only the new build.
+
 ## 0.7.0 — 2026-12-04
 
 - **Managed database provisioning (opt-in):** with `PGAAS_PROVISIONING_ENABLED=true`, PGaas creates a PostgreSQL database and an owner login on a separate provisioning cluster. Public connection rights are revoked on each new database. A background worker keeps job status in its own metadata database and, after a restart, resumes the same database and role.
