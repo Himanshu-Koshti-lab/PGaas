@@ -27,25 +27,29 @@ import org.springframework.web.server.ResponseStatusException;
 class AuthController {
     private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
-    record Credentials(String username, String password) {}
+    // Passwords arrive only as ciphertext from /api/auth/challenge (see LoginCrypto). The plain-text field
+    // names are kept so a client still sending them gets a clear 400 instead of a confusing failure.
+    record Credentials(String username, String credential, String password) {}
     record Me(String username, UserStore.Role role) {}
-    record PasswordChange(String currentPassword, String newPassword) {}
-    record NewUser(String username, String password, UserStore.Role role) {}
-    record NewPassword(String password) {}
+    record PasswordChange(String current, String next, String currentPassword, String newPassword) {}
+    record NewUser(String username, String credential, UserStore.Role role, String password) {}
+    record NewPassword(String credential, String password) {}
     record NewRole(UserStore.Role role) {}
     record DevAccount(String username, UserStore.Role role, String password) {}
 
     private final UserStore users;
     private final SessionStore sessions;
+    private final LoginCrypto crypto;
     private final boolean secureCookie;
     private final Duration cookieAge;
     private final boolean devQuickLogin;
     private final String seedUsername;
     private final String seedPassword;
 
-    AuthController(UserStore users, SessionStore sessions, Environment env) {
+    AuthController(UserStore users, SessionStore sessions, LoginCrypto crypto, Environment env) {
         this.users = users;
         this.sessions = sessions;
+        this.crypto = crypto;
         this.secureCookie = env.getProperty("pgaas.auth.secure-cookie", Boolean.class, false);
         this.cookieAge = Duration.ofHours(env.getProperty("pgaas.auth.session-max-hours", Integer.class, 12));
         this.devQuickLogin = env.getProperty("pgaas.auth.dev-quick-login", Boolean.class, false);
@@ -77,9 +81,17 @@ class AuthController {
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
+    /** RSA public key + single-use nonce; the browser encrypts nonce + "\n" + password with them. */
+    @GetMapping("/api/auth/challenge")
+    ResponseEntity<LoginCrypto.Challenge> challenge() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(crypto.challenge());
+    }
+
     @PostMapping("/api/auth/login")
     ResponseEntity<Me> login(@RequestBody Credentials credentials, HttpServletRequest request) {
-        var user = users.verify(credentials.username(), credentials.password())
+        refusePlainText(credentials.password());
+        String password = crypto.open(credentials.credential()).getFirst();
+        var user = users.verify(credentials.username(), password)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
                         "Wrong username or password, or the account is locked for a while after too many tries"));
         String token = sessions.create(user.username());
@@ -104,11 +116,13 @@ class AuthController {
     @PostMapping("/api/auth/password")
     ResponseEntity<Void> changePassword(@RequestBody PasswordChange change, Authentication auth,
             HttpServletRequest request) {
-        if (users.verify(auth.getName(), change.currentPassword()).isEmpty()) {
+        refusePlainText(change.currentPassword(), change.newPassword());
+        var passwords = crypto.open(change.current(), change.next());
+        if (users.verify(auth.getName(), passwords.get(0)).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Current password is wrong");
         }
         String keep = SessionAuthenticationFilter.token(request);
-        users.setPassword(auth.getName(), change.newPassword());
+        users.setPassword(auth.getName(), passwords.get(1));
         // setPassword signed the user out everywhere; this session asked for the change, so start a new one.
         String token = keep == null ? null : sessions.create(auth.getName());
         var response = ResponseEntity.noContent();
@@ -123,13 +137,15 @@ class AuthController {
 
     @PostMapping("/api/users")
     ResponseEntity<Void> create(@RequestBody NewUser user) {
-        users.create(user.username(), user.password(), user.role());
+        refusePlainText(user.password());
+        users.create(user.username(), crypto.open(user.credential()).getFirst(), user.role());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PutMapping("/api/users/{username}/password")
     ResponseEntity<Void> resetPassword(@PathVariable String username, @RequestBody NewPassword body) {
-        users.setPassword(username, body.password());
+        refusePlainText(body.password());
+        users.setPassword(username, crypto.open(body.credential()).getFirst());
         return ResponseEntity.noContent().build();
     }
 
@@ -146,6 +162,15 @@ class AuthController {
         }
         users.delete(username);
         return ResponseEntity.noContent().build();
+    }
+
+    private static void refusePlainText(String... fields) {
+        for (String field : fields) {
+            if (field != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "plaintext_password: send passwords encrypted with /api/auth/challenge, never in plain text");
+            }
+        }
     }
 
     private static UserStore.Role role(Authentication auth) {

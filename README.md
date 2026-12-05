@@ -174,6 +174,14 @@ PGaas has its own username and password logins, with two roles:
 - **First admin:** when there are no logins yet, PGaas creates one from `PGAAS_ADMIN_USERNAME` and `PGAAS_ADMIN_PASSWORD`, and refuses to start without the password. After that the variables are ignored. Change the password after the first login by clicking your name at the top right.
 - **Passwords** are at least 12 characters and are stored as bcrypt hashes. Five wrong passwords in a row lock the login for 15 minutes; an admin's password reset unlocks it at once.
 - **Sessions** are kept in the metadata database, so they work across replicas and survive restarts. The browser holds only a random token in an `HttpOnly`, `SameSite=Strict` cookie, and the database holds only its SHA-256. A password change or reset signs that user out everywhere. Role changes take effect on the next request.
+- **Passwords never travel in readable form.** Before sending one (sign-in, password change, adding a login, a
+  reset), the UI fetches `GET /api/auth/challenge`: an RSA-2048 public key and a single-use nonce valid for 60 s.
+  It encrypts `nonce + "\n" + password` with Web Crypto (RSA-OAEP, SHA-256) and sends only the ciphertext, so
+  DevTools, proxies and access logs never see the password. PGaas decrypts it and uses up the nonce, so a captured
+  request cannot be replayed. Plain `password` fields are refused with `400 plaintext_password`. The key pair and the
+  nonces (SHA-256 only) live in the metadata database (`pgaas_login_key`, `pgaas_login_nonces`), so every replica
+  can open what another one challenged. Password fields are read only at submit and cleared, never kept in React
+  state. Web Crypto needs HTTPS or `localhost`; over a network, HTTPS is still what protects the session cookie.
 - **CSRF:** every change sends the `XSRF-TOKEN` cookie's value back in an `X-XSRF-TOKEN` header. Requests with an `Authorization: Bearer` header, which browsers cannot send cross-site, are exempt.
 - PGaas always keeps at least one admin, and you cannot delete your own login.
 - **Dev quick login (development only):** with `PGAAS_DEV_QUICK_LOGIN=true` the login page lists the first admin
@@ -183,8 +191,8 @@ PGaas has its own username and password logins, with two roles:
 
   ![Dev quick login on the login page](docs/dev-quick-login.png)
 
-Auth endpoints: `GET /api/auth/csrf` (sets the CSRF cookie) · `POST /api/auth/login` `{"username","password"}` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/password` `{"currentPassword","newPassword"}` · `GET /api/auth/dev-accounts` (only with `PGAAS_DEV_QUICK_LOGIN`, `404` otherwise).
-Admin only: `GET /api/users` · `POST /api/users` `{"username","password","role"}` · `PUT /api/users/{name}/role` `{"role"}` · `PUT /api/users/{name}/password` `{"password"}` · `DELETE /api/users/{name}`.
+Auth endpoints: `GET /api/auth/csrf` (sets the CSRF cookie) · `GET /api/auth/challenge` (`publicKey`, `nonce`) · `POST /api/auth/login` `{"username","credential"}` · `POST /api/auth/logout` · `GET /api/auth/me` · `POST /api/auth/password` `{"current","next"}` (both encrypted under one nonce) · `GET /api/auth/dev-accounts` (only with `PGAAS_DEV_QUICK_LOGIN`, `404` otherwise).
+Admin only: `GET /api/users` · `POST /api/users` `{"username","credential","role"}` · `PUT /api/users/{name}/role` `{"role"}` · `PUT /api/users/{name}/password` `{"credential"}` · `DELETE /api/users/{name}`.
 
 ## API
 
@@ -323,13 +331,13 @@ cd backend && ./mvnw test   # starts postgres:17 with Testcontainers; needs Dock
 python3 -m unittest discover -s agent   # pgaas-agent: 6 tests, no Docker or cluster needed
 ```
 
-The 28 tests run Postgres servers in Docker plus one unreachable address, and cover:
+The 29 tests run Postgres servers in Docker plus one unreachable address, and cover:
 - the status, list and explorer endpoints (columns, keys, indexes, recent operations capped at 5 and filtered by table)
 - the server list (including a server that is down), reading another server with `server`, the dashboard's database list, and switching database with `db`
 - writes being refused through every kind of pool: the configured one, other servers' pools, and per-database pools
 - unknown servers, and unknown, closed (`template0`) or malformed database names, being refused
 - `/` serving the UI with cache headers that keep browsers from holding an old build (skipped if the UI has not been built)
-- logins: everything but login and probes refused without a session, CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored; dev quick login `404` by default, and when on, listing the first admin only while its seed password still works
+- logins: everything but login and probes refused without a session, passwords accepted only encrypted (plain text, garbage and a replayed request refused), CSRF required, viewers kept out of user management, the last admin kept, five wrong passwords locking a login, password changes and logout ending sessions, only token hashes stored; dev quick login `404` by default, and when on, listing the first admin only while its seed password still works
 - the registry: bad and duplicate entries skipped, tokens checked per entry, credentials POSTed to the entry's url with a valid signature (and retried after a failure), the delivered password logging in, entries removed from the file refused, a broken file keeping the last good copy, a restart with the source down using the copy saved in the database (and a refused connection with no copy staying unloaded), revoked tokens refused
 - wiping (data gone, login still works, connected apps cut off) and deleting (database and login gone, a repeat request makes a new one), both needing the name repeated
 - managed databases: the bearer token or an admin session (with CSRF), viewers refused; `<app>-<env>-<user>-db` names, get-or-create, bad names and environments refused
