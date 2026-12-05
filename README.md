@@ -177,6 +177,29 @@ Open **Managed databases** in the dashboard and enter the operator token. The AP
 
 If a worker stops before committing the job's status, it resumes the same database and role after restart. A job marked **Failed** can leave a role or database behind. Inspect the managed cluster using the instance ID before submitting a new request. Project access, credential rotation, backups, and restore are outside this workflow.
 
+## Container image
+
+The `Dockerfile` at the repository root builds the UI and the backend into one image, which serves both on port 8090. Its settings are the environment variables in this README. The image contains no passwords.
+
+```bash
+docker build -t pgaas:0.7.0 .
+docker compose --profile app up -d --build   # local Postgres + PGaas → http://localhost:8090
+```
+
+The `app` compose profile is opt-in, so `docker compose up -d` still starts only Postgres. Tests are not run during the image build, because Testcontainers needs Docker; run `./mvnw test` in CI.
+
+What a Kubernetes deployment needs from the image:
+
+| | |
+|---|---|
+| Port | `8090` (`PGAAS_PORT`) |
+| Probes | liveness `GET /actuator/health/liveness`, readiness `GET /actuator/health/readiness`. Don't use `/actuator/health` for liveness: it includes the database, so a database outage would restart the pod |
+| User | UID/GID `10001`, so `runAsNonRoot: true` works. With `readOnlyRootFilesystem: true`, mount an `emptyDir` at `/tmp` |
+| Secrets | `PGAAS_DB_PASSWORD` and, when provisioning is on, the `PGAAS_PROVISIONING_*` passwords, key and token, all from a Secret |
+| Extra servers | mount `pgaas-servers.yml` from a Secret at `/config/pgaas-servers.yml` (`PGAAS_SERVERS_FILE`). The file is optional |
+| Memory | the JVM sizes its heap to 75% of the container memory limit (`JAVA_TOOL_OPTIONS`), so set a memory limit |
+| TLS | terminate at the Ingress |
+
 ## Tests
 
 ```bash
