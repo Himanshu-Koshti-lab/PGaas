@@ -6,6 +6,7 @@
   - **Sidebar:** servers with health, database count, connection bar and version; the admin screens (Managed databases, Registry, Users); the signed-in user with **Change password** and **Sign out**.
   - **Top bar:** `server / database` with a Database selector, and **Databases / Info / Tables** tabs in place of the in-pane `info ▸` / `tables ▸` / `← databases` buttons.
   - Stat cards with usage bars, a server card, database cards, restyled tables, a new login page and a new icon. The text bars (`█░`) are now real meters.
+  - **Light theme and a Dark / Light switch** in the sidebar and on the login page. The light theme uses soft blue-grey surfaces, never pure white. Colours fade over 0.25 s when switching. The choice is saved in the browser (`localStorage`); without one, PGaas follows the system setting, applied before the first paint so there is no flash.
   - `npm run dev` can proxy to another backend: `API_TARGET=http://localhost:8102 npm run dev` uses the PGaas in kind.
 
 ## 0.13.0 — 2026-12-05

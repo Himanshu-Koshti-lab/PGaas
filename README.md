@@ -112,6 +112,7 @@ PGaas uses one layout throughout: a **sidebar** on the left and the selected vie
 - **Top bar:** where you are (`server / database`) and a **Database** selector. Below it are three tabs: **Databases**, **Info** and **Tables**.
 - **Totals across all servers:** servers up, databases, connections (with a usage bar), total size and the Postgres versions in use.
 - **Databases** tab: a card with the selected server's address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks. Below it is a card for each database with size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted and temp space. A server that is down shows only its error.
+- **Dark or light:** the **Dark / Light** switch in the sidebar (and on the login page) changes the theme with a short fade. The light theme uses soft blue-grey surfaces rather than white. The choice is kept in this browser; until you pick one, PGaas follows the system setting.
 - **Status bar** at the bottom: connected or not, the server and database, the Postgres version and the pool's usage, refreshed every 3 seconds.
 
 Click a server in the sidebar to choose it. Then click a database card, or use the **Database** selector, to choose the database. **Info →** on the server card and **Tables →** on a database card open those tabs. **Esc** goes back to the Databases tab, and closes the admin screens.
@@ -120,7 +121,9 @@ The server and database are kept in the URL (`?server=rpaas&db=rpaas`) and the o
 
 On each server, PGaas reads the configured database through that server's pool. For any other database it opens a small pool the first time you pick it: the same login and read-only settings, at most `PGAAS_POOL_MAX_PER_DB` connections, closed again when idle. It only opens databases the login may connect to. Others are shown locked ("no access").
 
-![A selected database (inventory) with its cards](docs/server-selected.png)
+| Dark | Light |
+|---|---|
+| ![A selected database (inventory) with its cards](docs/server-selected.png) | ![The same page in the light theme](docs/light-theme.png) |
 
 The local Docker setup adds two demo databases: `inventory`, with a few tables, and `archive`, which `pgaas_reader` may not connect to. These scripts run only when the data volume is first created, so to add them to an older setup, run `docker compose down -v && docker compose up -d` (this deletes the local demo data).
 

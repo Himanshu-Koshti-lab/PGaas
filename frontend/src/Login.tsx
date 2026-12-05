@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { auth, type DevAccount, type Me } from './api'
+import { ThemeSwitch } from './theme'
 
 /** The only page shown until someone signs in. */
 export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?: string }) {
@@ -36,6 +37,7 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
 
   return (
     <div className="login-screen">
+      <ThemeSwitch className="login-theme" />
       <form className="login-card card" onSubmit={submit} aria-labelledby="login-title">
         <div className="login-brand">
           <img src="/favicon.svg" alt="" width={40} height={40} />

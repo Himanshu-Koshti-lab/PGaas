@@ -1,5 +1,6 @@
 import type { Me, ServerSummary } from './api'
 import { Meter } from './Meter'
+import { ThemeSwitch } from './theme'
 
 export type Panel = 'console' | 'instances' | 'registry' | 'users' | 'account'
 
@@ -84,6 +85,7 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
             <div className="sb-user-cap">{admin ? 'Users, registry & managed databases' : 'Read-only dashboards'}</div>
           </div>
         </div>
+        <ThemeSwitch />
         <div className="sb-actions">
           <button className={panel === 'account' ? 'active' : ''} onClick={() => onPanel('account')}>Change password</button>
           <button className="sb-signout" onClick={onSignOut}>Sign out</button>
