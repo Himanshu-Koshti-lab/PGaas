@@ -1,10 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.13.0 — 2026-12-05
 
 - **Encrypted passwords:** passwords no longer travel in readable form between the browser and PGaas. Before signing in, changing a password, adding a login or resetting one, the UI fetches `GET /api/auth/challenge` (RSA-2048 public key + single-use nonce, 60 s) and sends only `RSA-OAEP(nonce + "\n" + password)`. A captured request cannot be replayed, and plain `password` fields are refused with `400 plaintext_password`. The key pair and nonces live in the metadata database, so it works across replicas. Password fields are no longer kept in React state. **Breaking for scripts** that call these endpoints with plain passwords: they must encrypt the same way (see README, Logins).
 - **Dev quick login (development only):** `PGAAS_DEV_QUICK_LOGIN=true` makes the login page list the first admin with its password; a tap signs in. It is shown only while `PGAAS_ADMIN_PASSWORD` still is that login's password, so it goes away once the password is changed. New endpoint `GET /api/auth/dev-accounts` (`404` when off). Off by default, including in `deploy/`; a warning is logged at startup when on. In kind: `kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true`.
 - **Registry:** Red Skull (`red-skull/dev`) is listed. It gets `red-skull-dev-host-request-db` through pgaas-agent and stores its users, password hashes and login history there.
+
+**Upgrading** from 0.12.0 needs only the new build: PGaas creates `pgaas_login_key` and `pgaas_login_nonces` on start. Scripts that call `/api/auth/login`, `/api/auth/password` or `/api/users` with plain passwords must now encrypt them (see README, Logins). pgaas-agent did not change; apps can keep `pgaas-agent:0.11.0`.
 
 ## 0.12.0 — 2026-12-05
 
