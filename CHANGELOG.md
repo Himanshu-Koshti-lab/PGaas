@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Registry:** RPaaS (`rpaas/dev`) is listed; it gets `rpaas-dev-host-request-db` through pgaas-agent, as TaskManager does.
+- **Registry:** RPaaS (`rpaas/dev`) and Vault Manager (`vault-manager/dev`) are listed; they get `rpaas-dev-host-request-db` and `vault-manager-dev-host-request-db` through pgaas-agent, as TaskManager does. Vault Manager's existing data was copied over (its `make move-to-pgaas`); its master key stays in its own namespace, so PGaas holds only ciphertext.
 
 ## 0.11.0 — 2026-12-05
 
