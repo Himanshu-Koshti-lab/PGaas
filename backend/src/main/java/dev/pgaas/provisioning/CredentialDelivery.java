@@ -55,6 +55,8 @@ class CredentialDelivery {
 
     @Scheduled(fixedDelay = 2000)
     void deliverDue() {
+        // Before the registry was read, every entry would look removed and its delivery would fail for good.
+        if (!registry.loaded()) return;
         provisioning.deliverNext(this::deliver, maxAttempts, retrySeconds);
     }
 
