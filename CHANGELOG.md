@@ -1,11 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.10.0 — 2026-12-05
 
 - **Registry:** `registry/databases.json` lists the apps that may ask for a database (`app`, `env`, `url`). Teams add an entry by pull request; PGaas reads the file from `main` every 2 minutes (`PGAAS_REGISTRY_SOURCE`, `PGAAS_REGISTRY_POLL_SECONDS`). Bad entries are skipped and shown, and a broken file keeps the last good copy.
 - **Wipe or delete a managed database (admins):** **wipe** drops everything in it but keeps the database and its login; **delete** drops the database and its login. Both ask you to type the database name, disconnect anyone using it and are logged. API: `POST /api/instances/{id}/wipe` and `DELETE /api/instances/{id}`, both with `?confirm=<database>`.
 - **App tokens:** admins issue, replace and revoke a token per entry on the new **Registry** screen. It is shown once; only its SHA-256 is stored.
 - **App API:** `POST /api/v1/databases/{app}/{env}` with the app's token creates `<app>-<env>-host-request-db` if needed and answers `202` without credentials. PGaas then POSTs them to the entry's `url` + `/pgaas/credentials` (never to an address from the request), signed with HMAC-SHA256, and retries failures with backoff. `GET` on the same address shows the status. See [registry/README.md](registry/README.md).
+
+**Upgrading** from 0.9.0 needs only the new build: PGaas adds its new tables and columns on start. With provisioning on, point `PGAAS_REGISTRY_SOURCE` at your `databases.json`; the default is `../registry/databases.json`, and kind reads the raw file on GitHub `main`.
 
 ## 0.9.0 — 2026-12-05
 
