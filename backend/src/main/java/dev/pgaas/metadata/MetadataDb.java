@@ -18,6 +18,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Component
 public class MetadataDb implements DisposableBean {
 
+    /** Advisory lock for creating and upgrading tables when replicas start together ("pgaas" + 2). */
+    public static final long SCHEMA_LOCK = 0x7067616173L + 2;
+
     private final HikariDataSource dataSource;
     private final JdbcTemplate jdbc;
     private final TransactionTemplate transaction;

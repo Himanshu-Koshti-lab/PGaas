@@ -75,6 +75,12 @@ pgaas:
 
   provisioning:
     enabled: ${PGAAS_PROVISIONING_ENABLED:false}
+    # The <env> part of "<app>-<env>-<user>-db", offered in the UI.
+    environments: ${PGAAS_PROVISIONING_ENVIRONMENTS:dev,qa,stage,prod}
+    # Granted CONNECT on each new database so the dashboard can watch it, e.g. pgaas_reader. Empty: none.
+    monitor-role: ${PGAAS_PROVISIONING_MONITOR_ROLE:}
+    # Shown next to the endpoint: how people reach the same server from outside (e.g. a port-forward).
+    external-endpoint: ${PGAAS_PROVISIONING_EXTERNAL_ENDPOINT:}
     admin-url: ${PGAAS_PROVISIONING_ADMIN_URL:}
     admin-user: ${PGAAS_PROVISIONING_ADMIN_USER:}
     admin-password: ${PGAAS_PROVISIONING_ADMIN_PASSWORD:}
