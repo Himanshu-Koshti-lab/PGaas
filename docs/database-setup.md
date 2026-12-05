@@ -129,8 +129,8 @@ Where to look:
 
 **For app teams**
 
-- **No database code.** The app reads ordinary environment variables. TaskManager only added the PostgreSQL
-  driver; RPaaS's `DATABASE_URL` is already in the Secret.
+- **No database code.** The app reads ordinary environment variables. TaskManager (Spring Boot) only added
+  the PostgreSQL driver; RPaaS (Node.js) needed no code change at all, because it already read `DATABASE_URL`.
 - **Self-service by pull request.** One JSON line, reviewed like any change. No tickets, no waiting for a DBA.
 - **Works for every replica and restart.** The credentials live in a Secret, not in one pod's memory, so new
   pods, rollouts and node failures all just work. TaskManager went from 1 replica (H2) to 2.

@@ -251,7 +251,7 @@ With provisioning on, apps listed in [`registry/databases.json`](registry/README
 
 Requests are refused when the token is missing or belongs to another entry (401/403), or when the entry is not (or no longer) in the registry (403). Just after PGaas starts, before it has read the registry, requests get `503` with `Retry-After: 10`. A file that cannot be read keeps the last good copy, and bad entries are listed on the Registry screen and skipped. [registry/README.md](registry/README.md) is the guide for app teams, with signature checks for Spring Boot and Node.js.
 
-**In Kubernetes, apps don't need any code for this:** [pgaas-agent](agent/README.md) runs next to the app, asks for the database, checks the delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`) that the app reads as environment variables. TaskManager gets its database this way. **[How it works, with flow charts and benefits](docs/database-setup.md).**
+**In Kubernetes, apps don't need any code for this:** [pgaas-agent](agent/README.md) runs next to the app, asks for the database, checks the delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`) that the app reads as environment variables. TaskManager (Spring Boot), RPaaS (Node.js) and Vault Manager (Spring Boot, its own `VAULT_DB_*` names) get their databases this way. **[How it works, with flow charts and benefits](docs/database-setup.md).**
 
 | Variable | Default |
 |---|---|

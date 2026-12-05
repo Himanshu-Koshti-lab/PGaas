@@ -14,8 +14,10 @@ your app pods ◀── envFrom: Secret <app>-db   (they wait until it exists, t
 **[docs/database-setup.md](../docs/database-setup.md)** walks through the whole flow with diagrams: setup,
 what happens on start, who may do what, failures and retries, and the benefits.
 
-[TaskManager](https://github.com/Himanshu-Koshti-lab/TaskManager) runs this way: see its
-`deploy/30-pgaas-agent.yaml`.
+[TaskManager](https://github.com/Himanshu-Koshti-lab/TaskManager) (Spring Boot, `SPRING_DATASOURCE_*`) and
+[RPaaS](https://github.com/Himanshu-Koshti-lab/RPaaS) (Node.js, `DATABASE_URL`) run this way: see their
+`deploy/30-pgaas-agent.yaml`. [Vault Manager](https://github.com/Himanshu-Koshti-lab/vault-manager) shows how to map
+the keys to an app's own variable names (`VAULT_DB_URL` from `SPRING_DATASOURCE_URL`, …) with `secretKeyRef`.
 
 ## Set it up
 

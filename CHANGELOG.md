@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Registry:** RPaaS (`rpaas/dev`) and Vault Manager (`vault-manager/dev`) are listed; they get `rpaas-dev-host-request-db` and `vault-manager-dev-host-request-db` through pgaas-agent, as TaskManager does. Vault Manager's master key stays in its own namespace, so PGaas holds only ciphertext.
+
 ## 0.11.0 — 2026-12-05
 
 - **pgaas-agent:** a small agent apps run next to themselves in Kubernetes. It asks PGaas for the app's database, checks the signed delivery and writes the credentials to a Secret (`SPRING_DATASOURCE_*`, `DATABASE_URL`, `PG*`), so apps need no code to use the registry. `make agent-image` builds it for kind. See [agent/README.md](agent/README.md).
