@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.15.0 — 2026-12-06
+
 - **qa and prod environments (platform-docs#13).** `deploy/overlays/qa` and `prod` run PGaas in `infra-qa` (one
   replica) and `infra-prod`, each with its own Postgres. `make deploy ENV=qa|prod`; local ports per environment
   (UI 8102/8202/8302, Postgres 15432/25432/35432). Every overlay's namespace now also has a NetworkPolicy (only pods

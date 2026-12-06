@@ -9,7 +9,7 @@ The root `Dockerfile` builds the UI and the backend into one image, which serves
 contains no passwords.
 
 ```bash
-docker build -t pgaas:0.14.1 .
+docker build -t pgaas:0.15.0 .
 docker compose --profile app up -d --build   # local Postgres + PGaas → http://localhost:8090
 ```
 
