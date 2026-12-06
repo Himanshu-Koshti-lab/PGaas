@@ -6,12 +6,18 @@ resources:
   - namespace.yaml
   - ../../base
 patches:
+  # This environment's Postgres address; only the dev registry entries; dev quick login on (development only, docs/logins.md).
   - target: {kind: ConfigMap, name: pgaas-config}
     patch: |-
       - op: replace
         path: /data/PGAAS_PROVISIONING_ENDPOINT
-        value: postgres.infra-dev.svc.cluster.local:5432
-      # Development only: the login page lists the first admin with its password (docs/logins.md).
+        value: "postgres.infra-dev.svc.cluster.local:5432"
+      - op: replace
+        path: /data/PGAAS_PROVISIONING_EXTERNAL_ENDPOINT
+        value: "localhost:15432"
+      - op: add
+        path: /data/PGAAS_REGISTRY_ENVIRONMENTS
+        value: "dev"
       - op: add
         path: /data/PGAAS_DEV_QUICK_LOGIN
         value: "true"

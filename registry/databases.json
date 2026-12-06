@@ -3,6 +3,12 @@
     {"app": "taskmanager", "env": "dev", "url": "http://taskmanager-pgaas-agent.product-dev.svc.cluster.local:8080"},
     {"app": "rpaas", "env": "dev", "url": "http://rpaas-pgaas-agent.infra-dev.svc.cluster.local:8080"},
     {"app": "vault-manager", "env": "dev", "url": "http://vault-manager-pgaas-agent.infra-dev.svc.cluster.local:8080"},
-    {"app": "red-skull", "env": "dev", "url": "http://red-skull-pgaas-agent.infra-dev.svc.cluster.local:8080"}
+    {"app": "red-skull", "env": "dev", "url": "http://red-skull-pgaas-agent.infra-dev.svc.cluster.local:8080"},
+    {"app": "taskmanager", "env": "qa", "url": "http://taskmanager-pgaas-agent.product-qa.svc.cluster.local:8080"},
+    {"app": "rpaas", "env": "qa", "url": "http://rpaas-pgaas-agent.infra-qa.svc.cluster.local:8080"},
+    {"app": "vault-manager", "env": "qa", "url": "http://vault-manager-pgaas-agent.infra-qa.svc.cluster.local:8080"},
+    {"app": "taskmanager", "env": "prod", "url": "http://taskmanager-pgaas-agent.product-prod.svc.cluster.local:8080"},
+    {"app": "rpaas", "env": "prod", "url": "http://rpaas-pgaas-agent.infra-prod.svc.cluster.local:8080"},
+    {"app": "vault-manager", "env": "prod", "url": "http://vault-manager-pgaas-agent.infra-prod.svc.cluster.local:8080"}
   ]
 }

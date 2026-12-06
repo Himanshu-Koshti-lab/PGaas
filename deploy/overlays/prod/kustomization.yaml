@@ -1,0 +1,20 @@
+# PGaas in the prod environment: namespace infra-prod. Only what differs from deploy/base/ is here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: infra-prod
+resources:
+  - namespace.yaml
+  - ../../base
+patches:
+  # This environment's Postgres address; only the prod registry entries.
+  - target: {kind: ConfigMap, name: pgaas-config}
+    patch: |-
+      - op: replace
+        path: /data/PGAAS_PROVISIONING_ENDPOINT
+        value: "postgres.infra-prod.svc.cluster.local:5432"
+      - op: replace
+        path: /data/PGAAS_PROVISIONING_EXTERNAL_ENDPOINT
+        value: "localhost:35432"
+      - op: add
+        path: /data/PGAAS_REGISTRY_ENVIRONMENTS
+        value: "prod"

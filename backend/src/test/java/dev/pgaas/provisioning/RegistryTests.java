@@ -233,7 +233,9 @@ class RegistryTests {
         assertThat(copy.fromCopy()).isTrue();
         assertThat(copy.error()).isNotNull();
         assertThat(copy.entries()).extracting(RegistryService.Entry::app).containsExactly("orders");
-        assertThat(copy.loadedAt()).isEqualTo(registry.snapshot().loadedAt().truncatedTo(java.time.temporal.ChronoUnit.MICROS));
+        // Postgres keeps microseconds and rounds the rest, so the copy is within a microsecond of the read.
+        assertThat(copy.loadedAt()).isCloseTo(registry.snapshot().loadedAt(),
+                org.assertj.core.api.Assertions.within(1, java.time.temporal.ChronoUnit.MICROS));
         // Still down at the next poll: the copy stays.
         assertThat(restarted.reload().fromCopy()).isTrue();
 
@@ -256,6 +258,29 @@ class RegistryTests {
         assertThat(unreachable.loadedAt()).isNull();
         assertThat(unreachable.fromCopy()).isFalse();
         assertThat(unreachable.error()).isNotBlank();
+    }
+
+    @Test
+    void aPgaasPerEnvironmentServesOnlyItsOwnEntries() throws IOException {
+        java.nio.file.Path file = java.nio.file.Files.createTempFile("registry-envs", ".json");
+        java.nio.file.Files.writeString(file, """
+                {"databases": [{"app": "orders", "env": "dev", "url": "http://orders-pgaas-agent.product-dev.svc:8080"},
+                               {"app": "orders", "env": "qa", "url": "http://orders-pgaas-agent.product-qa.svc:8080"},
+                               {"app": "billing", "env": "prod", "url": "http://billing-pgaas-agent.product-prod.svc:8080"},
+                               {"app": "bad", "env": "nope", "url": "http://bad:8080"}]}""");
+        var qa = new RegistryService(new MockEnvironment()
+                .withProperty("pgaas.registry.source", "file:" + file)
+                .withProperty("pgaas.registry.environments", "qa"), json, metadataDb);
+        var snapshot = qa.reload();
+        assertThat(snapshot.entries()).extracting(e -> e.app() + "/" + e.env()).containsExactly("orders/qa");
+        assertThat(qa.find("orders", "dev")).isEmpty();
+        assertThat(qa.serves()).containsExactly("qa");
+        // Entries of other environments are not problems; a bad entry still is.
+        assertThat(snapshot.problems()).hasSize(1).first().asString().startsWith("bad/nope");
+
+        var all = new RegistryService(new MockEnvironment().withProperty("pgaas.registry.source", "file:" + file),
+                json, metadataDb).reload();
+        assertThat(all.entries()).hasSize(3);
     }
 
     private String issue(org.springframework.test.web.servlet.request.RequestPostProcessor admin, String app, String env)

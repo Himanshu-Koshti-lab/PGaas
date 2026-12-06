@@ -41,6 +41,10 @@ import tools.jackson.databind.json.JsonMapper;
  * Every good read is also saved in the metadata database (pgaas_registry_copy, one row per source). When the
  * source cannot be read and this replica has no list yet, for example PGaas starting while GitHub is down, it
  * uses that saved copy at once instead of refusing every app; the next good read replaces it.
+ *
+ * <p>One file lists every environment, and each environment has its own PGaas. pgaas.registry.environments
+ * (for example "qa") makes this PGaas serve only those entries; the others belong to another PGaas and are left
+ * out without being reported as problems. Empty: every entry.
  */
 @Service
 @ConditionalOnProperty(name = "pgaas.provisioning.enabled", havingValue = "true")
@@ -74,6 +78,8 @@ public class RegistryService {
 
     private final String source;
     private final List<String> environments;
+    /** The environments this PGaas serves; empty = all. */
+    private final List<String> serves;
     private final JsonMapper json;
     private final MetadataDb db;
     private final HttpClient http = HttpClient.newBuilder()
@@ -84,6 +90,8 @@ public class RegistryService {
         this.source = env.getProperty("pgaas.registry.source", "file:../registry/databases.json");
         this.environments = List.of(env.getProperty("pgaas.provisioning.environments", "dev,qa,stage,prod")
                 .split("\\s*,\\s*"));
+        this.serves = java.util.Arrays.stream(env.getProperty("pgaas.registry.environments", "").split(","))
+                .map(String::trim).filter(s -> !s.isEmpty()).toList();
         this.json = json;
         this.db = db;
         this.snapshot = new Snapshot(source, List.of(), List.of(), null, null, "not read yet", false);
@@ -97,6 +105,11 @@ public class RegistryService {
 
     public Snapshot snapshot() {
         return snapshot;
+    }
+
+    /** The environments this PGaas serves (pgaas.registry.environments); empty = all. */
+    public List<String> serves() {
+        return serves;
     }
 
     /** False until the registry has been read once. Until then, "not listed" means "not known yet". */
@@ -142,7 +155,7 @@ public class RegistryService {
             if (problem == null && !seen.add(e.app() + "/" + e.env())) problem = "listed twice";
             if (problem != null) {
                 problems.add((e == null ? "?" : e.app() + "/" + e.env()) + ": " + problem);
-            } else {
+            } else if (serves.isEmpty() || serves.contains(e.env())) {
                 entries.add(e);
             }
         }

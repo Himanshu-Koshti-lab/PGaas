@@ -109,6 +109,7 @@ class RegistryController {
         body.put("error", snapshot.error());
         body.put("fromCopy", snapshot.fromCopy());
         body.put("problems", snapshot.problems());
+        body.put("serves", registry.serves());
         body.put("entries", rows);
         return body;
     }

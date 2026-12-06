@@ -66,6 +66,7 @@ Off by default. What it does is described in [managed-databases.md](managed-data
 
 | Variable | Default | What it sets |
 |---|---|---|
+| `PGAAS_REGISTRY_ENVIRONMENTS` | empty: all (in kind: the overlay's env, e.g. `qa`) | One PGaas per environment: serve only the registry entries of these environments, comma-separated. Others are left out silently, for the PGaas of their environment |
 | `PGAAS_REGISTRY_SOURCE` | `file:../registry/databases.json` (in kind: the raw file on GitHub's `main`) | Where the registry is read from |
 | `PGAAS_REGISTRY_POLL_SECONDS` | `120` | How often it is read |
 | `PGAAS_REGISTRY_RETRY_SECONDS` | `10` | First delay after a failed delivery. It doubles, up to 10 minutes |
