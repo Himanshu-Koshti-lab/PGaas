@@ -1,8 +1,8 @@
 {
   "databases": [
-    {"app": "taskmanager", "env": "dev", "url": "http://taskmanager-pgaas-agent.taskmanager.svc.cluster.local:8080"},
-    {"app": "rpaas", "env": "dev", "url": "http://rpaas-pgaas-agent.rpaas.svc.cluster.local:8080"},
-    {"app": "vault-manager", "env": "dev", "url": "http://vault-manager-pgaas-agent.vault-manager.svc.cluster.local:8080"},
-    {"app": "red-skull", "env": "dev", "url": "http://red-skull-pgaas-agent.red-skull.svc.cluster.local:8080"}
+    {"app": "taskmanager", "env": "dev", "url": "http://taskmanager-pgaas-agent.product-dev.svc.cluster.local:8080"},
+    {"app": "rpaas", "env": "dev", "url": "http://rpaas-pgaas-agent.infra-dev.svc.cluster.local:8080"},
+    {"app": "vault-manager", "env": "dev", "url": "http://vault-manager-pgaas-agent.infra-dev.svc.cluster.local:8080"},
+    {"app": "red-skull", "env": "dev", "url": "http://red-skull-pgaas-agent.infra-dev.svc.cluster.local:8080"}
   ]
 }

@@ -34,7 +34,7 @@ characters, and it is used only on the first start.
 Needs Docker, kind and kubectl, and a kind cluster named `learn` (`kind create cluster --name learn`).
 
 ```bash
-make deploy           # build the image, load it into kind, apply deploy/
+make deploy           # build the image, load it into kind, apply deploy/ (namespace infra-dev)
 make port-forward     # → http://localhost:8102
 make admin-password   # the password for the login "admin"
 ```

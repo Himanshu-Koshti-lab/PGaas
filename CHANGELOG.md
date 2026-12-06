@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Namespace `infra-dev` (platform-docs#13).** In kind, PGaas and its Postgres now run in `infra-dev`, shared with
+  the other infra apps, instead of their own `pgaas` namespace. The manifests use Kustomize: `deploy/base/` is the
+  same everywhere and `deploy/overlays/dev/` holds what differs (namespace, Postgres address, dev quick login on).
+  `make deploy ENV=dev` is the default. `make undeploy` removes only PGaas's own objects, data included, and keeps
+  the shared namespace. Addresses change to `pgaas.infra-dev.svc.cluster.local:8090` and
+  `postgres.infra-dev.svc.cluster.local:5432`; this is also pgaas-agent's new default `PGAAS_URL`. Registry entries
+  now deliver to agents in `infra-dev` (RPaaS, vault-manager, Red Skull) and `product-dev` (TaskManager).
+
 - **Docs reorganised.** The README is now short: what PGaas is, three screenshots, and how to run it. Everything else
   moved to `docs/`, one topic per page, with an index grouped by audience (`docs/README.md`). Environment variables
   are listed only in `docs/configuration.md`, and endpoints only in `docs/api.md`, which now also covers the

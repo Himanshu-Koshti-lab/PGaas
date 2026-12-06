@@ -1,0 +1,7 @@
+# What PGaas runs, the same in every environment. No namespace here: each overlay (deploy/overlays/<env>/) sets it,
+# with what differs per env. Deploy with `make deploy ENV=dev`, or see the result with `kubectl kustomize deploy/overlays/dev`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - postgres.yaml
+  - app.yaml

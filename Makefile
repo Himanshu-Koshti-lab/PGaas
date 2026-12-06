@@ -1,13 +1,16 @@
-# Run PGaas in the local kind cluster (see deploy/ and the README's "Kubernetes (kind)" section).
+# Run PGaas in the local kind cluster (see deploy/ and docs/deployment.md).
+# ENV picks the environment (default dev): namespace infra-$(ENV), manifests deploy/overlays/$(ENV)/.
 #   make deploy         build image → load into kind → secrets + init scripts → apply → wait
 #   make port-forward   open http://localhost:8102
 #   make admin-password show the first admin's password (user "admin")
 #   make db-port-forward  reach the cluster's Postgres (managed databases) on localhost:15432
 #   make agent-image    build pgaas-agent and load it into kind (apps deploy it themselves: agent/README.md)
-#   make undeploy       delete everything, data included
+#   make undeploy       delete PGaas and its Postgres, data included (the shared namespace stays)
 
 KIND_CLUSTER ?= learn
-NS           := pgaas
+ENV          ?= dev
+NS           := infra-$(ENV)
+OVERLAY      := deploy/overlays/$(ENV)
 VERSION      := 0.14.1
 IMAGE        := pgaas:$(VERSION)
 AGENT_IMAGE  := pgaas-agent:$(VERSION)
@@ -33,7 +36,7 @@ SECRET_KEYS := POSTGRES_PASSWORD PGAAS_DB_PASSWORD PGAAS_METADATA_PASSWORD PGAAS
 ## Random passwords, created once. Existing keys are never regenerated (Postgres keeps the first ones);
 ## keys added by a newer version are filled in. The provisioning key must be 32 random bytes in Base64.
 secrets:
-	@kubectl apply -f deploy/00-namespace.yaml >/dev/null
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
 	@kubectl -n $(NS) get secret pgaas-secrets >/dev/null 2>&1 || kubectl -n $(NS) create secret generic pgaas-secrets
 	@for key in $(SECRET_KEYS); do \
 	  if [ -z "$$(kubectl -n $(NS) get secret pgaas-secrets -o jsonpath="{.data.$$key}")" ]; then \
@@ -67,12 +70,12 @@ provisioner-db:
 
 deploy: kind-load secrets db-init
 	@# Postgres first, then the metadata database, then PGaas, which needs it to start.
-	kubectl apply -f deploy/00-namespace.yaml -f deploy/10-postgres.yaml
+	kubectl apply -k $(OVERLAY) -l app.kubernetes.io/name=postgres
 	kubectl -n $(NS) rollout status statefulset/postgres --timeout=180s
 	$(MAKE) metadata-db provisioner-db
 	@# Same image tag after a rebuild: if PGaas was already running, restart it so the pods pick up the new image.
 	@existed=$$(kubectl -n $(NS) get deploy/pgaas -o name 2>/dev/null); \
-	  kubectl apply -f deploy/ && \
+	  kubectl apply -k $(OVERLAY) && \
 	  if [ -n "$$existed" ]; then kubectl -n $(NS) rollout restart deploy/pgaas; fi
 	kubectl -n $(NS) rollout status deploy/pgaas --timeout=300s
 	@echo "Now: make port-forward  ->  http://localhost:$(LOCAL_PORT)  (user admin, password: make admin-password)"
@@ -84,7 +87,7 @@ port-forward:
 	kubectl -n $(NS) port-forward svc/pgaas $(LOCAL_PORT):8090
 
 ## Managed databases from the laptop (psql, DBeaver, an app run locally): localhost:$(DB_LOCAL_PORT).
-## Inside the cluster apps use postgres.pgaas.svc.cluster.local:5432 instead.
+## Inside the cluster apps use postgres.$(NS).svc.cluster.local:5432 instead.
 db-port-forward:
 	kubectl -n $(NS) port-forward svc/postgres $(DB_LOCAL_PORT):5432
 
@@ -92,5 +95,9 @@ db-port-forward:
 admin-password:
 	@kubectl -n $(NS) get secret pgaas-secrets -o jsonpath='{.data.PGAAS_ADMIN_PASSWORD}' | base64 -d; echo
 
+## The namespace is shared with the other infra apps, so only PGaas's own objects go: the manifests, the volume
+## (StatefulSets keep theirs), the Secret and the init scripts.
 undeploy:
-	kubectl delete namespace $(NS) --ignore-not-found
+	kubectl -n $(NS) delete -k deploy/base --ignore-not-found
+	kubectl -n $(NS) delete pvc -l app.kubernetes.io/name=postgres --ignore-not-found
+	kubectl -n $(NS) delete secret/pgaas-secrets configmap/pgaas-db-init --ignore-not-found

@@ -10,3 +10,4 @@ backend/src/main/resources/static/
 
 # Local server list with passwords (see pgaas-servers.example.yml)
 pgaas-servers.yml
+__pycache__/

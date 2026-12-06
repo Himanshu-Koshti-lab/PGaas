@@ -12,7 +12,7 @@ PGaas sends an app's credentials only to the `url` written here.
 ```json
 {
   "databases": [
-    { "app": "orders", "env": "dev", "url": "http://orders.orders.svc.cluster.local:8080" }
+    { "app": "orders", "env": "dev", "url": "http://orders.product-dev.svc.cluster.local:8080" }
   ]
 }
 ```
@@ -35,9 +35,9 @@ After the PR is merged, PGaas picks it up within 2 minutes. Then ask a PGaas adm
 
 ```bash
 curl -X POST -H "Authorization: Bearer $PGAAS_TOKEN" \
-  http://pgaas.pgaas.svc.cluster.local:8090/api/v1/databases/orders/dev
+  http://pgaas.infra-dev.svc.cluster.local:8090/api/v1/databases/orders/dev
 # 202 {"database":"orders-dev-host-request-db","status":"Provisioning","delivery":"Pending",
-#      "sendsTo":"http://orders.orders.svc.cluster.local:8080/pgaas/credentials"}
+#      "sendsTo":"http://orders.product-dev.svc.cluster.local:8080/pgaas/credentials"}
 ```
 
 The answer never contains the password. PGaas creates the database if needed and then POSTs the
@@ -55,8 +55,8 @@ X-PGaas-Timestamp: 1764921600
 X-PGaas-Signature: sha256=<hex>
 
 {"app":"orders","env":"dev","database":"orders-dev-host-request-db","username":"orders-dev-host-request-db",
- "password":"…","endpoint":"postgres.pgaas.svc.cluster.local:5432",
- "jdbcUrl":"jdbc:postgresql://postgres.pgaas.svc.cluster.local:5432/orders-dev-host-request-db"}
+ "password":"…","endpoint":"postgres.infra-dev.svc.cluster.local:5432",
+ "jdbcUrl":"jdbc:postgresql://postgres.infra-dev.svc.cluster.local:5432/orders-dev-host-request-db"}
 ```
 
 Check the signature before you trust the message: `HMAC-SHA256(key = SHA-256(your token), message = timestamp + "." + body)`,
