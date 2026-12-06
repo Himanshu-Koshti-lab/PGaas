@@ -27,6 +27,14 @@ the database, checks the delivery, and writes the credentials to a Secret (`SPRI
 `PG*`) that the app reads as environment variables. TaskManager, RPaaS, Vault Manager and Red Skull all get their
 databases this way.
 
+## One PGaas per environment
+
+The file lists every environment, but in kind each environment has its own PGaas: `infra-dev`, `infra-qa` and
+`infra-prod`. `PGAAS_REGISTRY_ENVIRONMENTS` (set by each overlay) makes a PGaas serve only its own entries, so the qa
+PGaas creates only `<app>-qa-…` databases and delivers only to agents in `infra-qa` / `product-qa`. Entries of
+other environments are left out without being reported as problems, and the Registry screen shows
+"entries for qa only". An app needs one entry and one token per environment.
+
 ## When PGaas refuses a request
 
 | Answer | Why |
