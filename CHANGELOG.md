@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **qa and prod environments (platform-docs#13).** `deploy/overlays/qa` and `prod` run PGaas in `infra-qa` (one
+  replica) and `infra-prod`, each with its own Postgres. `make deploy ENV=qa|prod`; local ports per environment
+  (UI 8102/8202/8302, Postgres 15432/25432/35432). Every overlay's namespace now also has a NetworkPolicy (only pods
+  of namespaces with the same `env` label may connect), a ResourceQuota and container defaults.
+- **`PGAAS_REGISTRY_ENVIRONMENTS`:** a PGaas serves only the registry entries of these environments; the others are
+  left out without being reported as problems, for the PGaas of their environment. Empty (the default) serves all.
+  The Registry screen shows it. `registry/databases.json` gains qa and prod entries for TaskManager, RPaaS and Vault
+  Manager.
+
 - **Namespace `infra-dev` (platform-docs#13).** In kind, PGaas and its Postgres now run in `infra-dev`, shared with
   the other infra apps, instead of their own `pgaas` namespace. The manifests use Kustomize: `deploy/base/` is the
   same everywhere and `deploy/overlays/dev/` holds what differs (namespace, Postgres address, dev quick login on).

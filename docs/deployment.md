@@ -39,16 +39,16 @@ infra apps (vault-manager, RPaaS, Red Skull). `ENV` picks the environment, defau
 | Command | Does |
 |---|---|
 | `make deploy` | Build the image → load it into kind → create secrets and init scripts → apply → wait for the rollout |
-| `make port-forward` | Serve PGaas at http://localhost:8102 |
+| `make port-forward` | Serve PGaas at http://localhost:8102 (qa 8202, prod 8302) |
 | `make admin-password` | Print the first admin's password |
-| `make db-port-forward` | Serve the cluster's Postgres at `localhost:15432`, to reach managed databases from your laptop |
+| `make db-port-forward` | Serve the environment's Postgres at `localhost:15432` (qa 25432, prod 35432), to reach managed databases from your laptop |
 | `make status` | Show pods, services and volumes |
 | `make undeploy` | Delete PGaas, its Postgres, Secret and volume, **data included**. The shared namespace stays |
 
 | File | Creates |
 |---|---|
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
-| `deploy/overlays/dev/` | The dev environment: the namespace `infra-dev` (labels `group: infra`, `env: dev`), the Postgres address apps get, and dev quick login on. `kubectl kustomize deploy/overlays/dev` shows the result |
+| `deploy/overlays/<env>/` | `dev`, `qa`, `prod`: the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), the Postgres address apps get, `PGAAS_REGISTRY_ENVIRONMENTS=<env>` (this PGaas serves only that environment's registry entries), one replica in qa, and dev quick login in dev only. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect, so dev never reaches qa or prod), a ResourceQuota and container defaults (LimitRange). `kubectl kustomize deploy/overlays/qa` shows the result |
 | `deploy/base/postgres.yaml` | PostgreSQL 17: a StatefulSet with a 1 Gi volume, behind the headless Service `postgres`. On first start it runs the scripts in the `pgaas-db-init` ConfigMap |
 | `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes. An init container waits for Postgres |
 | `deploy/postgres-init/03-reader-password.sh` | Sets `pgaas_reader`'s password to the random one from the Secret, on first start |

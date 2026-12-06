@@ -11,11 +11,16 @@ KIND_CLUSTER ?= learn
 ENV          ?= dev
 NS           := infra-$(ENV)
 OVERLAY      := deploy/overlays/$(ENV)
+# Stop early on an environment without an overlay (make deploy ENV=stage).
+ifeq ($(wildcard $(OVERLAY)/kustomization.yaml),)
+$(error No overlay for ENV=$(ENV): see deploy/overlays/)
+endif
 VERSION      := 0.14.1
 IMAGE        := pgaas:$(VERSION)
 AGENT_IMAGE  := pgaas-agent:$(VERSION)
-LOCAL_PORT   ?= 8102
-DB_LOCAL_PORT ?= 15432
+# Local ports per environment: dev 8102, qa 8202, prod 8302.
+LOCAL_PORT   ?= $(if $(filter qa,$(ENV)),8202,$(if $(filter prod,$(ENV)),8302,8102))
+DB_LOCAL_PORT ?= $(if $(filter qa,$(ENV)),25432,$(if $(filter prod,$(ENV)),35432,15432))
 
 .PHONY: image agent-image kind-load secrets db-init metadata-db provisioner-db deploy db-port-forward status port-forward admin-password undeploy
 
@@ -78,7 +83,7 @@ deploy: kind-load secrets db-init
 	  kubectl apply -k $(OVERLAY) && \
 	  if [ -n "$$existed" ]; then kubectl -n $(NS) rollout restart deploy/pgaas; fi
 	kubectl -n $(NS) rollout status deploy/pgaas --timeout=300s
-	@echo "Now: make port-forward  ->  http://localhost:$(LOCAL_PORT)  (user admin, password: make admin-password)"
+	@echo "Now: make port-forward ENV=$(ENV)  ->  http://localhost:$(LOCAL_PORT)  (user admin, password: make admin-password ENV=$(ENV))"
 
 status:
 	kubectl -n $(NS) get pods,svc,pvc -o wide

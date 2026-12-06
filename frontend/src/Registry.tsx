@@ -23,6 +23,8 @@ type View = {
   error: string | null
   fromCopy: boolean
   problems: string[]
+  /** The environments this PGaas serves; empty = all. */
+  serves: string[]
   entries: Entry[]
 }
 
@@ -77,7 +79,10 @@ export function Registry() {
   return (
     <section className="tab-body users registry">
       <div className="toolbar">
-        <span className="dim">Read from <code>registry/databases.json</code></span>
+        <span className="dim">
+          Read from <code>registry/databases.json</code>
+          {view && view.serves.length > 0 && <> · entries for <b>{view.serves.join(', ')}</b> only</>}
+        </span>
         <span className="right dim">{view?.fromCopy ? 'saved copy, read' : 'read'} {when(view?.loadedAt ?? null)}</span>
         <button disabled={pending} onClick={() => void run(() => call('POST', 'registry/sync'), 'Registry read again.')}>⟳ sync now</button>
       </div>

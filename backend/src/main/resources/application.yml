@@ -81,6 +81,9 @@ pgaas:
   registry:
     source: ${PGAAS_REGISTRY_SOURCE:file:../registry/databases.json}
     poll-seconds: ${PGAAS_REGISTRY_POLL_SECONDS:120}
+    # One PGaas per environment: serve only the entries of these environments (comma-separated, e.g. "qa").
+    # Empty: every entry in the file.
+    environments: ${PGAAS_REGISTRY_ENVIRONMENTS:}
     # Credentials POSTed to an app: retried after retry-seconds, doubling up to 10 minutes, this many times.
     retry-seconds: ${PGAAS_REGISTRY_RETRY_SECONDS:10}
     delivery-attempts: ${PGAAS_REGISTRY_DELIVERY_ATTEMPTS:10}
