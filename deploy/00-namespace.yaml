@@ -1,7 +1,0 @@
-# Everything PGaas needs lives in this namespace: `kubectl delete namespace pgaas` removes it all, data included.
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: pgaas
-  labels:
-    app.kubernetes.io/part-of: pgaas

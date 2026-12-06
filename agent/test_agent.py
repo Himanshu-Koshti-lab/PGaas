@@ -14,8 +14,8 @@ TOKEN = "pgaas_test-token"
 CREDS = {
     "app": "taskmanager", "env": "dev", "database": "taskmanager-dev-host-request-db",
     "username": "taskmanager-dev-host-request-db", "password": "p@ss/word:1",
-    "endpoint": "postgres.pgaas.svc.cluster.local:5432",
-    "jdbcUrl": "jdbc:postgresql://postgres.pgaas.svc.cluster.local:5432/taskmanager-dev-host-request-db",
+    "endpoint": "postgres.infra-dev.svc.cluster.local:5432",
+    "jdbcUrl": "jdbc:postgresql://postgres.infra-dev.svc.cluster.local:5432/taskmanager-dev-host-request-db",
 }
 
 
@@ -44,7 +44,7 @@ class AgentTests(unittest.TestCase):
     def test_settings_defaults(self):
         s = make_agent().settings
         self.assertEqual(s.secret_name, "taskmanager-db")
-        self.assertEqual(s.pgaas_url, "http://pgaas.pgaas.svc.cluster.local:8090")
+        self.assertEqual(s.pgaas_url, "http://pgaas.infra-dev.svc.cluster.local:8090")
         with self.assertRaises(SystemExit):
             agent.Settings.from_env({"PGAAS_APP": "x"})
 
@@ -64,8 +64,8 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(data["SPRING_DATASOURCE_PASSWORD"], "p@ss/word:1")
         # Special characters in the password are escaped in the URL form.
         self.assertEqual(data["DATABASE_URL"], "postgresql://taskmanager-dev-host-request-db:p%40ss%2Fword%3A1"
-                                               "@postgres.pgaas.svc.cluster.local:5432/taskmanager-dev-host-request-db")
-        self.assertEqual((data["PGHOST"], data["PGPORT"]), ("postgres.pgaas.svc.cluster.local", "5432"))
+                                               "@postgres.infra-dev.svc.cluster.local:5432/taskmanager-dev-host-request-db")
+        self.assertEqual((data["PGHOST"], data["PGPORT"]), ("postgres.infra-dev.svc.cluster.local", "5432"))
 
     def test_receive_writes_the_secret_only_for_a_good_delivery(self):
         kube = FakeKubernetes()
@@ -108,7 +108,7 @@ class AgentTests(unittest.TestCase):
 
         a = make_agent()
         self.assertTrue(a.request_database(attempts=5, sleep=sleeps.append, opener=opener))
-        self.assertEqual(calls[0], ("http://pgaas.pgaas.svc.cluster.local:8090/api/v1/databases/taskmanager/dev",
+        self.assertEqual(calls[0], ("http://pgaas.infra-dev.svc.cluster.local:8090/api/v1/databases/taskmanager/dev",
                                     "Bearer " + TOKEN))
         self.assertEqual(sleeps, [5, 60])  # not in the registry yet: wait longer
         self.assertTrue(a.state["requested"])

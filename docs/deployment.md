@@ -33,7 +33,8 @@ run the tests, because Testcontainers needs Docker. Run them in CI instead ([dev
 ## kind
 
 `deploy/` runs PGaas, and a Postgres for it to watch, in a local [kind](https://kind.sigs.k8s.io/) cluster
-(`KIND_CLUSTER`, default `learn`).
+(`KIND_CLUSTER`, default `learn`). It goes into the namespace `infra-<env>`, which PGaas shares with the other
+infra apps (vault-manager, RPaaS, Red Skull). `ENV` picks the environment, default `dev`: `make deploy ENV=dev`.
 
 | Command | Does |
 |---|---|
@@ -42,13 +43,14 @@ run the tests, because Testcontainers needs Docker. Run them in CI instead ([dev
 | `make admin-password` | Print the first admin's password |
 | `make db-port-forward` | Serve the cluster's Postgres at `localhost:15432`, to reach managed databases from your laptop |
 | `make status` | Show pods, services and volumes |
-| `make undeploy` | Delete the `pgaas` namespace, **data included** |
+| `make undeploy` | Delete PGaas, its Postgres, Secret and volume, **data included**. The shared namespace stays |
 
 | File | Creates |
 |---|---|
-| `deploy/00-namespace.yaml` | The `pgaas` namespace |
-| `deploy/10-postgres.yaml` | PostgreSQL 17: a StatefulSet with a 1 Gi volume, behind the headless Service `postgres`. On first start it runs the scripts in the `pgaas-db-init` ConfigMap |
-| `deploy/20-app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes. An init container waits for Postgres |
+| `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
+| `deploy/overlays/dev/` | The dev environment: the namespace `infra-dev` (labels `group: infra`, `env: dev`), the Postgres address apps get, and dev quick login on. `kubectl kustomize deploy/overlays/dev` shows the result |
+| `deploy/base/postgres.yaml` | PostgreSQL 17: a StatefulSet with a 1 Gi volume, behind the headless Service `postgres`. On first start it runs the scripts in the `pgaas-db-init` ConfigMap |
+| `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes. An init container waits for Postgres |
 | `deploy/postgres-init/03-reader-password.sh` | Sets `pgaas_reader`'s password to the random one from the Secret, on first start |
 | `db/provisioner.sql` | The login `pgaas_provisioner` (`CREATEDB CREATEROLE`, not a superuser), run by `make provisioner-db` on every deploy |
 | `db/metadata.sql` | The metadata database `pgaas_meta` and its login `pgaas_app`, run by `make metadata-db` on every deploy. It creates only what is missing |

@@ -47,8 +47,9 @@ and one tap signs in.
 ![Dev quick login on the login page](screenshots/dev-quick-login.png)
 
 - The admin is listed only while `PGAAS_ADMIN_PASSWORD` is still its password. It disappears once the password is changed.
-- It is off by default, including in `deploy/`. PGaas logs a warning at startup when it is on.
-- To turn it on in kind: `kubectl -n pgaas set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=true`. To turn it off, set `PGAAS_DEV_QUICK_LOGIN-`.
+- It is off by default. The dev overlay (`deploy/overlays/dev/`) turns it on, so `make deploy` in kind has it.
+  PGaas logs a warning at startup when it is on.
+- To turn it off in kind: `kubectl -n infra-dev set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=false`.
 - **Never turn it on where other people can reach PGaas.**
 
 *See also:* [security.md](security.md) · [api.md](api.md#logins-and-users)

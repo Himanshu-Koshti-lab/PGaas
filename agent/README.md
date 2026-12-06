@@ -52,7 +52,7 @@ with new credentials; restart your app afterwards.
 |---|---|
 | `PGAAS_APP`, `PGAAS_ENV` | required: the registry entry |
 | `PGAAS_TOKEN` | required: the app token, from a Secret |
-| `PGAAS_URL` | `http://pgaas.pgaas.svc.cluster.local:8090` |
+| `PGAAS_URL` | `http://pgaas.infra-dev.svc.cluster.local:8090` |
 | `SECRET_NAME` | `<app>-db` |
 | `PORT` | `8080` |
 

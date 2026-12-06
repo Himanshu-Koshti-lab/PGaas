@@ -72,11 +72,11 @@ flowchart LR
     subgraph repo["PGaas repo (GitHub)"]
         REG[("registry/<br/>databases.json")]
     end
-    subgraph pgaasns["namespace pgaas"]
+    subgraph pgaasns["namespace infra-dev"]
         P["PGaas"]
         PG[("PostgreSQL")]
     end
-    subgraph appns["namespace taskmanager"]
+    subgraph appns["namespace product-dev"]
         AG["pgaas-agent"]
         TOK[/"Secret<br/>taskmanager-pgaas-token"/]
         SEC[/"Secret<br/>taskmanager-db"/]

@@ -55,6 +55,6 @@ The backend tests run real Postgres servers in Docker, plus one unreachable addr
 
 1. **Feature PR** with a `CHANGELOG.md` entry. If the UI changed, retake the screenshots in `docs/screenshots/`.
 2. **Version-bump PR** (`release/x.y.z`). Replace the old version in `backend/pom.xml`, `frontend/package.json` and
-   its lock file, `Makefile`, `Dockerfile`, `agent/Dockerfile`, `deploy/20-app.yaml`, `docs/getting-started.md` and
+   its lock file, `Makefile`, `Dockerfile`, `agent/Dockerfile`, `deploy/base/app.yaml`, `docs/getting-started.md` and
    `docs/deployment.md`. Then date the CHANGELOG entry.
 3. After the merge: `git tag -a vX.Y.Z -m "vX.Y.Z: <summary>"`, push the tag, `gh release create vX.Y.Z`, and `make deploy`.

@@ -55,7 +55,7 @@ class Settings:
             app=app,
             env=environ["PGAAS_ENV"],
             token=environ["PGAAS_TOKEN"].strip(),
-            pgaas_url=environ.get("PGAAS_URL", "http://pgaas.pgaas.svc.cluster.local:8090").rstrip("/"),
+            pgaas_url=environ.get("PGAAS_URL", "http://pgaas.infra-dev.svc.cluster.local:8090").rstrip("/"),
             secret_name=environ.get("SECRET_NAME", app + "-db"),
             port=int(environ.get("PORT", "8080")),
         )

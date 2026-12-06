@@ -38,7 +38,7 @@ To recreate it, run `docker compose down -v && docker compose up -d`; this delet
 ## In kind
 
 ```bash
-make deploy           # build the image → load it into kind → secrets → apply deploy/ → wait for the rollout
+make deploy           # build the image → load it into kind → secrets → apply deploy/overlays/dev → wait for the rollout
 make port-forward     # → http://localhost:8102
 make admin-password   # the password for the login "admin"
 ```
