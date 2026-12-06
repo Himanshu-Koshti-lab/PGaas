@@ -25,7 +25,7 @@ cd backend && PGAAS_ADMIN_PASSWORD='choose-a-long-one' ./mvnw spring-boot:run
 Open **http://localhost:8090** and sign in as `admin`. That password is used only on the first start, to create the
 first admin. Change it in the sidebar with **Change password**.
 
-**A jar instead:** after building the UI, run `./mvnw clean package` in `backend/`, then `java -jar target/pgaas-0.15.0.jar`.
+**A jar instead:** after building the UI, run `./mvnw clean package` in `backend/`, then `java -jar target/pgaas-0.16.0.jar`.
 Always build the UI first, because the jar includes whatever is in `static/` at that moment.
 
 **Demo data:** the `inventory` database has a few tables. `archive` is one that `pgaas_reader` may not open, so you

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.16.0 — 2026-12-06
+
 - **Prometheus metrics** on `/actuator/prometheus` (public, like health; every other actuator endpoint still needs an admin), with HTTP latency histograms. The pod is annotated for the monitoring stack, and every namespace gets the NetworkPolicy `allow-monitoring`, which lets only its Prometheus in.
 - **Less memory.** The JVM now uses the serial GC, the C1 compiler only and 512 KiB thread stacks, with the heap at 60 % of the limit (`JAVA_TOOL_OPTIONS` in the `Dockerfile`). PGaas: request 384 → 320 Mi, limit 768 → 512 Mi, CPU 100 → 25m (it used ~240 Mi and a few mCPU). Its Postgres: request 128 → 192 Mi (it used ~155 Mi), CPU 50 → 25m.
 - **dev runs one PGaas replica**, as qa does; prod keeps two.
