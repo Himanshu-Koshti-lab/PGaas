@@ -40,6 +40,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout", "/api/auth/dev-accounts").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        // Metrics for the monitoring stack's Prometheus: no data, no secrets.
+                        .requestMatchers("/actuator/prometheus").permitAll()
                         // Bearer-token clients; the controller checks the token or an admin session itself.
                         .requestMatchers("/api/instances", "/api/instances/**").permitAll()
                         // Registry apps: the controller checks the app's token.

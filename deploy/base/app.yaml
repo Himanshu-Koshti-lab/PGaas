@@ -53,6 +53,11 @@ spec:
   template:
     metadata:
       labels: {app.kubernetes.io/name: pgaas, app.kubernetes.io/part-of: pgaas}
+      annotations:
+        # Read by the monitoring stack's Prometheus (monitoring-infrastructure, in infra-dev).
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8090"
+        prometheus.io/path: /actuator/prometheus
     spec:
       # Kubernetes would otherwise inject PGAAS_PORT=tcp://<ip>:8090 (from the Service "pgaas"), which
       # overrides PGaas's own PGAAS_PORT setting and stops it starting. Services are found by DNS anyway.

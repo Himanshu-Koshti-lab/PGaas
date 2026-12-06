@@ -24,6 +24,23 @@ spec:
         - namespaceSelector:
             matchLabels: {env: prod}
 ---
+# The one exception: Prometheus of the monitoring stack (in infra-dev, one per cluster) may read the apps' metrics
+# here, on any environment. Only pods labelled app=prometheus in infra-dev; nothing else from infra-dev.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-monitoring
+  namespace: infra-prod
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: infra-dev}
+          podSelector:
+            matchLabels: {app: prometheus}
+---
 # A ceiling for the whole namespace, so one environment cannot starve the others on the shared nodes.
 apiVersion: v1
 kind: ResourceQuota

@@ -38,7 +38,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        # prometheus: read by the monitoring stack (public, like health); the others need an admin.
+        include: health,info,metrics,prometheus
+  metrics:
+    distribution:
+      # Latency percentiles (p95) in Grafana.
+      percentiles-histogram:
+        http.server.requests: true
   endpoint:
     health:
       # Probes get only UP/DOWN; admins also see the details.

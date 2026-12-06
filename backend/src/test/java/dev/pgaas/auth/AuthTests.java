@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +27,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+// Spring Boot turns metrics exporters off in tests; /actuator/prometheus is tested here.
+@org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics
 @Testcontainers
 class AuthTests {
     static final String ADMIN_PASSWORD = "first-admin-password";
@@ -54,6 +57,10 @@ class AuthTests {
         mvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/metrics")).andExpect(status().isUnauthorized());
         mvc.perform(get("/actuator/health/liveness")).andExpect(status().isOk());
+        // Prometheus metrics for the monitoring stack: public, everything else in actuator stays admin-only.
+        mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("jvm_memory_used_bytes")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("http_server_requests_seconds_bucket")));
         mvc.perform(get("/api/auth/dev-accounts")).andExpect(status().isNotFound()); // off unless PGAAS_DEV_QUICK_LOGIN
         mvc.perform(get("/api/servers").cookie(new Cookie("PGAAS_SESSION", "made-up"))).andExpect(status().isUnauthorized());
     }
