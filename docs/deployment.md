@@ -62,3 +62,11 @@ version needs new keys, it adds them without touching the existing ones.
 the same files docker-compose uses.
 
 *See also:* [security.md](security.md#hardening-checklist) · [configuration.md](configuration.md)
+
+## Monitoring
+
+The monitoring stack (monitoring-infrastructure, one instance in `infra-dev`) reads `/actuator/prometheus` on port 8090 in every
+environment: the pod template's `prometheus.io/*` annotations opt in, and each namespace's NetworkPolicy
+`allow-monitoring` lets only that Prometheus in. The endpoint needs no login and holds counters and timings only.
+Every other actuator endpoint still needs an admin. Logs (stdout) and container CPU/memory are collected without any setting. In Grafana: dashboard *Kubernetes
+apps*, app `pgaas`.
