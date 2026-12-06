@@ -21,3 +21,9 @@ patches:
       - op: add
         path: /data/PGAAS_DEV_QUICK_LOGIN
         value: "true"
+  # dev and qa run one replica to save memory; prod keeps two (failover is tested there).
+  - target: {kind: Deployment, name: pgaas}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1

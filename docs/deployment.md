@@ -25,7 +25,7 @@ run the tests, because Testcontainers needs Docker. Run them in CI instead ([dev
 | **User** | UID/GID `10001`, so `runAsNonRoot: true` works. With `readOnlyRootFilesystem: true`, mount an `emptyDir` at `/tmp` |
 | **Secrets** | `PGAAS_DB_PASSWORD`, the metadata and admin passwords, and the `PGAAS_PROVISIONING_*` secrets, all from a Secret |
 | **More servers** | Mount `pgaas-servers.yml` from a Secret at `/config/pgaas-servers.yml`. The file is optional |
-| **Memory** | The JVM sizes its heap to 75 % of the memory limit, so set one |
+| **Memory** | The JVM sizes its heap to 60 % of the memory limit, so set one (512 Mi here). The image also uses the serial GC, the C1 compiler only and 512 KiB thread stacks (`JAVA_TOOL_OPTIONS` in the `Dockerfile`): about 250–350 MiB in use |
 | **Replicas** | Two or more work: sessions, login keys and nonces are in the metadata database |
 | **Service links** | Set `enableServiceLinks: false`. Otherwise Kubernetes injects `PGAAS_PORT=tcp://…` for a Service named `pgaas`, and PGaas fails to start |
 | **TLS** | Terminate it at the Ingress |
@@ -50,7 +50,7 @@ infra apps (vault-manager, RPaaS, Red Skull). `ENV` picks the environment, defau
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
 | `deploy/overlays/<env>/` | `dev`, `qa`, `prod`: the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), the Postgres address apps get, `PGAAS_REGISTRY_ENVIRONMENTS=<env>` (this PGaas serves only that environment's registry entries), one replica in qa, and dev quick login in dev only. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect, so dev never reaches qa or prod), a ResourceQuota and container defaults (LimitRange). `kubectl kustomize deploy/overlays/qa` shows the result |
 | `deploy/base/postgres.yaml` | PostgreSQL 17: a StatefulSet with a 1 Gi volume, behind the headless Service `postgres`. On first start it runs the scripts in the `pgaas-db-init` ConfigMap |
-| `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas spread over nodes. An init container waits for Postgres |
+| `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas (1 in dev and qa, by the overlay) spread over nodes. An init container waits for Postgres |
 | `deploy/postgres-init/03-reader-password.sh` | Sets `pgaas_reader`'s password to the random one from the Secret, on first start |
 | `db/provisioner.sql` | The login `pgaas_provisioner` (`CREATEDB CREATEROLE`, not a superuser), run by `make provisioner-db` on every deploy |
 | `db/metadata.sql` | The metadata database `pgaas_meta` and its login `pgaas_app`, run by `make metadata-db` on every deploy. It creates only what is missing |
