@@ -58,7 +58,7 @@ spec:
             initialDelaySeconds: 30
             periodSeconds: 10
           resources:
-            requests: {cpu: 50m, memory: 128Mi}
+            requests: {cpu: 25m, memory: 192Mi}   # measured: ~155 MiB
             limits: {memory: 512Mi}
           securityContext:
             allowPrivilegeEscalation: false

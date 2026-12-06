@@ -36,10 +36,12 @@ COPY --from=backend /layers/dependencies/ ./
 COPY --from=backend /layers/spring-boot-loader/ ./
 COPY --from=backend /layers/snapshot-dependencies/ ./
 COPY --from=backend /layers/application/ ./
+# JVM: heap at most 60% of the memory limit; the serial GC and the C1 compiler only (TieredStopAtLevel=1)
+# suit a small, mostly idle service: far less memory and a faster start. Small thread stacks (-Xss512k).
 ENV PGAAS_PORT=8090 \
     PGAAS_SERVERS_FILE=/config/pgaas-servers.yml \
     MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED=true \
-    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k"
 # Numeric UID so Kubernetes runAsNonRoot can verify it.
 USER 10001
 EXPOSE 8090
