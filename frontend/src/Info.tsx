@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { api, type Pool, type Row, type Scope, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
-import { Toolbar, useData } from './Explorer'
+import { useData } from './Explorer'
 import { ms } from './format'
 import { Meter } from './Meter'
 
@@ -78,36 +78,43 @@ function Section({ title, error, children }: { title: string; error: string | nu
   )
 }
 
-/** Information page: every section is a table, refreshed in the background. */
-/** Everything about one database. Remounted (key) when the database changes. */
-export function InfoTab({ scope }: { scope: Scope }) {
+/** The live facts of one database: the server and pool side by side, then sessions and settings. */
+export function useInfo(scope: Scope) {
   const server = useData(() => api.server(scope), [], 5_000)
   const pool = useData(() => api.pool(scope), [], 2_000)
   const sessions = useData(() => api.activity(scope), [], 5_000)
   const settings = useData(() => api.settings(scope), [])
   const reload = () => [server, pool, sessions, settings].forEach((d) => d.reload())
+  return { server, pool, sessions, settings, reload }
+}
 
+type Info = ReturnType<typeof useInfo>
+
+export function ServerAndPool({ info }: { info: Info }) {
+  const { server, pool } = info
   return (
-    <div className="tab-body">
-      <div className="two-col">
-        <Section title="Server" error={server.error}>
-          {server.data && <DataGrid columns={KV_COLS} rows={serverRows(server.data)} rowKey={(r) => String(r.property)} footer={false} />}
-        </Section>
-        <Section title="Connection pool" error={pool.error}>
-          {pool.data && <DataGrid columns={KV_COLS} rows={poolRows(pool.data)} rowKey={(r) => String(r.property)} footer={false} />}
-        </Section>
-      </div>
-
-      <Section title="Sessions" error={sessions.error}>
-        {sessions.data && <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" />}
+    <div className="two-col">
+      <Section title="Server" error={server.error}>
+        {server.data && <DataGrid columns={KV_COLS} rows={serverRows(server.data)} rowKey={(r) => String(r.property)} footer={false} />}
       </Section>
-      <Section title="Settings" error={settings.error}>
-        {settings.data && <DataGrid columns={SETTING_COLS} rows={settings.data} rowKey={(r) => String(r.name)} />}
+      <Section title="Connection pool" error={pool.error}>
+        {pool.data && <DataGrid columns={KV_COLS} rows={poolRows(pool.data)} rowKey={(r) => String(r.property)} footer={false} />}
       </Section>
-
-      <footer className="info-footer">
-        <Toolbar at={pool.at} onReload={reload} />
-      </footer>
     </div>
   )
 }
+
+export function Sessions({ info }: { info: Info }) {
+  const { sessions } = info
+  return sessions.error ? <pre className="red">error: {sessions.error}</pre>
+    : sessions.data ? <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" />
+    : <div className="dim">loading…</div>
+}
+
+export function Settings({ info }: { info: Info }) {
+  const { settings } = info
+  return settings.error ? <pre className="red">error: {settings.error}</pre>
+    : settings.data ? <DataGrid columns={SETTING_COLS} rows={settings.data} rowKey={(r) => String(r.name)} />
+    : <div className="dim">loading…</div>
+}
+
