@@ -1,75 +1,72 @@
-# PostgreSQL 17 for PGaas to watch: a StatefulSet (stable pod name postgres-0, its own disk) behind a headless Service.
-# On first start it runs the scripts in the pgaas-db-init ConfigMap (db/init.sql, db/demo-databases.sql and
-# deploy/postgres-init/03-reader-password.sh; `make deploy` creates it from those files).
+# PostgreSQL 17 for PGaas: the managed databases, PGaas's metadata and the demo data all live here.
+# Two instances run by the CloudNativePG operator (`make cnpg-operator` installs it once per kind cluster):
+#   pgaas-db-1 / pgaas-db-2  one is the leader (primary, takes writes), the other a standby that follows it by
+#                            streaming replication. If the leader fails, the operator promotes the standby and
+#                            everything keeps using the address "postgres" (docs/deployment.md#postgres-failover).
+# The databases, roles and demo data are created by `make deploy` (db-seed), not by first-start scripts.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pgaas-db
+  labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas}
+spec:
+  instances: 2                       # 1 leader + 1 standby
+  # Pinned: pg_dump of this version copies the old single Postgres (17.12) in `make migrate-to-cnpg`.
+  # "standard", not "minimal": it has the en_US.utf8 locale the existing databases were created with.
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie
+  primaryUpdateStrategy: unsupervised
+  # The standby is a hot standby: it confirms each write only asynchronously, so a failover can lose the last
+  # few transactions. Fine for this lab; set `synchronous` for zero loss at the cost of write latency.
+  bootstrap:
+    initdb:
+      database: pgaas
+      owner: pgaas_admin
+      secret: {name: pgaas-db-owner}   # created by `make secrets` from POSTGRES_PASSWORD
+  inheritedMetadata:
+    labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas}
+  storage:
+    size: 1Gi
+  resources:
+    requests: {cpu: 25m, memory: 192Mi}  # measured: ~155 MiB for the single Postgres
+    limits: {memory: 512Mi}
+  # The two instances on different nodes when possible, so losing a node leaves one running.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: preferred
+---
+# The one address everyone uses: PGaas (postgres:5432) and the apps (postgres.<namespace>.svc.cluster.local:5432).
+# It selects only the leader, so after a failover it follows the new one. (The operator's own pgaas-db-rw is the
+# same; this name stays so no app or registry delivery has to change.)
 apiVersion: v1
 kind: Service
 metadata:
   name: postgres
-  labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas}
+  labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas, pgaas.dev/leader-service: "true"}
 spec:
-  clusterIP: None              # headless: the DNS name "postgres" resolves straight to the pod
-  selector: {app.kubernetes.io/name: postgres}
+  selector:
+    cnpg.io/cluster: pgaas-db
+    cnpg.io/instanceRole: primary
   ports:
     - name: postgres
       port: 5432
+      targetPort: 5432
 ---
-apiVersion: apps/v1
-kind: StatefulSet
+# The namespace only lets in pods of the same environment (allow-same-environment). The operator lives in
+# cnpg-system and asks each instance for its status on port 8000: without this it cannot see a failed leader.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
 metadata:
-  name: postgres
+  name: pgaas-db-allow-operator
   labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas}
 spec:
-  serviceName: postgres
-  replicas: 1
-  selector:
-    matchLabels: {app.kubernetes.io/name: postgres}
-  template:
-    metadata:
-      labels: {app.kubernetes.io/name: postgres, app.kubernetes.io/part-of: pgaas}
-    spec:
-      securityContext:
-        runAsNonRoot: true
-        runAsUser: 70            # "postgres" in the alpine image
-        runAsGroup: 70
-        fsGroup: 70
-        seccompProfile: {type: RuntimeDefault}
-      containers:
-        - name: postgres
-          image: postgres:17-alpine
-          ports:
-            - name: postgres
-              containerPort: 5432
-          env:
-            - {name: POSTGRES_DB, value: pgaas}
-            - {name: POSTGRES_USER, value: pgaas_admin}
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: POSTGRES_PASSWORD}}
-            - name: PGAAS_READER_PASSWORD     # used by 03-reader-password.sh
-              valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_DB_PASSWORD}}
-            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
-          volumeMounts:
-            - {name: data, mountPath: /var/lib/postgresql/data}
-            - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
-          readinessProbe:
-            exec: {command: [sh, -c, 'pg_isready -h 127.0.0.1 -U pgaas_admin -d pgaas']}
-            periodSeconds: 5
-          livenessProbe:
-            exec: {command: [sh, -c, 'pg_isready -h 127.0.0.1 -U pgaas_admin -d pgaas']}
-            initialDelaySeconds: 30
-            periodSeconds: 10
-          resources:
-            requests: {cpu: 25m, memory: 192Mi}   # measured: ~155 MiB
-            limits: {memory: 512Mi}
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities: {drop: [ALL]}
-      volumes:
-        - name: init
-          configMap: {name: pgaas-db-init}
-  volumeClaimTemplates:
-    - metadata:
-        name: data
-      spec:
-        accessModes: [ReadWriteOnce]
-        resources:
-          requests: {storage: 1Gi}
+  podSelector:
+    matchLabels: {cnpg.io/cluster: pgaas-db}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: cnpg-system}
+      ports:
+        - {port: 8000}
+        - {port: 5432}

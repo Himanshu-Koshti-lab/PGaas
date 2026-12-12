@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+- **Postgres with a standby that takes over.** In kind, the Postgres holding the managed databases is now a
+  [CloudNativePG](https://cloudnative-pg.io/) cluster `pgaas-db` of two instances: a leader and a streaming-replication
+  standby, on different nodes when possible. If the leader fails, the operator promotes the standby; the Service
+  `postgres` always points at the leader, so PGaas and the apps keep the same address. `make db-status` and
+  `make failover-test` show it (docs/deployment.md#postgres-failover).
+- **Upgrading:** `make cnpg-operator` once per kind cluster, then `make migrate-to-cnpg ENV=<env>` once per
+  environment: it copies every database and role, passwords included, from the old StatefulSet and keeps its volume
+  as a backup. `pgaas_admin` is no longer a superuser; the `make` targets use the cluster's `postgres` superuser over
+  the local socket. The `pgaas-db-init` ConfigMap and `deploy/postgres-init/` are gone: `make db-seed` creates the
+  reader and demo data once.
+
 ## 0.16.0 — 2026-12-06
 
 - **Prometheus metrics** on `/actuator/prometheus` (public, like health; every other actuator endpoint still needs an admin), with HTTP latency histograms. The pod is annotated for the monitoring stack, and every namespace gets the NetworkPolicy `allow-monitoring`, which lets only its Prometheus in.
