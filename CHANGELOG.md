@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-12
+
 - **Database page.** Clicking a database card opens one page with everything about it: an overview with an ASCII
   database icon, **Replication** (the leader and standby holding this database, as ASCII cylinders joined by the WAL
   stream), Tables (schema and recent operations), Sessions, Server & pool, and Settings, with a sticky bar that
