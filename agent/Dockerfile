@@ -1,5 +1,5 @@
 # pgaas-agent: gets an app's database from PGaas and writes its credentials to a Secret (see agent/README.md).
-#   docker build -t pgaas-agent:0.16.0 agent/      (or: make agent-image)
+#   docker build -t pgaas-agent:1.0.0 agent/      (or: make agent-image)
 FROM python:3.14-alpine
 WORKDIR /agent
 COPY agent.py .

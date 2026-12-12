@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # PGaas: one image, the Spring Boot backend serving the API and the built React UI on PGAAS_PORT (default 8090).
-#   docker build -t pgaas:0.16.0 .
+#   docker build -t pgaas:1.0.0 .
 # Configuration comes from environment variables (see README); extra servers with their passwords
 # come from a mounted file at PGAAS_SERVERS_FILE (default /config/pgaas-servers.yml, optional).
 
