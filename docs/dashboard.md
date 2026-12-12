@@ -8,7 +8,7 @@ What each part of the PGaas screen shows, and how to move around it.
 
 | Part | Shows |
 |---|---|
-| **Sidebar** | Each server with a health dot, its database count, a connection bar and its Postgres version (or its error, if it is down). Admins also get **Managed databases**, **Registry** and **Users**. At the bottom: you, your role, the **Dark / Light** switch, **Change password** and **Sign out** |
+| **Sidebar** | Each server with a health dot, its database count, a connection bar and its Postgres version (or its error, if it is down). Admins also get **Managed databases**, **Registry** and **Users**. At the bottom: you, your role, the **Dark / Light** switch, **Change password** and **Sign out**. **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, the admin screens, your avatar (change password), a theme button and sign out, each named in its tooltip. **»** expands it again; the browser remembers which |
 | **Top bar** | Where you are (`server / database`), a **Database** selector, and the **Databases / Info / Tables** tabs |
 | **Status bar** | Whether PGaas is connected, the server and database, the Postgres version and pool usage, refreshed every 3 s |
 
