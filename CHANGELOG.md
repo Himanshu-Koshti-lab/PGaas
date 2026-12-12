@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **qa and prod environments removed.** kind runs dev only: `deploy/overlays/qa` and `prod` are gone (with their
+  local ports 8202/8302 and 25432/35432), and `registry/databases.json` keeps only `dev` entries. `make deploy ENV=qa`
+  now stops with "No overlay". `PGAAS_REGISTRY_ENVIRONMENTS` stays, for when another environment comes back.
+
 - **Collapsible sidebar.** **«** in the sidebar (or Ctrl+B / ⌘B) folds it into a 60 px rail of icons, leaving more
   room for the database tabs; tooltips name each item. **»** expands it. The browser remembers the choice.
 
