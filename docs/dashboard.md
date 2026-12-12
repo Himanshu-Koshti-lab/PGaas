@@ -26,33 +26,37 @@ surfaces, not white. Your browser remembers the choice. Until you pick one, PGaa
 
 - **Totals across all servers:** how many servers are up, the number of databases, connections (with a usage bar), total size, and the Postgres versions in use.
 - **Server card:** the address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks. A server that is down shows only its error.
-- **Replication card:** which Postgres instance is the **leader** (green database icon, `R / W`: takes reads and writes) and which are **standbys** (blue icon, `R / O`: replay the leader's changes, streamed as WAL). For each standby: its state (`streaming`), mode (`async`/`sync`), how far it is behind (bytes not yet replayed) and how long it has been following. After a failover the names swap within a few seconds. A server without standbys shows as a single instance. PGaas reads this from the instance it is connected to (`pg_stat_replication`); the names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover).
-
-  ![Leader and standby](screenshots/replication.png)
-- **A card for each database:** size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted, and temp space.
+- **Replication line** on the server card: the leader (`▲`) and each standby (`▽`) with its state, for example `▲ pgaas-db-2 → ▽ pgaas-db-1 (streaming)`. Open a database to see them in full.
+- **A card for each database:** size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted, and temp space. **Click a card** (or **Open →**) to open its database page.
 
 PGaas shows only the databases its login may connect to. The heading counts the others ("2 without access hidden"),
 and the server totals still include them. To read another database, PGaas opens a small read-only pool for it the
 first time you select it; see [configuration](configuration.md#monitored-server-and-pools) for its size.
 
-## Info tab
+## Database page
 
-![Info](screenshots/info.png)
+![Database page](screenshots/database-page.png)
 
-Everything about the selected database, in four tables. The pool refreshes every 2 s; the server and sessions every 5 s.
+Clicking a database card opens everything about that database on one page. The second tab in the top bar is named
+after it, **← Databases** or **Esc** goes back, and the bar under the overview jumps to each section. The page
+refreshes in the background: the pool every 2 s, server, sessions and replication every 5 s, tables every 10 s.
 
 | Section | Shows |
 |---|---|
-| **Server** | Name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone |
-| **Connection pool** | Pool name and type, active / idle / total out of the maximum, waiting threads, and the configuration (sizes, timeouts, JDBC URL) |
+| **Overview** | An ASCII database icon, the name, owner, size, connections, cache hit rate, encoding, commits/rollbacks, rows inserted/updated/deleted and deadlocks |
+| **Replication** | Where the database lives: the **leader** (green ASCII cylinder, `R / W`, serves reads and writes, apps connect here) and each **standby** (blue, `R / O`, keeps a full copy, failover only), joined by the WAL stream. For a standby: state (`streaming`), mode (`async`/`sync`), lag (bytes not yet replayed) and how long it has been following. After a failover the two swap within seconds. A server without standbys shows a single instance. Read from the instance PGaas is connected to (`pg_stat_replication`); names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover) |
+| **Tables** | See below |
 | **Sessions** | Other clients' sessions on this database, from `pg_stat_activity` |
+| **Server & pool** | Server: name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone. Pool: name and type, active / idle / total out of the maximum, waiting threads, sizes, timeouts, JDBC URL |
 | **Settings** | Key settings from `pg_settings` |
 
-## Tables tab
+Links: `?db=<name>#info` opens a database page; `#tables` (older links) opens it at Tables.
+
+### Tables
 
 Every user table in the database, with its rows, columns, size, index size, inserts/updates/deletes, dead rows, and
 sequential and index scans. Click a column header to sort, and click a table to see its details. PGaas selects the
-largest table when the tab opens.
+largest table when the page opens.
 
 | Detail | Shows |
 |---|---|

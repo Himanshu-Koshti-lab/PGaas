@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Database page.** Clicking a database card opens one page with everything about it: an overview with an ASCII
+  database icon, **Replication** (the leader and standby holding this database, as ASCII cylinders joined by the WAL
+  stream), Tables (schema and recent operations), Sessions, Server & pool, and Settings, with a sticky bar that
+  jumps between them. It replaces the separate Info and Tables tabs; the top bar's second tab is named after the
+  database, and `#tables` links still land on Tables.
+- The server card on the Databases list shows a one-line replication summary (`▲ leader → ▽ standby (streaming)`)
+  instead of the full diagram.
+
 ## 1.0.0 — 2026-12-12
 
 - **Postgres with a standby that takes over.** In kind, the Postgres holding the managed databases is now a

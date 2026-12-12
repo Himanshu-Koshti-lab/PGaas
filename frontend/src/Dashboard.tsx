@@ -1,7 +1,9 @@
 import type React from 'react'
 import type { ReactNode } from 'react'
-import { api, type DashboardData, type ReplicaNode, type Replication, type Row, type ServerSummary } from './api'
+import { api, type DashboardData, type Row, type ServerSummary } from './api'
 import { Toolbar, useData } from './Explorer'
+import { bytes } from './format'
+import { ReplicationSummary } from './Replication'
 import { Meter } from './Meter'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
@@ -37,7 +39,7 @@ function cacheTone(pct: unknown) {
   return pct >= 99 ? 'green' : pct >= 90 ? 'yellow' : 'red'
 }
 
-function DbCard({ d, info, selected, onSelect, onTables }: { d: Row; info: DashboardData; selected: boolean; onSelect: () => void; onTables: () => void }) {
+function DbCard({ d, info, selected, onOpen }: { d: Row; info: DashboardData; selected: boolean; onOpen: () => void }) {
   const name = String(d.name)
   const accessible = Boolean(d.accessible)
   const isPrimary = name === info.primary
@@ -46,8 +48,8 @@ function DbCard({ d, info, selected, onSelect, onTables }: { d: Row; info: Dashb
   return (
     <div
       className={`db-card${selected ? ' selected' : ''}${accessible ? '' : ' locked'}`}
-      {...clickable(onSelect, accessible)}
-      title={accessible ? `Select ${name}` : 'PGaas may not connect to this database'}
+      {...clickable(onOpen, accessible)}
+      title={accessible ? `Open ${name}: replication, tables, sessions and settings` : 'PGaas may not connect to this database'}
     >
       <div className="db-card-head">
         <span className="db-name">{name}</span>
@@ -72,18 +74,11 @@ function DbCard({ d, info, selected, onSelect, onTables }: { d: Row; info: Dashb
       </dl>
       {accessible && (
         <div className="card-actions">
-          <button className="act" onClick={(e) => { e.stopPropagation(); onTables() }} title={`Tables in ${name}`}>Tables →</button>
+          <button className="act" onClick={(e) => { e.stopPropagation(); onOpen() }} title={`Open ${name}`}>Open →</button>
         </div>
       )}
     </div>
   )
-}
-
-function bytes(n: number): string {
-  const units = ['bytes', 'kB', 'MB', 'GB', 'TB']
-  let i = 0
-  while (n >= 1024 && i < units.length - 1) { n /= 1024; i++ }
-  return `${i === 0 ? n : n.toFixed(n < 10 ? 1 : 0)} ${units[i]}`
 }
 
 /** Facts about the selected server, shown above its databases. */
@@ -105,71 +100,6 @@ function ServerFacts({ s }: { s: ServerSummary }) {
   )
 }
 
-// Plain-ASCII database cylinders: the leader takes reads and writes, a standby only replays the leader's changes.
-const LEADER_ART = String.raw`   .-------.
-  (    *    )
-  |'-------'|
-  |  R / W  |
-  |  LEADER |
-   '-------'`
-const STANDBY_ART = String.raw`   .-------.
-  (    ~    )
-  |'-------'|
-  |  R / O  |
-  | STANDBY |
-   '-------'`
-
-function NodeCard({ node }: { node: ReplicaNode }) {
-  const leader = node.role === 'leader'
-  const lag = Number(node.lag_bytes ?? 0)
-  return (
-    <div className={`node-card ${leader ? 'leader' : 'standby'}`}>
-      <pre className="db-art" aria-hidden="true">{leader ? LEADER_ART : STANDBY_ART}</pre>
-      <div className="node-info">
-        <div className="node-name">{node.name}</div>
-        <span className={`tag ${leader ? 'ok' : 'admin'}`}>{leader ? 'leader' : 'standby'}</span>
-        <dl className="node-stats">
-          {node.host && node.host !== node.name && <><dt>host</dt><dd>{node.host}</dd></>}
-          {node.uptime && <><dt>uptime</dt><dd>{node.uptime}</dd></>}
-          {node.state && <><dt>state</dt><dd className={node.state === 'streaming' ? 'green' : 'yellow'}>{node.state}</dd></>}
-          {node.sync && <><dt>mode</dt><dd>{node.sync}</dd></>}
-          {!leader && node.lag_bytes != null && <><dt>lag</dt><dd className={lag > 16 * 1024 * 1024 ? 'red' : lag > 0 ? 'yellow' : 'green'}>{lag === 0 ? 'none' : `${bytes(lag)}${node.lag_ms ? ` · ${node.lag_ms} ms` : ''}`}</dd></>}
-          {node.streaming_for && <><dt>following for</dt><dd>{node.streaming_for}</dd></>}
-        </dl>
-      </div>
-    </div>
-  )
-}
-
-/** Leader → standbys, as PGaas sees them from the instance it is connected to. */
-function ReplicationCard({ r }: { r: Replication }) {
-  const standbys = r.standbys
-  return (
-    <section className="card replication-card">
-      <div className="card-head">
-        <span className={`dot ${r.role === 'standalone' ? 'warn' : 'ok'}`} />
-        <span className="card-title">Replication</span>
-        <span className="muted small">
-          {r.role === 'standalone'
-            ? 'single instance: no standby takes over if it fails'
-            : `${standbys.length} standby${standbys.length === 1 ? '' : 's'}: if the leader fails, a standby becomes the leader`}
-        </span>
-      </div>
-      <div className="card-body replication-row">
-        {r.leader ? <NodeCard node={r.leader} /> : <div className="muted">leader unknown</div>}
-        {standbys.length > 0 && (
-          <pre className="wal-arrow" aria-label="streams changes to">{'  WAL stream  \n ----------->'}</pre>
-        )}
-        {standbys.length > 0 && (
-          <div className="standby-stack">
-            {standbys.map((s) => <NodeCard key={s.name} node={s} />)}
-          </div>
-        )}
-      </div>
-    </section>
-  )
-}
-
 interface Props {
   server: string | undefined
   db: string | undefined
@@ -177,7 +107,7 @@ interface Props {
   onDb: (name: string) => void
   onView: (view: View) => void
   /** Info or Tables for the selected database, shown instead of the database cards. */
-  detail: ReactNode
+  detail: (info: DashboardData | null) => ReactNode
 }
 
 /** Totals across every server, then the selected server's facts and databases, or Info / Tables. */
@@ -203,7 +133,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
   return (
     <div className="dash">
       {servers.error && <div className="banner bad">{servers.error}</div>}
-      {servers.data && (
+      {servers.data && view === 'dashboard' && (
         <div className="stats">
           <Stat label="Servers up" value={<>{up.length}<span className="stat-of"> / {list.length}</span></>}
             tone={list.length > up.length ? 'bad' : 'ok'}
@@ -217,7 +147,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
       )}
 
       {view !== 'dashboard' && !isDown ? (
-        <section className="card view-card">{viewBody}</section>
+        <section className="db-page">{viewBody(dbs)}</section>
       ) : (
         <>
           {current && (
@@ -228,12 +158,17 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
                 {current.primary && <span className="tag">home</span>}
                 <span className="muted small">{current.address}</span>
                 <span className="spacer" />
-                {!isDown && <button className="act" onClick={() => onView('info')}>Info →</button>}
+                {!isDown && <button className="act" onClick={() => onView('info')} title="Replication, tables, sessions and settings of the selected database">Open database →</button>}
               </div>
-              <div className="card-body"><ServerFacts s={current} /></div>
+              <div className="card-body">
+                <ServerFacts s={current} />
+                {dbs?.replication && (
+                  <div className="repl-line"><span className="repl-label">replication</span> <ReplicationSummary r={dbs.replication} />
+                    <span className="muted small"> · open a database to see its leader and standby</span></div>
+                )}
+              </div>
             </section>
           )}
-          {dbs?.replication && <ReplicationCard r={dbs.replication} />}
           {!servers.data && !servers.error && <p className="muted loading">connecting to servers<span className="cursor" /></p>}
 
           <div className="section-head">
@@ -249,8 +184,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
             <div className="db-grid">
               {visible.map((d) => (
                 <DbCard key={String(d.name)} d={d} info={dbs} selected={String(d.name) === currentDb}
-                  onSelect={() => onDb(String(d.name))}
-                  onTables={() => { onDb(String(d.name)); onView('tables') }} />
+                  onOpen={() => { onDb(String(d.name)); onView('info') }} />
               ))}
             </div>
           )}

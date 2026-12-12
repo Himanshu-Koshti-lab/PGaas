@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary, type Status } from './api'
 import { DashboardTab, type View } from './Dashboard'
-import { InfoTab } from './Info'
-import { TablesTab, type Target } from './Explorer'
+import { DatabasePage } from './DatabasePage'
+import { type Target } from './Explorer'
 import { Instances } from './Instances'
 import { Login } from './Login'
 import { Registry } from './Registry'
@@ -184,8 +184,9 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         {!title && (
           <nav className="view-tabs tabs" aria-label="Views">
             <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}>Databases</button>
-            <button className={tab === 'info' ? 'active' : ''} onClick={() => setTab('info')}>Info</button>
-            <button className={tab === 'tables' ? 'active' : ''} onClick={() => setTab('tables')}>Tables</button>
+            <button className={tab !== 'dashboard' ? 'active' : ''} onClick={() => setTab('info')} title="Replication, tables, sessions and settings">
+              {current || 'Database'}
+            </button>
           </nav>
         )}
 
@@ -195,9 +196,10 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             : panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
             : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
-            detail={tab === 'info' ? <InfoTab key={viewKey} scope={scope} />
-              : tab === 'tables' ? <TablesTab key={viewKey} scope={scope} selected={selected} onSelect={setSelected} />
-              : null} />}
+            detail={(info) => (
+              <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
+                onBack={() => setTab('dashboard')} start={tab === 'tables' ? 'tables' : 'overview'} />
+            )} />}
         </div>
 
         <footer className="statusbar">

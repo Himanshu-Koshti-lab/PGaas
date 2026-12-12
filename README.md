@@ -46,7 +46,7 @@ make admin-password   # the password for the login "admin"
 | | |
 |---|---|
 | [Getting started](docs/getting-started.md) | Install, run, first sign-in, development mode |
-| [Dashboard](docs/dashboard.md) | Servers, databases, the Info and Tables tabs |
+| [Dashboard](docs/dashboard.md) | Servers, databases, and the database page (replication, tables, sessions, settings) |
 | [Watching servers](docs/servers.md) | Your own Postgres, a read-only role, more servers |
 | [Logins](docs/logins.md) | Roles, users, passwords, sessions |
 | [Managed databases](docs/managed-databases.md) | Creating, wiping and deleting databases |

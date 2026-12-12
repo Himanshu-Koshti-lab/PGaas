@@ -12,7 +12,7 @@ All `GET`, for any signed-in user.
 | `/api/servers` | Every server with its summary, or `"status": "down"` and the error |
 | `/api/dashboard` | The selected server's totals and databases, and `replication`: its leader and standbys (`role` leader, standby or standalone) |
 | `/api/status` | Status-bar data: connection, version, pool usage |
-| `/api/server` | Server details (the Info tab) |
+| `/api/server` | Server details (the database page) |
 | `/api/pool` | The connection pool's state and configuration |
 | `/api/databases` | Every database on the server |
 | `/api/activity` | Sessions from `pg_stat_activity` |
@@ -24,7 +24,7 @@ All `GET`, for any signed-in user.
 - Endpoints that read one database also take `db`, which defaults to that server's configured database. Example:
   `/api/status?server=rpaas&db=postgres`. `/api/dashboard` and `/api/databases` read the whole server.
 
-**Explorer** (the Tables tab):
+**Explorer** (Tables on the database page):
 
 | Path | Returns |
 |---|---|
