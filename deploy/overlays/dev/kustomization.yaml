@@ -21,7 +21,7 @@ patches:
       - op: add
         path: /data/PGAAS_DEV_QUICK_LOGIN
         value: "true"
-  # dev and qa run one replica to save memory; prod keeps two (failover is tested there).
+  # dev runs one replica to save memory; the base keeps two (make failover-test is about the Postgres pods).
   - target: {kind: Deployment, name: pgaas}
     patch: |-
       - op: replace

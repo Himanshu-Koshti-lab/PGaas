@@ -21,9 +21,9 @@ endif
 VERSION      := 1.1.0
 IMAGE        := pgaas:$(VERSION)
 AGENT_IMAGE  := pgaas-agent:$(VERSION)
-# Local ports per environment: dev 8102, qa 8202, prod 8302.
-LOCAL_PORT   ?= $(if $(filter qa,$(ENV)),8202,$(if $(filter prod,$(ENV)),8302,8102))
-DB_LOCAL_PORT ?= $(if $(filter qa,$(ENV)),25432,$(if $(filter prod,$(ENV)),35432,15432))
+# Local ports (dev is the only environment).
+LOCAL_PORT   ?= 8102
+DB_LOCAL_PORT ?= 15432
 
 .PHONY: image agent-image kind-load cnpg-operator secrets db-ready db-seed metadata-db provisioner-db deploy migrate-to-cnpg \
         db-status failover-test db-port-forward status port-forward admin-password undeploy

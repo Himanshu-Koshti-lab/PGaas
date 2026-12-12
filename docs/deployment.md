@@ -43,19 +43,19 @@ infra apps (vault-manager, RPaaS, Red Skull). `ENV` picks the environment, defau
 | `make migrate-to-cnpg` | Once per environment that still runs the old single Postgres (StatefulSet `postgres`, before 0.17.0): copy it into the new cluster, then deploy |
 | `make db-status` | Which Postgres pod is the leader, which the standby, and the standby's replication lag |
 | `make failover-test` | Delete the leader pod and show the standby taking over |
-| `make port-forward` | Serve PGaas at http://localhost:8102 (qa 8202, prod 8302) |
+| `make port-forward` | Serve PGaas at http://localhost:8102 |
 | `make admin-password` | Print the first admin's password |
-| `make db-port-forward` | Serve the environment's Postgres at `localhost:15432` (qa 25432, prod 35432), to reach managed databases from your laptop |
+| `make db-port-forward` | Serve the environment's Postgres at `localhost:15432`, to reach managed databases from your laptop |
 | `make status` | Show pods, services and volumes |
 | `make undeploy` | Delete PGaas, its Postgres, Secret and volume, **data included**. The shared namespace stays |
 
 | File | Creates |
 |---|---|
 | `deploy/base/` | What runs in every environment, without a namespace ([Kustomize](https://kubectl.docs.kubernetes.io/references/kustomize/), built into `kubectl`) |
-| `deploy/overlays/<env>/` | `dev`, `qa`, `prod`: the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), the Postgres address apps get, `PGAAS_REGISTRY_ENVIRONMENTS=<env>` (this PGaas serves only that environment's registry entries), one replica in qa, and dev quick login in dev only. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect, so dev never reaches qa or prod), a ResourceQuota and container defaults (LimitRange). `kubectl kustomize deploy/overlays/qa` shows the result |
+| `deploy/overlays/<env>/` | `dev` (the only environment): the namespace `infra-<env>` (labels `group: infra`, `env: <env>`), the Postgres address apps get, `PGAAS_REGISTRY_ENVIRONMENTS=<env>` (this PGaas serves only that environment's registry entries) one replica, and dev quick login. Each overlay's `namespace.yaml` also holds the namespace's shared objects, identical in every repo of the group: the NetworkPolicy `allow-same-environment` (only pods of namespaces with the same `env` label may connect), a ResourceQuota and container defaults (LimitRange). `kubectl kustomize deploy/overlays/dev` shows the result |
 | `deploy/base/postgres.yaml` | PostgreSQL 17 as a CloudNativePG `Cluster` named `pgaas-db`: two instances with 1 Gi volumes each, the Service `postgres` that points at the leader, and a NetworkPolicy that lets the operator reach the instances |
 | `deploy/components/import-old-postgres/` | Used by `make migrate-to-cnpg` only: bootstraps the cluster as a copy of the old StatefulSet's databases and roles |
-| `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas (1 in dev and qa, by the overlay) spread over nodes. An init container waits for Postgres |
+| `deploy/base/app.yaml` | PGaas: ConfigMap `pgaas-config`, Service `pgaas`, and a Deployment with 2 replicas (1 in dev, by the overlay) spread over nodes. An init container waits for Postgres |
 | `db/init.sql`, `db/demo-databases.sql` | The read-only login `pgaas_reader` and the demo data, run once by `make db-seed` (skipped when `pgaas_reader` exists). Every deploy then sets the reader's password from the Secret |
 | `db/provisioner.sql` | The login `pgaas_provisioner` (`CREATEDB CREATEROLE`, not a superuser), run by `make provisioner-db` on every deploy |
 | `db/metadata.sql` | The metadata database `pgaas_meta` and its login `pgaas_app`, run by `make metadata-db` on every deploy. It creates only what is missing |
