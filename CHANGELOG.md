@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Collapsible sidebar.** **«** in the sidebar (or Ctrl+B / ⌘B) folds it into a 60 px rail of icons, leaving more
+  room for the database tabs; tooltips name each item. **»** expands it. The browser remembers the choice.
+
 - **Database page in tabs.** Opening a database now shows its overview on top and **Replication, Tables, Sessions,
   Server & pool, Settings as tabs**, one at a time, instead of one long page. The tab is in the URL
   (`#replication`, `#tables`, `#sessions`, `#server`, `#settings`; old `#info` links open Replication).

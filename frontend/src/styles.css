@@ -235,6 +235,29 @@ input::placeholder { color: var(--faint); }
 .sb-nav { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 2px; }
 .sb-empty { color: var(--faint); font-size: 12px; padding: 8px 10px; }
 
+/* Collapse: « in the brand row folds the sidebar into a 60 px rail of icons; Ctrl+B toggles it. */
+.sidebar { transition: flex-basis .15s ease; }
+.sb-toggle { margin-left: auto; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; padding: 0;
+  border-radius: 7px; border: 1px solid transparent; background: none; color: var(--muted); font-size: 15px; line-height: 1; }
+.icon-btn:hover:not(:disabled) { background: var(--card); border-color: var(--line); color: var(--strong); }
+.sidebar.collapsed { flex-basis: 60px; align-items: center; }
+.sidebar.collapsed .sb-brand { padding: 16px 0 8px; justify-content: center; }
+.sidebar.collapsed .sb-toggle { margin: 0 0 10px; }
+.sidebar.collapsed .sb-nav, .sidebar.collapsed .sb-links { padding: 0; align-items: center; gap: 4px; }
+.sidebar.collapsed .sb-links { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line-soft); display: flex; flex-direction: column; }
+.rail-item { position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 38px; padding: 0;
+  border-radius: 8px; border: 1px solid transparent; background: none; color: var(--text2); }
+.rail-item:hover:not(:disabled) { background: var(--card); border-color: transparent; color: var(--strong); }
+.rail-item.active { background: var(--accent-soft); color: var(--strong); }
+.rail-item.active::before { content: ''; position: absolute; left: -10px; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--accent); }
+.rail-item.down.active::before { background: var(--bad); }
+.rail-abbr { font-weight: 700; font-size: 11.5px; letter-spacing: .3px; }
+.rail-item .dot { position: absolute; right: 4px; top: 4px; width: 7px; height: 7px; }
+.sidebar.collapsed .sb-session { width: 100%; align-items: center; padding: 12px 0 14px; gap: 8px; }
+.avatar-btn { border: 0; cursor: pointer; padding: 0; }
+.avatar-btn.active { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+
 .srv-item, .nav-item {
   position: relative; display: flex; width: 100%; text-align: left;
   background: none; border: 1px solid transparent; border-radius: 7px; color: var(--text2);
