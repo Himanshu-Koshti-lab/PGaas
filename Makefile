@@ -18,7 +18,7 @@ OVERLAY      := deploy/overlays/$(ENV)
 ifeq ($(wildcard $(OVERLAY)/kustomization.yaml),)
 $(error No overlay for ENV=$(ENV): see deploy/overlays/)
 endif
-VERSION      := 1.0.0
+VERSION      := 1.1.0
 IMAGE        := pgaas:$(VERSION)
 AGENT_IMAGE  := pgaas-agent:$(VERSION)
 # Local ports per environment: dev 8102, qa 8202, prod 8302.
