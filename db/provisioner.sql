@@ -6,3 +6,5 @@ SELECT 'CREATE ROLE pgaas_provisioner LOGIN CREATEDB CREATEROLE'
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'pgaas_provisioner') \gexec
 ALTER ROLE pgaas_provisioner CREATEDB CREATEROLE;
 ALTER ROLE pgaas_provisioner SET createrole_self_grant = 'set, inherit';
+-- It connects to the "postgres" database. Explicit, because CloudNativePG revokes CONNECT from PUBLIC there.
+GRANT CONNECT ON DATABASE postgres TO pgaas_provisioner;

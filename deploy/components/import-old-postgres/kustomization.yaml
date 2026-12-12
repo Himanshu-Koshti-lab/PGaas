@@ -1,0 +1,25 @@
+# Used once, by `make migrate-to-cnpg`: the new cluster starts as a copy of the old single Postgres (StatefulSet
+# "postgres", pod postgres-0) instead of empty. Every database and role is copied, passwords included; the
+# operator drops SUPERUSER from pgaas_admin (its own "postgres" role is the superuser now).
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: {kind: Cluster, name: pgaas-db}
+    patch: |-
+      - op: add
+        path: /spec/bootstrap/initdb/import
+        value:
+          type: monolith
+          databases: ["*"]
+          roles: ["*"]
+          source: {externalCluster: old-postgres}
+      - op: add
+        path: /spec/externalClusters
+        value:
+          - name: old-postgres
+            connectionParameters:
+              host: postgres-0.postgres     # the old pod, through its headless Service
+              user: pgaas_admin
+              dbname: postgres
+              sslmode: disable
+            password: {name: pgaas-secrets, key: POSTGRES_PASSWORD}
