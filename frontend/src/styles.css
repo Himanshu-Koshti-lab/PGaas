@@ -538,19 +538,18 @@ form button[type='submit'] { padding: 7px 14px; }
 
 /* Database page: opened by clicking a database card. */
 .db-page { display: flex; flex-direction: column; }
-.db-page-body { display: flex; flex-direction: column; gap: 14px; scroll-margin-top: 12px; }
+.db-page-body { display: flex; flex-direction: column; gap: 14px; }
+.db-tabs-card { overflow: hidden; }
+.db-tabs { align-items: center; padding: 0 12px; background: var(--tint); }
+.db-tabs .toolbar { margin: 0; padding: 6px 0; }
+.db-tab-body { min-height: 260px; }
+.db-tab-body .tab-body { padding: 0; }
+.tab-hint { margin: 0 0 10px; }
 .db-hero { display: flex; gap: 22px; align-items: center; padding: 16px 20px; }
 .hero-art { color: var(--accent-text); font-size: 14px; }
 .hero-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .hero-title { display: flex; align-items: center; gap: 12px; }
 .hero-title h2 { margin: 0; font-size: 18px; color: var(--strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.db-nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 8px 10px;
-  background: var(--glass); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: var(--radius); }
-.db-nav > button { background: transparent; border: 1px solid transparent; color: var(--text2); padding: 4px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
-.db-nav > button:hover { border-color: var(--hover-line); color: var(--strong); }
-.db-nav .toolbar { margin: 0; }
-.db-section { scroll-margin-top: 60px; }
-.db-section .tab-body { padding: 0; }
 .repl-note { margin: 0 0 12px; }
 .repl-line { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line-soft); font-size: 12px; }
 .repl-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: var(--faint); margin-right: 8px; }

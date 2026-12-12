@@ -4,6 +4,7 @@ import { api, type DashboardData, type Row, type ServerSummary } from './api'
 import { Toolbar, useData } from './Explorer'
 import { bytes } from './format'
 import { ReplicationSummary } from './Replication'
+import type { Section } from './DatabasePage'
 import { Meter } from './Meter'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
@@ -18,7 +19,8 @@ function Stat({ label, value, sub, tone }: { label: string; value: ReactNode; su
   )
 }
 
-export type View = 'dashboard' | 'info' | 'tables'
+/** The Databases list, or one database's tab (#replication, #tables, …); 'info' is the older link for Replication. */
+export type View = 'dashboard' | 'info' | Section
 
 /** Props that make a div act like a button (click, Enter, Space) so it can hold real buttons inside. */
 function clickable(onActivate: () => void, enabled = true) {
@@ -158,7 +160,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
                 {current.primary && <span className="tag">home</span>}
                 <span className="muted small">{current.address}</span>
                 <span className="spacer" />
-                {!isDown && <button className="act" onClick={() => onView('info')} title="Replication, tables, sessions and settings of the selected database">Open database →</button>}
+                {!isDown && <button className="act" onClick={() => onView('replication')} title="Replication, tables, sessions and settings of the selected database">Open database →</button>}
               </div>
               <div className="card-body">
                 <ServerFacts s={current} />
@@ -184,7 +186,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
             <div className="db-grid">
               {visible.map((d) => (
                 <DbCard key={String(d.name)} d={d} info={dbs} selected={String(d.name) === currentDb}
-                  onOpen={() => { onDb(String(d.name)); onView('info') }} />
+                  onOpen={() => { onDb(String(d.name)); onView('replication') }} />
               ))}
             </div>
           )}
