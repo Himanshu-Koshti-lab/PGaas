@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary, type Status } from './api'
 import { DashboardTab, type View } from './Dashboard'
-import { DatabasePage } from './DatabasePage'
+import { DatabasePage, SECTIONS, type Section } from './DatabasePage'
 import { type Target } from './Explorer'
 import { Instances } from './Instances'
 import { Login } from './Login'
@@ -10,7 +10,7 @@ import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { Sidebar, type Panel } from './Sidebar'
 
-const VIEWS: View[] = ['dashboard', 'info', 'tables']
+const VIEWS: View[] = ['dashboard', 'info', ...SECTIONS.map(([id]) => id)]
 
 const POLL_MS = 3000
 
@@ -184,7 +184,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         {!title && (
           <nav className="view-tabs tabs" aria-label="Views">
             <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}>Databases</button>
-            <button className={tab !== 'dashboard' ? 'active' : ''} onClick={() => setTab('info')} title="Replication, tables, sessions and settings">
+            <button className={tab !== 'dashboard' ? 'active' : ''} onClick={() => { if (tab === 'dashboard') setTab('replication') }} title="Replication, tables, sessions and settings">
               {current || 'Database'}
             </button>
           </nav>
@@ -198,7 +198,8 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
-                onBack={() => setTab('dashboard')} start={tab === 'tables' ? 'tables' : 'overview'} />
+                onBack={() => setTab('dashboard')}
+                section={tab === 'dashboard' || tab === 'info' ? 'replication' : tab} onSection={(s: Section) => setTab(s)} />
             )} />}
         </div>
 

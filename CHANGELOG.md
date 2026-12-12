@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Database page in tabs.** Opening a database now shows its overview on top and **Replication, Tables, Sessions,
+  Server & pool, Settings as tabs**, one at a time, instead of one long page. The tab is in the URL
+  (`#replication`, `#tables`, `#sessions`, `#server`, `#settings`; old `#info` links open Replication).
+
 ## 1.1.0 — 2026-12-12
 
 - **Database page.** Clicking a database card opens one page with everything about it: an overview with an ASCII

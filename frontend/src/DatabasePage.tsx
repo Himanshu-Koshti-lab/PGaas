@@ -1,4 +1,3 @@
-import { useEffect, useRef, type ReactNode } from 'react'
 import type { DashboardData, Scope } from './api'
 import { TablesTab, Toolbar, type Target } from './Explorer'
 import { ServerAndPool, Sessions, Settings, useInfo } from './Info'
@@ -12,9 +11,9 @@ const DB_ART = String.raw` .------.
 |        |
  '------'`
 
-export type Section = 'overview' | 'replication' | 'tables' | 'sessions' | 'server' | 'settings'
+export type Section = 'replication' | 'tables' | 'sessions' | 'server' | 'settings'
 
-const SECTIONS: [Section, string][] = [
+export const SECTIONS: [Section, string][] = [
   ['replication', 'Replication'],
   ['tables', 'Tables'],
   ['sessions', 'Sessions'],
@@ -24,18 +23,6 @@ const SECTIONS: [Section, string][] = [
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
 
-function Block({ id, title, aside, children }: { id: Section; title: string; aside?: ReactNode; children: ReactNode }) {
-  return (
-    <section id={`db-${id}`} className="card db-section">
-      <div className="card-head">
-        <span className="card-title">{title}</span>
-        {aside}
-      </div>
-      <div className="card-body">{children}</div>
-    </section>
-  )
-}
-
 interface Props {
   scope: Scope
   name: string
@@ -43,30 +30,23 @@ interface Props {
   selected: Target | null
   onSelect: (t: Target) => void
   onBack: () => void
-  /** Scroll here on open (the #tables link of older versions lands on Tables). */
-  start?: Section
+  /** The open tab, kept in the URL hash (#replication, #tables, …). */
+  section: Section
+  onSection: (s: Section) => void
 }
 
 /**
- * Everything about one database on one page, opened by clicking its card: an overview with its ASCII icon,
- * where it lives (leader and standby), its tables with schema and recent operations, sessions, server and
- * pool, and settings.
+ * One database, opened by clicking its card: an overview with its ASCII icon on top, then one tab at a time:
+ * Replication (leader and standby), Tables (schema and recent operations), Sessions, Server & pool, Settings.
  */
-export function DatabasePage({ scope, name, info, selected, onSelect, onBack, start }: Props) {
+export function DatabasePage({ scope, name, info, selected, onSelect, onBack, section, onSection }: Props) {
   const live = useInfo(scope)
   const row = info?.databases.find((d) => String(d.name) === name)
-  const top = useRef<HTMLDivElement>(null)
-  const go = (s: Section) => document.getElementById(`db-${s}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-
-  useEffect(() => {
-    if (start && start !== 'overview') setTimeout(() => go(start), 50)
-    else top.current?.scrollIntoView({ block: 'start' })
-  }, [name, start])
-
   const conns = Number(row?.connections ?? 0)
+  const label = SECTIONS.find(([id]) => id === section)?.[1]
   return (
-    <div className="db-page-body" ref={top}>
-      <section id="db-overview" className="card db-hero">
+    <div className="db-page-body">
+      <section className="card db-hero">
         <pre className="db-art hero-art" aria-hidden="true">{DB_ART}</pre>
         <div className="hero-main">
           <div className="hero-title">
@@ -89,31 +69,31 @@ export function DatabasePage({ scope, name, info, selected, onSelect, onBack, st
         </div>
       </section>
 
-      <nav className="db-nav" aria-label="Sections">
-        {SECTIONS.map(([id, label]) => <button key={id} onClick={() => go(id)}>{label}</button>)}
-        <span className="spacer" />
-        <Toolbar at={live.pool.at} onReload={live.reload} />
-      </nav>
-
-      <Block id="replication" title="Replication" aside={<span className="muted small">where {name} lives</span>}>
-        {info?.replication ? <ReplicationDiagram r={info.replication} db={name} /> : <p className="muted">reading replication<span className="cursor" /></p>}
-      </Block>
-
-      <Block id="tables" title="Tables" aside={<span className="muted small">click a table for its columns, indexes and recent operations</span>}>
-        <TablesTab scope={scope} selected={selected} onSelect={onSelect} />
-      </Block>
-
-      <Block id="sessions" title="Sessions" aside={<span className="muted small">clients connected to {name}</span>}>
-        <Sessions info={live} />
-      </Block>
-
-      <Block id="server" title="Server & pool">
-        <ServerAndPool info={live} />
-      </Block>
-
-      <Block id="settings" title="Settings">
-        <Settings info={live} />
-      </Block>
+      <section className="card db-tabs-card">
+        <nav className="db-tabs tabs" role="tablist" aria-label={`${name} sections`}>
+          {SECTIONS.map(([id, text]) => (
+            <button key={id} role="tab" aria-selected={section === id} className={section === id ? 'active' : ''}
+              onClick={() => onSection(id)}>{text}</button>
+          ))}
+          <span className="spacer" />
+          {section !== 'tables' && <Toolbar at={live.pool.at} onReload={live.reload} />}
+        </nav>
+        <div className="card-body db-tab-body" role="tabpanel" aria-label={label}>
+          {section === 'replication' && (info?.replication
+            ? <ReplicationDiagram r={info.replication} db={name} />
+            : <p className="muted loading">reading replication<span className="cursor" /></p>)}
+          {section === 'tables' && <>
+            <p className="muted small tab-hint">Click a table for its columns, indexes and recent operations.</p>
+            <TablesTab scope={scope} selected={selected} onSelect={onSelect} />
+          </>}
+          {section === 'sessions' && <>
+            <p className="muted small tab-hint">Clients connected to {name}.</p>
+            <Sessions info={live} />
+          </>}
+          {section === 'server' && <ServerAndPool info={live} />}
+          {section === 'settings' && <Settings info={live} />}
+        </div>
+      </section>
     </div>
   )
 }
