@@ -10,7 +10,7 @@ All `GET`, for any signed-in user.
 | Path | Returns |
 |---|---|
 | `/api/servers` | Every server with its summary, or `"status": "down"` and the error |
-| `/api/dashboard` | The selected server's totals and databases |
+| `/api/dashboard` | The selected server's totals and databases, and `replication`: its leader and standbys (`role` leader, standby or standalone) |
 | `/api/status` | Status-bar data: connection, version, pool usage |
 | `/api/server` | Server details (the Info tab) |
 | `/api/pool` | The connection pool's state and configuration |

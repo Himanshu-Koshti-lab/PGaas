@@ -207,6 +207,31 @@ export interface DashboardData {
   /** Databases PGaas has a pool open for. */
   open: string[]
   databases: Row[]
+  replication?: Replication
+}
+
+/** One Postgres instance of a replicated server: the leader (takes writes) or a standby (follows it). */
+export interface ReplicaNode {
+  name: string
+  host: string | null
+  role: 'leader' | 'standby'
+  uptime?: string
+  /** Standby: replication state, e.g. streaming. */
+  state?: string
+  /** Standby: async, sync, potential or quorum. */
+  sync?: string
+  /** Standby: WAL bytes not replayed yet. */
+  lag_bytes?: number
+  lag_ms?: number
+  streaming_for?: string
+  last_replayed_ago?: string | null
+}
+
+export interface Replication {
+  /** The role of the instance PGaas is connected to; standalone = a leader with no standby. */
+  role: 'leader' | 'standby' | 'standalone'
+  leader: ReplicaNode | null
+  standbys: ReplicaNode[]
 }
 
 const sc = (s: Scope) => ({ server: s.server, db: s.db })

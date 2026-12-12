@@ -26,6 +26,9 @@ surfaces, not white. Your browser remembers the choice. Until you pick one, PGaa
 
 - **Totals across all servers:** how many servers are up, the number of databases, connections (with a usage bar), total size, and the Postgres versions in use.
 - **Server card:** the address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks. A server that is down shows only its error.
+- **Replication card:** which Postgres instance is the **leader** (green database icon, `R / W`: takes reads and writes) and which are **standbys** (blue icon, `R / O`: replay the leader's changes, streamed as WAL). For each standby: its state (`streaming`), mode (`async`/`sync`), how far it is behind (bytes not yet replayed) and how long it has been following. After a failover the names swap within a few seconds. A server without standbys shows as a single instance. PGaas reads this from the instance it is connected to (`pg_stat_replication`); the names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover).
+
+  ![Leader and standby](screenshots/replication.png)
 - **A card for each database:** size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted, and temp space.
 
 PGaas shows only the databases its login may connect to. The heading counts the others ("2 without access hidden"),

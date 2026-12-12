@@ -7,6 +7,9 @@
   standby, on different nodes when possible. If the leader fails, the operator promotes the standby; the Service
   `postgres` always points at the leader, so PGaas and the apps keep the same address. `make db-status` and
   `make failover-test` show it (docs/deployment.md#postgres-failover).
+- **Replication card on the dashboard:** the leader and each standby as ASCII database icons (leader `R / W`, standby
+  `R / O`), with the standby's state, sync mode, lag and how long it has been following. `GET /api/dashboard`
+  gains `replication` (`role`, `leader`, `standbys`).
 - **Upgrading:** `make cnpg-operator` once per kind cluster, then `make migrate-to-cnpg ENV=<env>` once per
   environment: it copies every database and role, passwords included, from the old StatefulSet and keeps its volume
   as a backup. `pgaas_admin` is no longer a superuser; the `make` targets use the cluster's `postgres` superuser over

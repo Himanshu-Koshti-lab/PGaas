@@ -206,6 +206,16 @@ class PgaasApplicationTests {
     }
 
     @Test
+    void dashboardShowsASingleInstanceAsStandaloneLeader() throws Exception {
+        mvc.perform(get("/api/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.replication.role").value("standalone"))
+                .andExpect(jsonPath("$.replication.leader.role").value("leader"))
+                .andExpect(jsonPath("$.replication.leader.name").isNotEmpty())
+                .andExpect(jsonPath("$.replication.standbys").isEmpty());
+    }
+
+    @Test
     void dbParameterSwitchesDatabase() throws Exception {
         mvc.perform(get("/api/status").param("db", "sales"))
                 .andExpect(status().isOk())

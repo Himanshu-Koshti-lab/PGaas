@@ -142,6 +142,63 @@ public class DashboardService {
         out.put("primary", pg.primary().name());
         out.put("open", pg.openDatabases());
         out.put("databases", databases);
+        out.put("replication", replication(jdbc));
+        return out;
+    }
+
+    /**
+     * Who is leader and who is standby, seen from the server PGaas is connected to. On a leader:
+     * itself plus every standby streaming from it (pg_stat_replication). On a standby: itself plus the
+     * leader it follows (pg_stat_wal_receiver). A server without replication is "standalone".
+     * Instance names come from CloudNativePG's application_name in primary_conninfo (readable by
+     * pg_read_all_settings, which pgaas_reader has through pg_monitor); elsewhere the IP address.
+     */
+    Map<String, Object> replication(JdbcTemplate jdbc) {
+        Map<String, Object> self = new LinkedHashMap<>(jdbc.queryForMap("""
+                SELECT coalesce(substring((SELECT setting FROM pg_settings WHERE name = 'primary_conninfo')
+                                          FROM 'application_name=([^ ]+)'),
+                                host(inet_server_addr()), 'this server')                  AS name,
+                       coalesce(host(inet_server_addr()), 'local socket')                 AS host,
+                       pg_is_in_recovery()                                                AS in_recovery,
+                       date_trunc('second', now() - pg_postmaster_start_time())::text     AS uptime
+                """));
+        boolean standby = Boolean.TRUE.equals(self.remove("in_recovery"));
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (standby) {
+            self.put("role", "standby");
+            List<Map<String, Object>> upstream = jdbc.queryForList("""
+                    SELECT coalesce(sender_host, 'unknown') AS name,
+                           sender_host                      AS host,
+                           status                           AS state,
+                           'leader'                         AS role
+                      FROM pg_stat_wal_receiver
+                    """);
+            Map<String, Object> lag = jdbc.queryForMap("""
+                    SELECT coalesce(pg_wal_lsn_diff(pg_last_wal_receive_lsn(), pg_last_wal_replay_lsn()), 0)::bigint AS lag_bytes,
+                           date_trunc('second', now() - pg_last_xact_replay_timestamp())::text AS last_replayed_ago
+                    """);
+            self.putAll(lag);
+            out.put("role", "standby");
+            out.put("leader", upstream.isEmpty() ? null : upstream.getFirst());
+            out.put("standbys", List.of(self));
+            return out;
+        }
+        List<Map<String, Object>> standbys = jdbc.queryForList("""
+                SELECT application_name                                               AS name,
+                       coalesce(host(client_addr), 'local')                           AS host,
+                       'standby'                                                      AS role,
+                       state,
+                       sync_state                                                     AS sync,
+                       coalesce(pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn), 0)::bigint AS lag_bytes,
+                       coalesce(round(extract(epoch FROM replay_lag) * 1000), 0)::bigint AS lag_ms,
+                       date_trunc('second', now() - backend_start)::text              AS streaming_for
+                  FROM pg_stat_replication
+                 ORDER BY application_name
+                """);
+        self.put("role", "leader");
+        out.put("role", standbys.isEmpty() ? "standalone" : "leader");
+        out.put("leader", self);
+        out.put("standbys", standbys);
         return out;
     }
 }
