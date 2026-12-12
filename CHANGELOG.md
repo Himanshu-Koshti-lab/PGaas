@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.0.0 — 2026-12-12
+
 - **Postgres with a standby that takes over.** In kind, the Postgres holding the managed databases is now a
   [CloudNativePG](https://cloudnative-pg.io/) cluster `pgaas-db` of two instances: a leader and a streaming-replication
   standby, on different nodes when possible. If the leader fails, the operator promotes the standby; the Service
