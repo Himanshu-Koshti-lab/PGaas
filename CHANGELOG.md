@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.2.0 — 2026-12-13
+
 - **Managed databases and Registry are one screen.** Every database PGaas manages is in one table, matched by name:
   the ones admins create and the ones apps ask for through the registry, each with its source (`registry` or
   `admin · <login>`), status, token and delivery. **Filter** (All / Registry / Created by admins / Needs attention)
