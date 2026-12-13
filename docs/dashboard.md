@@ -2,49 +2,49 @@
 
 What each part of the PGaas screen shows, and how to move around it.
 
-![A selected database with its cards](screenshots/server-selected.png)
+![The selected server: header and databases table](screenshots/server-selected.png)
 
 ## Layout
 
 | Part | Shows |
 |---|---|
-| **Sidebar** | Each server with a health dot, its database count, a connection bar and its Postgres version (or its error, if it is down). Admins also get **Managed databases**, **Registry** and **Users**. At the bottom: you, your role, the **Dark / Light** switch, **Change password** and **Sign out**. **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, the admin screens, your avatar (change password), a theme button and sign out, each named in its tooltip. **»** expands it again; the browser remembers which |
-| **Top bar** | Where you are (`server / database`), a **Database** selector, and the **Databases / Info / Tables** tabs |
-| **Status bar** | Whether PGaas is connected, the server and database, the Postgres version and pool usage, refreshed every 3 s |
+| **Sidebar** | Each server with a health dot, its database count and a connection bar (or its error, if it is down); the address and Postgres version are in its tooltip. Admins also get **Managed databases**, **Registry** and **Users**. At the bottom: you, your role, the **Dark / Light** switch, **Change password** and **Sign out**. **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, the admin screens, your avatar (change password), a theme button and sign out, each named in its tooltip. **»** expands it again; the browser remembers which |
+| **Top bar** | Where you are: the server's name, or `← server / database` on a database page, where a **Switch to** selector picks another database |
+| **Status bar** | Which database PGaas is connected to, its pool usage and whether the pool is read-only, refreshed every 3 s |
 
-**Moving around:** click a server in the sidebar to select it. Then click a database card, or use the **Database**
-selector, to pick a database. **Info →** on the server card and **Tables →** on a database card open those tabs.
-**Esc** goes back to Databases, or closes an admin screen.
+**Moving around:** click a server in the sidebar to select it, then click a database's row to open it. On a database
+page, **← server** in the top bar or **Esc** goes back to the databases; **Esc** also closes an admin screen.
 
-**Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab (`#info`,
-`#tables`), so you can share a link to any view.
+**Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab
+(`#replication`, `#tables`, …), so you can share a link to any view.
 
 **Theme:** the **Dark / Light** switch is in the sidebar and on the login page. The light theme uses soft blue-grey
 surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas follows your system setting.
 
-## Databases tab
+## Databases
 
-- **Totals across all servers:** how many servers are up, the number of databases, connections (with a usage bar), total size, and the Postgres versions in use.
-- **Server card:** the address, login, version, uptime, connections, cache hit rate, commits, rollbacks and deadlocks. A server that is down shows only its error.
-- **Replication line** on the server card: the leader (`▲`) and each standby (`▽`) with its state, for example `▲ pgaas-db-2 → ▽ pgaas-db-1 (streaming)`. Open a database to see them in full.
-- **A card for each database:** size, connections, cache hit rate, commits, rollbacks, deadlocks, rows inserted/updated/deleted, and temp space. **Click a card** (or **Open →**) to open its database page.
+Each fact is shown once: the sidebar lists the servers, the server header describes the selected one, and the table
+holds one row per database.
 
-PGaas shows only the databases its login may connect to. The heading counts the others ("2 without access hidden"),
-and the server totals still include them. To read another database, PGaas opens a small read-only pool for it the
+- **Server header:** one line with the address, login, Postgres version and uptime, and the replication summary on the right: the leader (`▲`) and each standby (`▽`) with its state, for example `▲ pgaas-db-2 → ▽ pgaas-db-1 (streaming)`. Below it: connections (with a usage bar), databases, total size, cache hit rate, and commits with rollbacks and deadlocks. A server that is down shows only its error.
+- **Databases table:** one row per database with owner (`self` when the database's role has its name, as registry databases do), size, connections, cache hit rate, commits, rollbacks / deadlocks and rows inserted / updated / deleted. Click a column header to sort, and **click a row** to open its database page.
+
+PGaas shows only the databases its login may connect to. The header counts the others ("+3 without access"), and
+the sidebar count and total size still include them. To read another database, PGaas opens a small read-only pool for it the
 first time you select it; see [configuration](configuration.md#monitored-server-and-pools) for its size.
 
 ## Database page
 
 ![Database page](screenshots/database-page.png)
 
-Clicking a database card (or **Open →**) opens that database: an overview on top, then **tabs**, one shown at a
-time. The top bar's second tab is named after the database; **← Databases** or **Esc** goes back. Each tab refreshes
+Clicking a database's row opens that database: an overview on top, then **tabs**, one shown at a time. The top bar
+names it (`← server / database`); **← server** or **Esc** goes back, and **Switch to** opens another database on the same tab. Each tab refreshes
 in the background (pool every 2 s; server, sessions and replication every 5 s; tables every 10 s), and **↻ refresh**
 reloads it now.
 
 | Part | Shows |
 |---|---|
-| **Overview** | An ASCII database icon, the name, owner, size, connections, cache hit rate, encoding, commits/rollbacks, rows inserted/updated/deleted and deadlocks |
+| **Overview** | An ASCII database icon, owner, size, connections, cache hit rate, encoding and temp space used, commits/rollbacks, rows inserted/updated/deleted and deadlocks |
 | **Replication** tab | Where the database lives: the **leader** (green ASCII cylinder, `R / W`, serves reads and writes, apps connect here) and each **standby** (blue, `R / O`, keeps a full copy, failover only), joined by the WAL stream. For a standby: state (`streaming`), mode (`async`/`sync`), lag (bytes not yet replayed) and how long it has been following. After a failover the two swap within seconds. A server without standbys shows a single instance. Read from the instance PGaas is connected to (`pg_stat_replication`); names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover) |
 | **Tables** tab | See below |
 | **Sessions** tab | Other clients' sessions on this database, from `pg_stat_activity` |

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- **Dashboard revamp: each fact shown once.** The five totals tiles and the server card are now one **server header**:
+  address, login, Postgres version, uptime and replication on one line, then connections, databases, size, cache hit
+  and commits (with rollbacks and deadlocks). The database cards are now one **sortable table**, one row per database,
+  so labels are said once in the header; click a row to open it. Gone because they repeated something else on screen:
+  the **Databases / database** tabs (the top bar's `← server` and **Esc** go back), the **Database** selector on the
+  databases list (on a database page it stays, as **Switch to**), the **Open →** buttons, the "selected" badge, the
+  database page's own title and back button, the Postgres version in the sidebar (now in its tooltip) and the server,
+  database, version and pool name in the status bar. Owners equal to the database name read `self`; temp space moved
+  to the database page.
+
 - **qa and prod environments removed.** kind runs dev only: `deploy/overlays/qa` and `prod` are gone (with their
   local ports 8202/8302 and 25432/35432), and `registry/databases.json` keeps only `dev` entries. `make deploy ENV=qa`
   now stops with "No overlay". `PGAAS_REGISTRY_ENVIRONMENTS` stays, for when another environment comes back.

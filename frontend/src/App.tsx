@@ -144,6 +144,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const p = status?.pool
   const provisioning = admin && environments !== null
   const title = PANEL_TITLES[panel]
+  const onDbPage = !title && tab !== 'dashboard'
   return (
     <div className="shell">
       <Sidebar me={me} servers={servers} current={currentServer} panel={panel} provisioning={provisioning}
@@ -161,16 +162,25 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             </div>
           ) : (
             <div className="crumbs" aria-label="Where you are">
-              <button className="crumb-root" onClick={() => setTab('dashboard')}>{currentServer || '…'}</button>
-              <span className="crumb-sep">/</span>
-              <h1>{current || '…'}</h1>
-              {dbs && current === dbs.primary && <span className="tag">configured</span>}
+              {onDbPage ? (
+                <>
+                  <button className="crumb-root" onClick={() => setTab('dashboard')} title="Back to the databases (Esc)">← {currentServer || '…'}</button>
+                  <span className="crumb-sep">/</span>
+                  <h1>{current || '…'}</h1>
+                  {dbs && current === dbs.primary && <span className="tag">configured</span>}
+                </>
+              ) : (
+                <>
+                  <h1>{currentServer || '…'}</h1>
+                  {currentServer === home && <span className="tag">home</span>}
+                </>
+              )}
             </div>
           )}
           <span className="spacer" />
-          {!title && (
+          {onDbPage && (
             <label className="toggle">
-              Database
+              Switch to
               <select value={current} onChange={(e) => pickDb(e.target.value)}>
                 {!dbs && <option value="">…</option>}
                 {dbs?.databases.filter((d) => d.accessible).map((d) => (
@@ -181,15 +191,6 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           )}
         </header>
 
-        {!title && (
-          <nav className="view-tabs tabs" aria-label="Views">
-            <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => setTab('dashboard')}>Databases</button>
-            <button className={tab !== 'dashboard' ? 'active' : ''} onClick={() => { if (tab === 'dashboard') setTab('replication') }} title="Replication, tables, sessions and settings">
-              {current || 'Database'}
-            </button>
-          </nav>
-        )}
-
         <div className="content">
           {panel === 'instances' ? <Instances me={me} environments={environments ?? []} />
             : panel === 'registry' ? <Registry />
@@ -198,7 +199,6 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
-                onBack={() => setTab('dashboard')}
                 section={tab === 'dashboard' || tab === 'info' ? 'replication' : tab} onSection={(s: Section) => setTab(s)} />
             )} />}
         </div>
@@ -208,10 +208,8 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             <span className="seg bad-text"><span className="dot bad" /> disconnected: {statusErr}</span>
           ) : status && p ? (
             <>
-              <span className="seg"><span className="live-dot" /> connected</span>
-              <span className="seg"><b>{currentServer}</b> / <b>{dbName}</b></span>
-              <span className="seg">PostgreSQL {status.server.version}</span>
-              <span className="seg">pool <b>{p.name}</b> <Meter used={p.active} max={p.maximumPoolSize} /> active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}</span>
+              <span className="seg"><span className="live-dot" /> connected to <b>{dbName}</b></span>
+              <span className="seg" title={`Hikari pool ${p.name}`}>pool <Meter used={p.active} max={p.maximumPoolSize} /> active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}</span>
               <span className="seg">{p.readOnly ? 'read-only' : 'read-write'}</span>
             </>
           ) : (
