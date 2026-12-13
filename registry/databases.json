@@ -6,6 +6,7 @@
     {"app": "red-skull", "env": "dev", "url": "http://red-skull-pgaas-agent.infra-dev.svc.cluster.local:8080"},
     {"app": "eds", "env": "dev", "url": "http://eds-pgaas-agent.product-dev.svc.cluster.local:8080"},
     {"app": "ers", "env": "dev", "url": "http://ers-pgaas-agent.product-dev.svc.cluster.local:8080"},
-    {"app": "falcon", "env": "dev", "url": "http://falcon-pgaas-agent.product-dev.svc.cluster.local:8080"}
+    {"app": "falcon", "env": "dev", "url": "http://falcon-pgaas-agent.product-dev.svc.cluster.local:8080"},
+    {"app": "hawkeye", "env": "dev", "url": "http://hawkeye-pgaas-agent.infra-dev.svc.cluster.local:8080"}
   ]
 }
