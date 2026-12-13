@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.3.0 — 2026-12-13
+
+- **Registry: `hawkeye/dev`.** Hawkeye (Kafka console) gets `hawkeye-dev-host-request-db` for its users and sign-in
+  history, delivered to `hawkeye-pgaas-agent` in infra-dev.
+
 ## 1.2.0 — 2026-12-13
 
 - **Managed databases and Registry are one screen.** Every database PGaas manages is in one table, matched by name:
