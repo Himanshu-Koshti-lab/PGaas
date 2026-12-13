@@ -11,6 +11,10 @@
   database** opens the create form only when needed; the new row opens once created. The **Registry** sidebar item
   is gone. No API changes.
 
+- **Replication in the database overview.** A database page shows its leader and standby right under its owner, size,
+  connections and the other facts, instead of in a tab of its own. The tabs are now **Server & pool** (opens first),
+  **Tables**, **Sessions**, **Settings**. Older `#replication` and `#info` links open Server & pool.
+
 - **Dashboard revamp: each fact shown once.** The five totals tiles and the server card are now one **server header**:
   address, login, Postgres version, uptime and replication on one line, then connections, databases, size, cache hit
   and commits (with rollbacks and deadlocks). The database cards are now one **sortable table**, one row per database,

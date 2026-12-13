@@ -9,7 +9,14 @@ import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { Sidebar, type Panel } from './Sidebar'
 
-const VIEWS: View[] = ['dashboard', 'info', ...SECTIONS.map(([id]) => id)]
+const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
+
+/** The view in the URL hash; older #info and #replication links open Server & pool, which holds what they showed. */
+function viewFromHash(): View {
+  const h = window.location.hash.slice(1)
+  if (h === 'info' || h === 'replication') return 'server'
+  return VIEWS.find((v) => v === h) ?? 'dashboard'
+}
 
 const POLL_MS = 3000
 
@@ -47,7 +54,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const [panel, setPanel] = useState<Panel>('console')
   const toggle = (p: Panel) => setPanel((open) => (open === p ? 'console' : p))
   // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
-  const [tab, setTab] = useState<View>(() => VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
+  const [tab, setTab] = useState<View>(() => viewFromHash())
   // Selected server and database; undefined = the configured ones. Kept in the URL as ?server=&db=.
   const [server, setServer] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('server') ?? undefined)
   const [db, setDb] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('db') ?? undefined)
@@ -110,9 +117,9 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     if (open) setTab(open)
   }
 
-  // Follow #info / #tables when the hash changes (links, back and forward).
+  // Follow #server / #tables / … when the hash changes (links, back and forward).
   useEffect(() => {
-    const onHash = () => setTab(VIEWS.find((v) => `#${v}` === window.location.hash) ?? 'dashboard')
+    const onHash = () => setTab(viewFromHash())
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -196,7 +203,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
-                section={tab === 'dashboard' || tab === 'info' ? 'replication' : tab} onSection={(s: Section) => setTab(s)} />
+                section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />
             )} />}
         </div>
 
