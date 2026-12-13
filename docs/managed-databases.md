@@ -3,7 +3,21 @@
 How admins create, wipe and delete PostgreSQL databases with PGaas, in the UI or through the API. To let apps ask
 for their own database instead, see [registry.md](registry.md).
 
-![Managed databases: create, list, connection details, wipe and delete](screenshots/managed-databases.png)
+![Managed databases: one list of admin and registry databases, a row open](screenshots/managed-databases.png)
+
+## The screen
+
+**Managed databases** in the sidebar (admins only) lists every database PGaas manages in one table: the ones admins
+create here and the ones apps ask for through the [registry](registry.md). Each row shows the database, app, env, its
+**source** (`registry`, or `admin · <login>`), status, and for registry apps the token and the credential delivery.
+
+- **Filter** with **All / Registry / Created by admins / Needs attention** (failed, delivery failed, or no token yet),
+  and **search** by database, app, env or login.
+- **Click a row** to open it: **Connection** (endpoint, laptop endpoint, username, password hidden until **show**,
+  JDBC URL, each with **copy**), **Registry** (where credentials go, token, delivery, with **New token**, **Revoke
+  token** and **Resend credentials**) and the **Danger zone** (wipe, delete).
+- The line above the table says where the registry was read from and when, with **⟳ sync now**, and any entries it
+  had to skip.
 
 ## Turning it on
 
@@ -16,7 +30,7 @@ In kind, `make deploy` sets all of this up on the cluster's own Postgres, with t
 
 ## Creating a database
 
-Open **Managed databases** in the sidebar (admins only). Enter an app name and pick an environment. The database and
+Click **+ New database**, enter an app name and pick an environment. The new database's row opens once it is created. The database and
 its owner login get the same name:
 
 ```
@@ -27,13 +41,13 @@ its owner login get the same name:
 - Asking again for the same app and environment returns the existing database, and retries it if it failed.
 - Each database starts with `CONNECT` revoked from everyone else.
 - The environments come from `PGAAS_PROVISIONING_ENVIRONMENTS` (default `dev,qa,stage,prod`).
-- The list shows every managed database, who created it, and its connection details: endpoint, login, password and JDBC URL.
 - With `PGAAS_PROVISIONING_MONITOR_ROLE` set (for example `pgaas_reader`), each new database grants that login
   `CONNECT`, so the dashboard can watch it.
 
 ## Wiping and deleting
 
-Both are admin-only. You must type the database name to confirm, and anyone still connected is disconnected.
+Both are admin-only, in the open row's **Danger zone**. You type the database name to confirm (the button stays off
+until it matches), and anyone still connected is disconnected.
 **There is no undo**, so take a backup first if the data matters. PGaas logs who did it.
 
 | Action | What happens |

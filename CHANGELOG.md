@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Managed databases and Registry are one screen.** Every database PGaas manages is in one table, matched by name:
+  the ones admins create and the ones apps ask for through the registry, each with its source (`registry` or
+  `admin · <login>`), status, token and delivery. **Filter** (All / Registry / Created by admins / Needs attention)
+  and **search** narrow it. **Click a row** to open its connection (password hidden until **show**, **copy** on every
+  value), its registry token and delivery (**New token**, **Revoke token**, **Resend credentials**) and a **Danger
+  zone** where wipe and delete are confirmed by typing the name inline instead of in a browser prompt. **+ New
+  database** opens the create form only when needed; the new row opens once created. The **Registry** sidebar item
+  is gone. No API changes.
+
 - **Dashboard revamp: each fact shown once.** The five totals tiles and the server card are now one **server header**:
   address, login, Postgres version, uptime and replication on one line, then connections, databases, size, cache hit
   and commits (with rollbacks and deadlocks). The database cards are now one **sortable table**, one row per database,
