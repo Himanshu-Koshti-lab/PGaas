@@ -18,7 +18,7 @@ flowchart TD
     A["App team opens a PR in PGaas:<br/>add {app, env, url} to registry/databases.json"] --> B{"PR reviewed<br/>and merged?"}
     B -- no --> A
     B -- yes --> C["PGaas reads the registry<br/>(every 2 min, or 'sync now')"]
-    C --> D["PGaas admin: Registry screen →<br/>issue token for app/env"]
+    C --> D["PGaas admin: Managed databases →<br/>open the app's row → Issue token"]
     D --> E["App team stores the token once<br/>in a Secret: make pgaas-token"]
     E --> F["App team deploys:<br/>make deploy<br/>(app + pgaas-agent)"]
     F --> G(["Runs by itself from here:<br/>see section 2"])
@@ -123,7 +123,7 @@ Where to look:
 | App pods in `CreateContainerConfigError` | the Secret is not there yet: `kubectl -n <ns> logs deploy/<app>-pgaas-agent` |
 | Agent log: `PGaas answered 403 … not in registry` | the registry PR is not merged, or PGaas has not read it yet (**sync now**) |
 | Agent log: `PGaas answered 401` | wrong or revoked token: issue a new one, `make pgaas-token` |
-| Registry screen: delivery `Failed` | the agent was not reachable or answered an error; **resend** after fixing it |
+| Managed databases: delivery `Failed` | the agent was not reachable or answered an error; open the row and **Resend credentials** after fixing it |
 
 ## 5. Benefits
 

@@ -3,14 +3,14 @@ import type { Me, ServerSummary } from './api'
 import { Meter } from './Meter'
 import { ThemeSwitch } from './theme'
 
-export type Panel = 'console' | 'instances' | 'registry' | 'users' | 'account'
+export type Panel = 'console' | 'instances' | 'users' | 'account'
 
 interface Props {
   me: Me
   servers: ServerSummary[] | null
   current: string
   panel: Panel
-  /** Managed databases and Registry need provisioning on. */
+  /** Managed databases (with the registry) needs provisioning on. */
   provisioning: boolean
   onServer: (id: string) => void
   onPanel: (panel: Panel) => void
@@ -69,7 +69,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
         {admin && (
           <nav className="sb-links" aria-label="Admin">
             {provisioning && <RailItem glyph="◫" label="Managed databases" active={panel === 'instances'} onClick={() => onPanel('instances')} />}
-            {provisioning && <RailItem glyph="☰" label="Registry" active={panel === 'registry'} onClick={() => onPanel('registry')} />}
             <RailItem glyph="◉" label="Users" active={panel === 'users'} onClick={() => onPanel('users')} />
           </nav>
         )}
@@ -132,7 +131,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
           <div className="sb-section"><span>Admin</span></div>
           <nav className="sb-links" aria-label="Admin">
             {provisioning && <NavItem glyph="◫" label="Managed databases" active={panel === 'instances'} onClick={() => onPanel('instances')} />}
-            {provisioning && <NavItem glyph="☰" label="Registry" active={panel === 'registry'} onClick={() => onPanel('registry')} />}
             <NavItem glyph="◉" label="Users" active={panel === 'users'} onClick={() => onPanel('users')} />
           </nav>
         </>
@@ -146,7 +144,7 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
               {me.username}
               <span className={`tag${admin ? ' admin' : ''}`}>{me.role}</span>
             </div>
-            <div className="sb-user-cap">{admin ? 'Users, registry & managed databases' : 'Read-only dashboards'}</div>
+            <div className="sb-user-cap">{admin ? 'Users & managed databases' : 'Read-only dashboards'}</div>
           </div>
         </div>
         <ThemeSwitch />

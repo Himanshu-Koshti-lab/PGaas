@@ -3,9 +3,8 @@ import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary,
 import { DashboardTab, type View } from './Dashboard'
 import { DatabasePage, SECTIONS, type Section } from './DatabasePage'
 import { type Target } from './Explorer'
-import { Instances } from './Instances'
+import { ManagedDatabases } from './ManagedDatabases'
 import { Login } from './Login'
-import { Registry } from './Registry'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { Sidebar, type Panel } from './Sidebar'
@@ -35,8 +34,7 @@ export default function App() {
 /** Title and one-line description of each screen that replaces the console. */
 const PANEL_TITLES: Record<Panel, [string, string] | null> = {
   console: null,
-  instances: ['Managed databases', 'Admins create databases here; apps get theirs from the registry'],
-  registry: ['Registry', 'Apps that may ask PGaas for a database, and their tokens'],
+  instances: ['Managed databases', 'Created here by admins, or asked for by apps in the registry'],
   users: ['Users', 'Logins and roles'],
   account: ['Account', 'Your password'],
 }
@@ -192,8 +190,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         </header>
 
         <div className="content">
-          {panel === 'instances' ? <Instances me={me} environments={environments ?? []} />
-            : panel === 'registry' ? <Registry />
+          {panel === 'instances' ? <ManagedDatabases me={me} environments={environments ?? []} />
             : panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
             : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
