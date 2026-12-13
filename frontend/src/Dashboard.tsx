@@ -8,8 +8,8 @@ import { Meter } from './Meter'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
 
-/** The Databases list, or one database's tab (#replication, #tables, …); 'info' is the older link for Replication. */
-export type View = 'dashboard' | 'info' | Section
+/** The Databases list, or one database's tab (#server, #tables, …); older #info and #replication links open Server & pool. */
+export type View = 'dashboard' | 'info' | 'replication' | Section
 
 function cacheTone(pct: unknown) {
   if (typeof pct !== 'number') return 'dim'
@@ -154,7 +154,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
         <>
           <div className="section-head">
             <h2>Databases</h2>
-            <span className="muted small">click a row for replication, tables, sessions and settings</span>
+            <span className="muted small">click a row for replication, server & pool, tables, sessions and settings</span>
             <span className="spacer" />
             <Toolbar at={detail.at} onReload={() => { servers.reload(); detail.reload() }} />
           </div>
@@ -163,7 +163,7 @@ export function DashboardTab({ server, db, view, onDb, onView, detail: viewBody 
           {dbs && (
             <DataGrid columns={columns(dbs)} rows={visible} rowKey={(d: Row) => String(d.name)}
               selected={currentDb ?? null} footer={false} empty="(no databases PGaas may open)"
-              onSelect={(d) => { onDb(String(d.name)); onView('replication') }} />
+              onSelect={(d) => { onDb(String(d.name)); onView('server') }} />
           )}
         </>
       )}

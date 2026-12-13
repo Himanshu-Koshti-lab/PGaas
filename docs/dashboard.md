@@ -16,7 +16,7 @@ What each part of the PGaas screen shows, and how to move around it.
 page, **← server** in the top bar or **Esc** goes back to the databases; **Esc** also closes an admin screen.
 
 **Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab
-(`#replication`, `#tables`, …), so you can share a link to any view.
+(`#server`, `#tables`, …), so you can share a link to any view.
 
 **Theme:** the **Dark / Light** switch is in the sidebar and on the login page. The light theme uses soft blue-grey
 surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas follows your system setting.
@@ -37,22 +37,22 @@ first time you select it; see [configuration](configuration.md#monitored-server-
 
 ![Database page](screenshots/database-page.png)
 
-Clicking a database's row opens that database: an overview on top, then **tabs**, one shown at a time. The top bar
+Clicking a database's row opens that database: an overview on top with its replication, then **tabs**, one shown at a time. The top bar
 names it (`← server / database`); **← server** or **Esc** goes back, and **Switch to** opens another database on the same tab. Each tab refreshes
-in the background (pool every 2 s; server, sessions and replication every 5 s; tables every 10 s), and **↻ refresh**
-reloads it now.
+in the background (pool every 2 s; server and sessions every 5 s; tables every 10 s), and **↻ refresh** reloads it
+now. Replication in the overview refreshes every 5 s.
 
 | Part | Shows |
 |---|---|
 | **Overview** | An ASCII database icon, owner, size, connections, cache hit rate, encoding and temp space used, commits/rollbacks, rows inserted/updated/deleted and deadlocks |
-| **Replication** tab | Where the database lives: the **leader** (green ASCII cylinder, `R / W`, serves reads and writes, apps connect here) and each **standby** (blue, `R / O`, keeps a full copy, failover only), joined by the WAL stream. For a standby: state (`streaming`), mode (`async`/`sync`), lag (bytes not yet replayed) and how long it has been following. After a failover the two swap within seconds. A server without standbys shows a single instance. Read from the instance PGaas is connected to (`pg_stat_replication`); names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover) |
+| **Replication** (in the overview) | Where the database lives: the **leader** (green ASCII cylinder, `R / W`, serves reads and writes, apps connect here) and each **standby** (blue, `R / O`, keeps a full copy, failover only), joined by the WAL stream. For a standby: state (`streaming`), mode (`async`/`sync`), lag (bytes not yet replayed) and how long it has been following. After a failover the two swap within seconds. A server without standbys shows a single instance. Read from the instance PGaas is connected to (`pg_stat_replication`); names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover) |
+| **Server & pool** tab (first) | Server: name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone. Pool: name and type, active / idle / total out of the maximum, waiting threads, sizes, timeouts, JDBC URL |
 | **Tables** tab | See below |
 | **Sessions** tab | Other clients' sessions on this database, from `pg_stat_activity` |
-| **Server & pool** tab | Server: name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone. Pool: name and type, active / idle / total out of the maximum, waiting threads, sizes, timeouts, JDBC URL |
 | **Settings** tab | Key settings from `pg_settings` |
 
-Links: the URL holds the database and the tab, `?db=<name>#replication` (or `#tables`, `#sessions`, `#server`,
-`#settings`), so any tab can be shared. Older `#info` links open Replication.
+Links: the URL holds the database and the tab, `?db=<name>#server` (or `#tables`, `#sessions`, `#settings`), so
+any tab can be shared. Older `#info` and `#replication` links open Server & pool.
 
 ### Tables
 

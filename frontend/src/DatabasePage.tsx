@@ -11,13 +11,13 @@ const DB_ART = String.raw` .------.
 |        |
  '------'`
 
-export type Section = 'replication' | 'tables' | 'sessions' | 'server' | 'settings'
+export type Section = 'server' | 'tables' | 'sessions' | 'settings'
 
+/** Tabs under the overview, in order; the first one opens by default. */
 export const SECTIONS: [Section, string][] = [
-  ['replication', 'Replication'],
+  ['server', 'Server & pool'],
   ['tables', 'Tables'],
   ['sessions', 'Sessions'],
-  ['server', 'Server & pool'],
   ['settings', 'Settings'],
 ]
 
@@ -35,8 +35,8 @@ interface Props {
 }
 
 /**
- * One database, opened by clicking its row: an overview with its ASCII icon on top, then one tab at a time:
- * Replication (leader and standby), Tables (schema and recent operations), Sessions, Server & pool, Settings.
+ * One database, opened by clicking its row: an overview on top (its facts, then where it lives: leader and standby),
+ * then one tab at a time: Server & pool, Tables (schema and recent operations), Sessions, Settings.
  */
 export function DatabasePage({ scope, name, info, selected, onSelect, section, onSection }: Props) {
   const live = useInfo(scope)
@@ -61,6 +61,12 @@ export function DatabasePage({ scope, name, info, selected, onSelect, section, o
             </dl>
           ) : <p className="muted loading">reading database<span className="cursor" /></p>}
         </div>
+        <div className="hero-repl">
+          <div className="hero-repl-label">Replication</div>
+          {info?.replication
+            ? <ReplicationDiagram r={info.replication} db={name} />
+            : <p className="muted loading">reading replication<span className="cursor" /></p>}
+        </div>
       </section>
 
       <section className="card db-tabs-card">
@@ -73,9 +79,6 @@ export function DatabasePage({ scope, name, info, selected, onSelect, section, o
           {section !== 'tables' && <Toolbar at={live.pool.at} onReload={live.reload} />}
         </nav>
         <div className="card-body db-tab-body" role="tabpanel" aria-label={label}>
-          {section === 'replication' && (info?.replication
-            ? <ReplicationDiagram r={info.replication} db={name} />
-            : <p className="muted loading">reading replication<span className="cursor" /></p>)}
           {section === 'tables' && <>
             <p className="muted small tab-hint">Click a table for its columns, indexes and recent operations.</p>
             <TablesTab scope={scope} selected={selected} onSelect={onSelect} />
