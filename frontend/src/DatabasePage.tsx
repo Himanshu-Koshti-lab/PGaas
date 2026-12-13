@@ -29,17 +29,16 @@ interface Props {
   info: DashboardData | null
   selected: Target | null
   onSelect: (t: Target) => void
-  onBack: () => void
   /** The open tab, kept in the URL hash (#replication, #tables, …). */
   section: Section
   onSection: (s: Section) => void
 }
 
 /**
- * One database, opened by clicking its card: an overview with its ASCII icon on top, then one tab at a time:
+ * One database, opened by clicking its row: an overview with its ASCII icon on top, then one tab at a time:
  * Replication (leader and standby), Tables (schema and recent operations), Sessions, Server & pool, Settings.
  */
-export function DatabasePage({ scope, name, info, selected, onSelect, onBack, section, onSection }: Props) {
+export function DatabasePage({ scope, name, info, selected, onSelect, section, onSection }: Props) {
   const live = useInfo(scope)
   const row = info?.databases.find((d) => String(d.name) === name)
   const conns = Number(row?.connections ?? 0)
@@ -49,18 +48,13 @@ export function DatabasePage({ scope, name, info, selected, onSelect, onBack, se
       <section className="card db-hero">
         <pre className="db-art hero-art" aria-hidden="true">{DB_ART}</pre>
         <div className="hero-main">
-          <div className="hero-title">
-            <button className="act" onClick={onBack} title="Back to all databases (Esc)">← Databases</button>
-            <h2>{name}</h2>
-            {info && name === info.primary && <span className="tag">configured</span>}
-          </div>
           {row ? (
             <dl className="facts hero-facts">
               <div><dt>owner</dt><dd>{String(row.owner)}</dd></div>
               <div><dt>size</dt><dd>{String(row.size) || '—'}</dd></div>
               <div><dt>connections</dt><dd className="meter-cell"><Meter used={conns} max={info?.server.max_connections ?? 0} /> {conns}{Number(row.connection_limit) >= 0 ? ` / ${row.connection_limit}` : ''}</dd></div>
               <div><dt>cache hit</dt><dd>{row.cache_hit_pct == null ? '—' : `${row.cache_hit_pct}%`}</dd></div>
-              <div><dt>encoding</dt><dd>{String(row.encoding)}</dd></div>
+              <div><dt>encoding · temp used</dt><dd>{String(row.encoding)} · {String(row.temp_used)}</dd></div>
               <div><dt>commits / rollbacks</dt><dd>{n(row.commits)} / {n(row.rollbacks)}</dd></div>
               <div><dt>rows ins / upd / del</dt><dd>{n(row.rows_inserted)} / {n(row.rows_updated)} / {n(row.rows_deleted)}</dd></div>
               <div><dt>deadlocks</dt><dd className={Number(row.deadlocks) > 0 ? 'red' : ''}>{n(row.deadlocks)}</dd></div>

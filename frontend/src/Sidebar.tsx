@@ -106,7 +106,7 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
           const active = panel === 'console' && s.id === current
           return (
             <button key={s.id} className={`srv-item${active ? ' active' : ''}${isUp ? '' : ' down'}`}
-              onClick={() => onServer(s.id)} title={isUp ? `${s.address} · ${s.database}` : s.error}
+              onClick={() => onServer(s.id)} title={isUp ? `${s.address} · PostgreSQL ${s.version}` : s.error}
               aria-current={active ? 'true' : undefined}>
               <span className="srv-line">
                 <span className={`dot ${isUp ? 'ok' : 'bad'}`} />
@@ -118,7 +118,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
                 <span className="srv-sub">
                   <Meter used={s.connections ?? 0} max={s.max_connections ?? 0} />
                   <span>{s.connections}/{s.max_connections}</span>
-                  <span className="faint">PG {s.version}</span>
                 </span>
               ) : (
                 <span className="srv-sub bad-text ellipsis">{s.error}</span>
