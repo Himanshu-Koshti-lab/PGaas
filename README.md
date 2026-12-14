@@ -14,6 +14,8 @@ or automatically from a registry.
 |---|---|
 | ![Tables with their schema](docs/screenshots/tab-tables.png) | ![The dashboard in the light theme](docs/screenshots/light-theme.png) |
 
+See all 10 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+
 ## Run it
 
 ### On your machine
