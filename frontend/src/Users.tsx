@@ -60,9 +60,11 @@ export function Users({ me }: { me: Me }) {
             <tbody>
               {rows.map((u) => (
                 <tr key={u.username}>
-                  <td className="cyan">{u.username}{u.username === me.username && <span className="dim"> (you)</span>}</td>
+                  <td className="cyan">{u.username}{u.username === me.username && <span className="dim"> (you)</span>}
+                    {u.heimdall && <span className="tag" title="Signs in with Heimdall: no password here, role from the Heimdall lists">Heimdall</span>}</td>
                   <td>
-                    <select value={u.role} disabled={pending} aria-label={`Role of ${u.username}`}
+                    <select value={u.role} disabled={pending || u.heimdall}
+                      title={u.heimdall ? "Set by the server's Heimdall admin and viewer lists" : undefined} aria-label={`Role of ${u.username}`}
                       onChange={(e) => void run(() => users.setRole(u.username, e.target.value as Role),
                         `${u.username} is now ${e.target.value}.`)}>
                       <option value="viewer">viewer</option>
@@ -72,7 +74,7 @@ export function Users({ me }: { me: Me }) {
                   <td>{u.locked ? <span className="red">locked</span> : <span className="green">active</span>}</td>
                   <td className="dim">{new Date(u.createdAt).toLocaleString()}</td>
                   <td className="row-actions">
-                    <button disabled={pending} onClick={() => reset(u.username)}>reset password</button>
+                    {!u.heimdall && <button disabled={pending} onClick={() => reset(u.username)}>reset password</button>}
                     {u.username !== me.username &&
                       <button disabled={pending} className="danger" onClick={() => remove(u.username)}>delete</button>}
                   </td>
@@ -134,6 +136,15 @@ export function Account({ me }: { me: Me }) {
       setPending(false)
     }
   }
+
+  if (me.provider === 'heimdall')
+    return (
+      <section className="tab-body users">
+        <p className="note dim">Signed in as <b className="cyan">{me.username}</b> ({me.role}) with Heimdall.</p>
+        <p className="dim">There is no PGaas password for this login: change your password at Heimdall. Your role comes from
+          the Heimdall lists on the PGaas server.</p>
+      </section>
+    )
 
   return (
     <section className="tab-body users">

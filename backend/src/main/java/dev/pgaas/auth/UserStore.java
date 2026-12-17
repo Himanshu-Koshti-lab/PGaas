@@ -32,7 +32,8 @@ public class UserStore implements UserDetailsService {
 
     public enum Role { viewer, admin }
 
-    public record User(String username, Role role, OffsetDateTime createdAt, boolean locked) {}
+    /** {@code heimdall}: signs in with Heimdall, has no password, and gets its role from the Heimdall lists. */
+    public record User(String username, Role role, OffsetDateTime createdAt, boolean locked, boolean heimdall) {}
 
     private final MetadataDb db;
     private final Environment env;
@@ -65,6 +66,9 @@ public class UserStore implements UserDetailsService {
                         last_seen timestamptz NOT NULL DEFAULT now()
                     )""");
             jdbc.execute("CREATE INDEX IF NOT EXISTS pgaas_sessions_username ON pgaas_sessions (username)");
+            // Sign in with Heimdall: a login for a Heimdall account (its id here) has no password; its
+            // password_hash is '!', which no bcrypt check matches.
+            jdbc.execute("ALTER TABLE pgaas_users ADD COLUMN IF NOT EXISTS heimdall_sub text UNIQUE");
             Integer users = jdbc.queryForObject("SELECT count(*) FROM pgaas_users", Integer.class);
             if (users != null && users > 0) return;
             String username = env.getProperty("pgaas.auth.admin-username", "admin");
@@ -88,11 +92,13 @@ public class UserStore implements UserDetailsService {
             return Optional.empty();
         }
         var rows = db.jdbc().query("""
-                SELECT password_hash, role, created_at, coalesce(locked_until > now(), false) AS locked
+                SELECT password_hash, role, created_at, coalesce(locked_until > now(), false) AS locked,
+                       heimdall_sub IS NOT NULL AS heimdall
                 FROM pgaas_users WHERE username = ?""",
                 (rs, i) -> new Object[] {rs.getString(1), new User(username, Role.valueOf(rs.getString(2)),
-                        rs.getObject(3, OffsetDateTime.class), rs.getBoolean(4))}, username);
-        if (rows.isEmpty()) {
+                        rs.getObject(3, OffsetDateTime.class), rs.getBoolean(4), rs.getBoolean(5))}, username);
+        // A Heimdall login has no password: not found, and not a failure to count.
+        if (rows.isEmpty() || ((User) rows.getFirst()[1]).heimdall()) {
             encoder.matches(password, dummyHash);
             return Optional.empty();
         }
@@ -116,16 +122,58 @@ public class UserStore implements UserDetailsService {
     /** Whether the password is this user's, without counting a failure or touching a lock. For dev quick-login. */
     public boolean matches(String username, String password) {
         if (username == null || password == null || password.isEmpty() || !fits(password)) return false;
-        var hashes = db.jdbc().queryForList("SELECT password_hash FROM pgaas_users WHERE username = ?", String.class, username);
+        var hashes = db.jdbc().queryForList(
+                "SELECT password_hash FROM pgaas_users WHERE username = ? AND heimdall_sub IS NULL", String.class, username);
         return !hashes.isEmpty() && encoder.matches(password, hashes.getFirst());
+    }
+
+    public boolean isHeimdall(String username) {
+        return Boolean.TRUE.equals(db.jdbc().query(
+                "SELECT heimdall_sub IS NOT NULL FROM pgaas_users WHERE username = ?",
+                rs -> rs.next() && rs.getBoolean(1), username));
+    }
+
+    /**
+     * The login of a Heimdall account that is on the admin or viewer list, with that role (set again at every
+     * sign-in, so a change of list takes effect at the next one). Created at its first sign-in, named after its email
+     * (else its Heimdall username, else its id). Refused (409) when a password login already has that name.
+     */
+    public String heimdallSignIn(String sub, String email, String preferredUsername, Role role) {
+        String[] name = new String[1];
+        db.locked(LOCK, jdbc -> {
+            var existing = jdbc.queryForList("SELECT username FROM pgaas_users WHERE heimdall_sub = ?", String.class, sub);
+            if (!existing.isEmpty()) {
+                jdbc.update("UPDATE pgaas_users SET role = ?, failed_logins = 0, locked_until = NULL WHERE heimdall_sub = ?",
+                        role.name(), sub);
+                name[0] = existing.getFirst();
+                return;
+            }
+            String wanted = (email != null && !email.isBlank() ? email
+                    : preferredUsername != null && !preferredUsername.isBlank() ? preferredUsername : sub)
+                    .trim().toLowerCase(java.util.Locale.ROOT);
+            int added = jdbc.update("""
+                    INSERT INTO pgaas_users (username, password_hash, role, heimdall_sub) VALUES (?, '!', ?, ?)
+                    ON CONFLICT (username) DO NOTHING""", wanted, role.name(), sub);
+            if (added == 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "A password login named " + wanted + " already exists");
+            }
+            name[0] = wanted;
+        });
+        return name[0];
+    }
+
+    /** A Heimdall account that is no longer on the lists: its login and sessions go, if it had one. */
+    public void forgetHeimdall(String sub) {
+        db.jdbc().update("DELETE FROM pgaas_users WHERE heimdall_sub = ?", sub); // sessions cascade
     }
 
     public List<User> list() {
         return db.jdbc().query("""
-                SELECT username, role, created_at, coalesce(locked_until > now(), false) AS locked
+                SELECT username, role, created_at, coalesce(locked_until > now(), false) AS locked,
+                       heimdall_sub IS NOT NULL AS heimdall
                 FROM pgaas_users ORDER BY username""",
                 (rs, i) -> new User(rs.getString(1), Role.valueOf(rs.getString(2)),
-                        rs.getObject(3, OffsetDateTime.class), rs.getBoolean(4)));
+                        rs.getObject(3, OffsetDateTime.class), rs.getBoolean(4), rs.getBoolean(5)));
     }
 
     public void create(String username, String password, Role role) {
@@ -141,6 +189,7 @@ public class UserStore implements UserDetailsService {
     /** Sets a new password, unlocks the account and signs the user out everywhere. */
     public void setPassword(String username, String password) {
         checkPassword(password);
+        if (isHeimdall(username)) throw bad(username + " signs in with Heimdall: the password is set there");
         db.locked(LOCK, jdbc -> {
             int changed = jdbc.update("""
                     UPDATE pgaas_users SET password_hash = ?, failed_logins = 0, locked_until = NULL
@@ -152,6 +201,9 @@ public class UserStore implements UserDetailsService {
 
     public void setRole(String username, Role role) {
         if (role == null) throw bad("Role must be viewer or admin");
+        if (isHeimdall(username)) {
+            throw bad(username + " signs in with Heimdall: its role comes from PGAAS_HEIMDALL_ADMINS / PGAAS_HEIMDALL_VIEWERS");
+        }
         db.locked(LOCK, jdbc -> {
             if (role == Role.viewer) keepAnAdmin(jdbc, username);
             int changed = jdbc.update("UPDATE pgaas_users SET role = ? WHERE username = ?", role.name(), username);

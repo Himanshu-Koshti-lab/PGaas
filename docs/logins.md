@@ -39,6 +39,28 @@ A session ends after `PGAAS_SESSION_IDLE_MINUTES` without requests, and in any c
 sign-in (defaults in [configuration.md](configuration.md#logins-and-sessions)). Sessions are kept in the metadata
 database, so they survive restarts and work across replicas.
 
+## Sign in with Heimdall
+
+With `PGAAS_HEIMDALL_CLIENT_SECRET` set, the login page also offers **Sign in with Heimdall** (OpenID Connect,
+authorization code with PKCE, via Spring Security `oauth2Login`, which checks the ID token's signature, issuer,
+audience, nonce and expiry). Passwords keep working.
+
+- The role comes from the Heimdall account id (`sub`): `PGAAS_HEIMDALL_ADMINS` → admin, `PGAAS_HEIMDALL_VIEWERS` →
+  viewer. Any other account is refused, and the login page shows its id for an admin to add. Taking an id off the
+  lists removes its login at its next attempt.
+- The first sign-in creates a login named after the account's email, marked as a Heimdall login
+  (`pgaas_users.heimdall_sub`), with no password (`password_hash` is `!`, which no bcrypt check matches). Its role is
+  set again from the lists at every sign-in. Users shows it with a *Heimdall* tag, without role or password controls.
+  If a password login already has that name, the Heimdall sign-in is refused.
+- After the sign-in the user gets an ordinary `PGAAS_SESSION` (SameSite=Lax for this one, as it is set at the end of a
+  navigation that started at Heimdall). The sign-in in progress waits in the metadata database
+  (`pgaas_oidc_requests`, 10 minutes), so it works with more than one replica.
+- Sign out ends only the PGaas session; Heimdall asks "Continue as …?" next time.
+
+Setup: register a confidential app `pgaas` at Heimdall (My apps) with the redirect URIs
+`http://localhost:8102/login/oauth2/code/heimdall` (kind) and `http://localhost:8090/...`,
+`http://localhost:5173/...` (local), then `make heimdall-secret`.
+
 ## Dev quick login
 
 **For development only.** With `PGAAS_DEV_QUICK_LOGIN=true`, the login page lists the first admin with its password,

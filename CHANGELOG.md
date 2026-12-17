@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+- **Sign in with Heimdall** next to the password login (OpenID Connect, Spring Security oauth2Login, PKCE). On when
+  `PGAAS_HEIMDALL_CLIENT_SECRET` is set. Roles by Heimdall account id (`PGAAS_HEIMDALL_ADMINS` / `_VIEWERS`); other
+  accounts are refused with their id shown. The first sign-in creates a passwordless login named after the email
+  (`pgaas_users.heimdall_sub`); Users tags it *Heimdall*. Sign-ins in progress wait in the metadata DB
+  (`pgaas_oidc_requests`), so any replica can finish them. `GET /api/auth/options`, `provider` in `/api/auth/me`,
+  optional Secret `pgaas-heimdall`, `make heimdall-secret`.
+
 ## 1.3.0 — 2026-12-13
 
 - **Registry: `hawkeye/dev`.** Hawkeye (Kafka console) gets `hawkeye-dev-host-request-db` for its users and sign-in

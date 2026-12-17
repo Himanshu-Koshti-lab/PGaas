@@ -6,6 +6,7 @@
 #   make db-status      which Postgres pod is the leader, which the standby; make failover-test kills the leader
 #   make port-forward   open http://localhost:8102
 #   make admin-password show the first admin's password (user "admin")
+#   make heimdall-secret store PGaas's client secret at Heimdall: turns on "Sign in with Heimdall" (docs/logins.md)
 #   make db-port-forward  reach the cluster's Postgres (managed databases) on localhost:15432
 #   make agent-image    build pgaas-agent and load it into kind (apps deploy it themselves: agent/README.md)
 #   make undeploy       delete PGaas and its Postgres, data included (the shared namespace stays)
@@ -25,7 +26,7 @@ AGENT_IMAGE  := pgaas-agent:$(VERSION)
 LOCAL_PORT   ?= 8102
 DB_LOCAL_PORT ?= 15432
 
-.PHONY: image agent-image kind-load cnpg-operator secrets db-ready db-seed metadata-db provisioner-db deploy migrate-to-cnpg \
+.PHONY: heimdall-secret image agent-image kind-load cnpg-operator secrets db-ready db-seed metadata-db provisioner-db deploy migrate-to-cnpg \
         db-status failover-test db-port-forward status port-forward admin-password undeploy
 
 CNPG_VERSION := 1.31.0
@@ -169,6 +170,15 @@ db-port-forward:
 ## The first admin's password. Change it in the UI (click your name) after the first login.
 admin-password:
 	@kubectl -n $(NS) get secret pgaas-secrets -o jsonpath='{.data.PGAAS_ADMIN_PASSWORD}' | base64 -d; echo
+
+## The client secret Heimdall showed once when the app "pgaas" was registered (Heimdall → My apps).
+heimdall-secret:
+	@kubectl apply -f $(OVERLAY)/namespace.yaml >/dev/null
+	@printf "Heimdall client secret for pgaas: "; stty -echo 2>/dev/null; read secret; stty echo 2>/dev/null; echo; \
+	  test -n "$$secret" || { echo "no secret given"; exit 1; }; \
+	  kubectl -n $(NS) create secret generic pgaas-heimdall --from-literal=PGAAS_HEIMDALL_CLIENT_SECRET="$$secret" \
+	    --dry-run=client -o yaml | kubectl apply -f - >/dev/null && echo "secret/pgaas-heimdall saved"
+	@kubectl -n $(NS) rollout restart deploy/pgaas >/dev/null 2>&1 || true
 
 ## The namespace is shared with the other infra apps, so only PGaas's own objects go: the manifests, the volume
 ## (StatefulSets keep theirs), the Secret and the init scripts.

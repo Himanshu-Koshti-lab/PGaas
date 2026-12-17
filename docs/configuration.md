@@ -45,6 +45,11 @@ PGaas's own small, writable database. It holds logins, sessions, provisioning jo
 | `PGAAS_SESSION_IDLE_MINUTES` | `60` | A session ends after this long without requests |
 | `PGAAS_SESSION_MAX_HOURS` | `12` | … and at the latest this long after sign-in |
 | `PGAAS_DEV_QUICK_LOGIN` | `false` | **Development only**: show the first admin on the login page ([logins.md](logins.md#dev-quick-login)) |
+| `PGAAS_HEIMDALL_CLIENT_SECRET` | none (off) | PGaas's client secret at Heimdall. Set = **Sign in with Heimdall** next to passwords ([logins.md](logins.md#sign-in-with-heimdall)). In kind from the optional Secret `pgaas-heimdall` (`make heimdall-secret`) |
+| `PGAAS_HEIMDALL_CLIENT_ID` | `pgaas` | PGaas's client id at Heimdall |
+| `HEIMDALL_ISSUER` | `http://localhost:8196` | Heimdall's address as browsers see it, and the `iss` of its tokens |
+| `HEIMDALL_URL` | the issuer | Where PGaas itself reaches Heimdall for tokens and keys (kind: `http://heimdall.infra-dev.svc.cluster.local:8096`) |
+| `PGAAS_HEIMDALL_ADMINS` / `PGAAS_HEIMDALL_VIEWERS` | none | Heimdall account ids (`sub`), comma-separated, that sign in as admin / viewer. Other accounts are refused |
 
 ## Provisioning
 

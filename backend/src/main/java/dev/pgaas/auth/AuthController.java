@@ -30,7 +30,10 @@ class AuthController {
     // Passwords arrive only as ciphertext from /api/auth/challenge (see LoginCrypto). The plain-text field
     // names are kept so a client still sending them gets a clear 400 instead of a confusing failure.
     record Credentials(String username, String credential, String password) {}
-    record Me(String username, UserStore.Role role) {}
+    /** {@code provider}: password, or heimdall (no password to change here). */
+    record Me(String username, UserStore.Role role, String provider) {}
+    /** What the login page offers besides the password form. */
+    record Options(boolean heimdall) {}
     record PasswordChange(String current, String next, String currentPassword, String newPassword) {}
     record NewUser(String username, String credential, UserStore.Role role, String password) {}
     record NewPassword(String credential, String password) {}
@@ -45,8 +48,11 @@ class AuthController {
     private final boolean devQuickLogin;
     private final String seedUsername;
     private final String seedPassword;
+    private final HeimdallProperties heimdall;
 
-    AuthController(UserStore users, SessionStore sessions, LoginCrypto crypto, Environment env) {
+    AuthController(UserStore users, SessionStore sessions, LoginCrypto crypto, Environment env,
+            HeimdallProperties heimdall) {
+        this.heimdall = heimdall;
         this.users = users;
         this.sessions = sessions;
         this.crypto = crypto;
@@ -74,6 +80,11 @@ class AuthController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(account);
     }
 
+    @GetMapping("/api/auth/options")
+    ResponseEntity<Options> options() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Options(heimdall.enabled()));
+    }
+
     /** Sets the XSRF-TOKEN cookie the UI echoes back in X-XSRF-TOKEN on every change. */
     @GetMapping("/api/auth/csrf")
     ResponseEntity<Void> csrf(CsrfToken token) {
@@ -96,7 +107,7 @@ class AuthController {
                         "Wrong username or password, or the account is locked for a while after too many tries"));
         String token = sessions.create(user.username());
         return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie(token, cookieAge, request).toString())
-                .cacheControl(CacheControl.noStore()).body(new Me(user.username(), user.role()));
+                .cacheControl(CacheControl.noStore()).body(new Me(user.username(), user.role(), "password"));
     }
 
     @PostMapping("/api/auth/logout")
@@ -109,7 +120,8 @@ class AuthController {
 
     @GetMapping("/api/auth/me")
     ResponseEntity<Me> me(Authentication auth) {
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Me(auth.getName(), role(auth)));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new Me(auth.getName(), role(auth),
+                users.isHeimdall(auth.getName()) ? "heimdall" : "password"));
     }
 
     /** Changes your own password and signs you out on every other device. */
@@ -117,6 +129,9 @@ class AuthController {
     ResponseEntity<Void> changePassword(@RequestBody PasswordChange change, Authentication auth,
             HttpServletRequest request) {
         refusePlainText(change.currentPassword(), change.newPassword());
+        if (users.isHeimdall(auth.getName())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your password is managed by Heimdall: change it there");
+        }
         var passwords = crypto.open(change.current(), change.next());
         if (users.verify(auth.getName(), passwords.get(0)).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Current password is wrong");

@@ -41,8 +41,10 @@ All `GET`, for any signed-in user.
 | GET | `/api/auth/challenge` | public | `{publicKey, nonce, algorithm, expiresInSeconds}` |
 | POST | `/api/auth/login` | public | `{"username", "credential"}` (encrypted) |
 | GET | `/api/auth/dev-accounts` | public | Only with `PGAAS_DEV_QUICK_LOGIN`, `404` otherwise |
+| GET | `/api/auth/options` | public | `{heimdall}`: whether "Sign in with Heimdall" is on |
+| GET | `/oauth2/authorization/heimdall` | public | Starts Sign in with Heimdall (redirect); back on `/`, or `/?signin=not-allowed&sub=…`, `name-taken`, `cancelled`, `failed` |
 | POST | `/api/auth/logout` | user | |
-| GET | `/api/auth/me` | user | The signed-in user and their role |
+| GET | `/api/auth/me` | user | The signed-in user, their role and `provider` (`password` or `heimdall`) |
 | POST | `/api/auth/password` | user | `{"current", "next"}`, both encrypted with one nonce |
 | GET | `/api/users` | admin | |
 | POST | `/api/users` | admin | `{"username", "credential", "role"}` |

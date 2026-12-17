@@ -21,6 +21,20 @@ patches:
       - op: add
         path: /data/PGAAS_DEV_QUICK_LOGIN
         value: "true"
+      # Sign in with Heimdall: the issuer browsers use (its port-forward), its in-cluster address, and roles by
+      # Heimdall account id (sub): rhea.winter@admin.com is admin, nova.blake@viewer.com viewer; others are refused.
+      - op: add
+        path: /data/HEIMDALL_ISSUER
+        value: "http://localhost:8196"
+      - op: add
+        path: /data/HEIMDALL_URL
+        value: "http://heimdall.infra-dev.svc.cluster.local:8096"
+      - op: add
+        path: /data/PGAAS_HEIMDALL_ADMINS
+        value: "d2e88d69-8c14-4b96-957a-c94d840352c0"
+      - op: add
+        path: /data/PGAAS_HEIMDALL_VIEWERS
+        value: "a0b7e4d5-2335-4c35-b15c-18c3fea6a62c"
   # dev runs one replica to save memory; the base keeps two (make failover-test is about the Postgres pods).
   - target: {kind: Deployment, name: pgaas}
     patch: |-

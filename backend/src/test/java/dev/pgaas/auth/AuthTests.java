@@ -1,6 +1,7 @@
 package dev.pgaas.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,6 +50,26 @@ class AuthTests {
 
     @Autowired MockMvc mvc;
     @Autowired MetadataDb db;
+    @Autowired UserStore users;
+
+    @Test
+    void heimdallAccountsGetALoginWithoutAPassword() {
+        String name = users.heimdallSignIn("sub-rhea", "Rhea.Winter@admin.com", "rhea", UserStore.Role.admin);
+        assertThat(name).isEqualTo("rhea.winter@admin.com");
+        assertThat(users.isHeimdall(name)).isTrue();
+        assertThat(users.verify(name, "!")).isEmpty(); // no password matches, not even the marker
+        assertThat(users.matches(name, "!")).isFalse();
+        assertThatThrownBy(() -> users.setPassword(name, "a-long-enough-password"))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        // The role follows the lists at every sign-in; the name stays.
+        assertThat(users.heimdallSignIn("sub-rhea", "other@admin.com", null, UserStore.Role.viewer)).isEqualTo(name);
+        assertThat(users.list()).anyMatch(u -> u.username().equals(name) && u.heimdall() && u.role() == UserStore.Role.viewer);
+        // A password login keeps its name.
+        assertThatThrownBy(() -> users.heimdallSignIn("sub-x", "root", null, UserStore.Role.viewer))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        users.forgetHeimdall("sub-rhea");
+        assertThat(users.isHeimdall(name)).isFalse();
+    }
 
     @Test
     void everythingButLoginAndProbesNeedsASession() throws Exception {

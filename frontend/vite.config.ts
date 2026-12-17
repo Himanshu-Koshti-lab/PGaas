@@ -9,7 +9,8 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5174,
-    proxy: { '/api': target, '/actuator': target },
+    // /oauth2 and /login/oauth2: Sign in with Heimdall's start and callback are server routes, not React ones.
+    proxy: { '/api': target, '/actuator': target, '/oauth2': target, '/login/oauth2': target },
   },
   build: {
     outDir: '../backend/src/main/resources/static',
