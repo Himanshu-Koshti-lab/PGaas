@@ -82,6 +82,16 @@ pgaas:
     # admin-password) for one-tap sign-in. Never turn on where others can reach PGaas.
     dev-quick-login: ${PGAAS_DEV_QUICK_LOGIN:false}
 
+  # Sign in with Heimdall (OpenID Connect), next to the password login: on when the client secret is set. Roles by
+  # Heimdall account id (sub), comma-separated; accounts on neither list are refused. See docs/configuration.md.
+  heimdall:
+    issuer: ${HEIMDALL_ISSUER:http://localhost:8196}
+    url: ${HEIMDALL_URL:}
+    client-id: ${PGAAS_HEIMDALL_CLIENT_ID:pgaas}
+    client-secret: ${PGAAS_HEIMDALL_CLIENT_SECRET:}
+    admins: ${PGAAS_HEIMDALL_ADMINS:}
+    viewers: ${PGAAS_HEIMDALL_VIEWERS:}
+
   # Apps that may ask for a database (with provisioning on): registry/databases.json, from a file or
   # an http(s) URL such as the raw file on GitHub's main branch. Read every poll-seconds.
   registry:

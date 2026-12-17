@@ -550,6 +550,14 @@ button.danger.solid:hover:not(:disabled) { filter: brightness(1.08); color: #fff
 .login-brand { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; }
 .login-title { font-size: 21px; font-weight: 700; color: var(--strong); letter-spacing: -.2px; }
 .login-note { margin: 0; line-height: 1.5; }
+/* Sign in with Heimdall */
+.login-or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.login-or::before, .login-or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+a.button.sso { display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; border: 1px solid var(--line); border-radius: 7px; padding: 9px 13px; font-weight: 600; color: var(--text); background: var(--card2); }
+a.button.sso:hover { border-color: var(--accent-line); }
+a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
+.sso-mark { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: var(--accent-soft); color: var(--accent-text); font-size: 13px; line-height: 1; }
+.sub-id { display: block; margin-top: 8px; padding: 6px 8px; border-radius: 6px; background: var(--card2); font-size: 12px; user-select: all; word-break: break-all; }
 .field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
 .field input { padding: 9px 11px; font-size: 13.5px; color: var(--text); }
 .dev-login { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--line); padding-top: 15px; }

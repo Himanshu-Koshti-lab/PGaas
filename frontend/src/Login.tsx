@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { auth, type DevAccount, type Me } from './api'
+import { auth, HEIMDALL_SIGN_IN_URL, type DevAccount, type Me } from './api'
 import { ThemeSwitch } from './theme'
+
+/** Why the last Heimdall sign-in came back without a session (?signin=… from the server). */
+const HEIMDALL_ERRORS: Record<string, string> = {
+  cancelled: 'Sign-in was cancelled at Heimdall.',
+  'name-taken': 'A password login already has the name of your Heimdall account: ask an admin to sort it out.',
+  failed: 'Heimdall sign-in did not complete: please try again, or sign in with your password.',
+}
 
 /** The only page shown until someone signs in. */
 export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?: string }) {
@@ -10,9 +17,17 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [devAccounts, setDevAccounts] = useState<DevAccount[]>([])
+  const [heimdall, setHeimdall] = useState(false)
+  const [signin] = useState(() => {
+    const q = new URLSearchParams(window.location.search)
+    return { reason: q.get('signin'), sub: q.get('sub') }
+  })
 
   useEffect(() => {
     auth.devAccounts().then(setDevAccounts)
+    auth.options().then((o) => setHeimdall(o.heimdall))
+    // Keep the reason on screen, but not in the address bar (a reload should not show it again).
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname)
   }, [])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,7 +61,16 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
             <div className="muted small">Postgres as a Service: servers, databases and apps</div>
           </div>
         </div>
-        {notice && !error && <div className="banner warn">{notice}</div>}
+        {notice && !error && !signin.reason && <div className="banner warn">{notice}</div>}
+        {!error && signin.reason === 'not-allowed' && (
+          <div role="alert" className="banner bad">
+            Your Heimdall account has no access to PGaas yet. Ask an admin to add this id:
+            <code className="sub-id">{signin.sub}</code>
+          </div>
+        )}
+        {!error && signin.reason && signin.reason !== 'not-allowed' && (
+          <div role="alert" className="banner bad">{HEIMDALL_ERRORS[signin.reason] ?? HEIMDALL_ERRORS.failed}</div>
+        )}
         {error && <div role="alert" className="banner bad">{error}</div>}
         <label className="field">
           <span>Username</span>
@@ -58,6 +82,15 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
           <input type="password" ref={passwordRef} autoComplete="current-password" required disabled={pending} />
         </label>
         <button className="primary" type="submit" disabled={pending}>{pending ? 'Signing in…' : 'Sign in'}</button>
+        {heimdall && (
+          <>
+            <div className="login-or" aria-hidden="true"><span>or</span></div>
+            <a className="button sso" href={HEIMDALL_SIGN_IN_URL}>
+              <span className="sso-mark" aria-hidden="true">ᚺ</span>
+              Sign in with Heimdall
+            </a>
+          </>
+        )}
         <p className="muted small login-note">Ask a PGaas admin for an account. Five wrong passwords lock it for 15 minutes.</p>
         {devAccounts.length > 0 && (
           <div className="dev-login">

@@ -1,7 +1,9 @@
 package dev.pgaas.auth;
 
+import java.time.Duration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -24,7 +26,8 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, SessionStore sessions) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, SessionStore sessions, UserStore users, HeimdallProperties heimdall,
+            Environment env, DbAuthorizationRequests signInsInProgress) throws Exception {
         http
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(c -> c.spa().ignoringRequestMatchers(r -> {
@@ -38,7 +41,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new SessionAuthenticationFilter(sessions), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout", "/api/auth/dev-accounts").permitAll()
+                        .requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout", "/api/auth/dev-accounts", "/api/auth/options").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Metrics for the monitoring stack's Prometheus: no data, no secrets.
                         .requestMatchers("/actuator/prometheus").permitAll()
@@ -49,6 +52,19 @@ public class SecurityConfig {
                         .requestMatchers("/api/users", "/api/users/**", "/api/registry", "/api/registry/**", "/actuator/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll());
+        if (heimdall.enabled()) {
+            // "Sign in with Heimdall": GET /oauth2/authorization/heimdall starts it, Heimdall comes back to
+            // /login/oauth2/code/heimdall; the user lands on / with a PGaas session, or on /?signin=... otherwise.
+            boolean secureCookie = env.getProperty("pgaas.auth.secure-cookie", Boolean.class, false);
+            Duration cookieAge = Duration.ofHours(env.getProperty("pgaas.auth.session-max-hours", Integer.class, 12));
+            http.oauth2Login(o -> o.loginPage("/")
+                    // In the metadata DB, not the HTTP session: the browser may come back to another replica.
+                    .authorizationEndpoint(a -> a.authorizationRequestRepository(signInsInProgress))
+                    .clientRegistrationRepository(HeimdallSignIn.registrations(heimdall))
+                    .userInfoEndpoint(u -> u.oidcUserService(HeimdallSignIn.users(heimdall)))
+                    .successHandler(HeimdallSignIn.success(heimdall, users, sessions, secureCookie, cookieAge))
+                    .failureHandler(HeimdallSignIn.failure(users)));
+        }
         return http.build();
     }
 }

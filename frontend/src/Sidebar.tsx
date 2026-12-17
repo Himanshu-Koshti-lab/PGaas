@@ -149,7 +149,9 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
         </div>
         <ThemeSwitch />
         <div className="sb-actions">
-          <button className={panel === 'account' ? 'active' : ''} onClick={() => onPanel('account')}>Change password</button>
+          <button className={panel === 'account' ? 'active' : ''} onClick={() => onPanel('account')}>
+            {me.provider === 'heimdall' ? 'Account' : 'Change password'}
+          </button>
           <button className="sb-signout" onClick={onSignOut}>Sign out</button>
         </div>
       </div>

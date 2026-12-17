@@ -98,6 +98,9 @@ spec:
               containerPort: 8090
           envFrom:
             - configMapRef: {name: pgaas-config}
+            # PGAAS_HEIMDALL_CLIENT_SECRET: PGaas's client secret at Heimdall (`make heimdall-secret`). Optional:
+            # without it the "Sign in with Heimdall" button is hidden and only password logins work.
+            - secretRef: {name: pgaas-heimdall, optional: true}
           env:
             - name: PGAAS_DB_PASSWORD
               valueFrom: {secretKeyRef: {name: pgaas-secrets, key: PGAAS_DB_PASSWORD}}
