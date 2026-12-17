@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.4.0 — 2026-12-18
+
 ### Added
 - **Sign in with Heimdall** next to the password login (OpenID Connect, Spring Security oauth2Login, PKCE). On when
   `PGAAS_HEIMDALL_CLIENT_SECRET` is set. Roles by Heimdall account id (`PGAAS_HEIMDALL_ADMINS` / `_VIEWERS`); other

@@ -91,7 +91,7 @@ spec:
             capabilities: {drop: [ALL]}
       containers:
         - name: pgaas
-          image: pgaas:1.3.0
+          image: pgaas:1.4.0
           imagePullPolicy: IfNotPresent   # loaded into kind by `make deploy`, not pulled from a registry
           ports:
             - name: http
