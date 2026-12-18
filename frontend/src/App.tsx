@@ -7,6 +7,7 @@ import { ManagedDatabases } from './ManagedDatabases'
 import { Login } from './Login'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
+import { UserMenu } from './UserMenu'
 import { Sidebar, type Panel } from './Sidebar'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
@@ -154,7 +155,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     <div className="shell">
       <Sidebar me={me} servers={servers} current={currentServer} panel={panel} provisioning={provisioning}
         onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }}
-        onPanel={toggle} onSignOut={onSignOut} />
+        onPanel={toggle} />
 
       <main className="workspace">
         <header className="topbar">
@@ -194,6 +195,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               </select>
             </label>
           )}
+          <UserMenu me={me} onAccount={() => setPanel('account')} onSignOut={onSignOut} />
         </header>
 
         <div className="content">

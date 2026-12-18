@@ -8,7 +8,7 @@ What each part of the PGaas screen shows, and how to move around it.
 
 | Part | Shows |
 |---|---|
-| **Sidebar** | Each server with a health dot, its database count and a connection bar (or its error, if it is down); the address and Postgres version are in its tooltip. Admins also get **Managed databases** (with the registry) and **Users**. At the bottom: you, your role, the **Dark / Light** switch, **Change password** and **Sign out**. **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, the admin screens, your avatar (change password), a theme button and sign out, each named in its tooltip. **»** expands it again; the browser remembers which |
+| **Sidebar** | Each server with a health dot, its database count and a connection bar (or its error, if it is down); the address and Postgres version are in its tooltip. Admins also get **Managed databases** (with the registry) and **Users**. You, your role, the **Dark / Light** switch, **Change password** and **Sign out** are in the profile menu (your avatar, top right). **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, and the admin screens, each named in its tooltip. **»** expands it again; the browser remembers which |
 | **Top bar** | Where you are: the server's name, or `← server / database` on a database page, where a **Switch to** selector picks another database |
 | **Status bar** | Which database PGaas is connected to, its pool usage and whether the pool is read-only, refreshed every 3 s |
 
@@ -18,7 +18,9 @@ page, **← server** in the top bar or **Esc** goes back to the databases; **Esc
 **Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab
 (`#server`, `#tables`, …), so you can share a link to any view.
 
-**Theme:** the **Dark / Light** switch is in the sidebar and on the login page. The light theme uses soft blue-grey
+![Profile menu: user, role, theme, Change password, Sign out](screenshots/profile-menu.png)
+
+**Theme:** the **Dark / Light** switch is in the profile menu (your avatar, top right) and on the login page. The light theme uses soft blue-grey
 surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas follows your system setting.
 
 ## Databases

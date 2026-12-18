@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Me, ServerSummary } from './api'
 import { Meter } from './Meter'
-import { ThemeSwitch } from './theme'
 
 export type Panel = 'console' | 'instances' | 'users' | 'account'
 
@@ -14,7 +13,6 @@ interface Props {
   provisioning: boolean
   onServer: (id: string) => void
   onPanel: (panel: Panel) => void
-  onSignOut: () => void
 }
 
 const COLLAPSED_KEY = 'pgaas-sidebar-collapsed'
@@ -38,10 +36,11 @@ function useCollapsed() {
 }
 
 /**
- * Left rail: brand, the servers PGaas watches, admin screens and the signed-in user. Collapses to a narrow rail of
+ * Left rail: brand, the servers PGaas watches and admin screens (the signed-in user, theme and sign-out are in the
+ * profile menu at the top right, UserMenu). Collapses to a narrow rail of
  * icons (names in tooltips) with the « button or Ctrl+B.
  */
-export function Sidebar({ me, servers, current, panel, provisioning, onServer, onPanel, onSignOut }: Props) {
+export function Sidebar({ me, servers, current, panel, provisioning, onServer, onPanel }: Props) {
   const admin = me.role === 'admin'
   const up = servers?.filter((s) => s.status === 'up').length ?? 0
   const [collapsed, toggle] = useCollapsed()
@@ -72,14 +71,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
             <RailItem glyph="◉" label="Users" active={panel === 'users'} onClick={() => onPanel('users')} />
           </nav>
         )}
-        <div className="sb-session">
-          <button className={`avatar avatar-btn${panel === 'account' ? ' active' : ''}`} onClick={() => onPanel('account')}
-            title={`${me.username} (${me.role}): change password`} aria-label="Change password">
-            {me.username.slice(0, 1).toUpperCase()}
-          </button>
-          <ThemeSwitch compact />
-          <button className="icon-btn sb-signout" onClick={onSignOut} title="Sign out" aria-label="Sign out">⏻</button>
-        </div>
       </aside>
     )
   }
@@ -136,25 +127,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
         </>
       )}
 
-      <div className="sb-session">
-        <div className="sb-user">
-          <span className="avatar">{me.username.slice(0, 1).toUpperCase()}</span>
-          <div className="sb-user-main">
-            <div className="sb-user-name">
-              {me.username}
-              <span className={`tag${admin ? ' admin' : ''}`}>{me.role}</span>
-            </div>
-            <div className="sb-user-cap">{admin ? 'Users & managed databases' : 'Read-only dashboards'}</div>
-          </div>
-        </div>
-        <ThemeSwitch />
-        <div className="sb-actions">
-          <button className={panel === 'account' ? 'active' : ''} onClick={() => onPanel('account')}>
-            {me.provider === 'heimdall' ? 'Account' : 'Change password'}
-          </button>
-          <button className="sb-signout" onClick={onSignOut}>Sign out</button>
-        </div>
-      </div>
     </aside>
   )
 }
