@@ -7,6 +7,7 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Light theme](#light-theme)
 - [Login](#login)
 - [Managed databases](#managed-databases)
+- [Profile menu](#profile-menu)
 - [Registry](#registry)
 - [Server selected](#server-selected)
 - [Servers](#servers)
@@ -32,6 +33,10 @@ All screenshots from the `screenshots/` folder, in file order.
 ## Managed databases
 
 ![Managed databases](screenshots/managed-databases.png)
+
+## Profile menu
+
+![Profile menu](screenshots/profile-menu.png)
 
 ## Registry
 

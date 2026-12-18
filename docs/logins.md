@@ -31,7 +31,7 @@ Open **Users** in the sidebar to add logins, change their role, reset their pass
 
 - At least 12 characters, stored as bcrypt hashes.
 - Five wrong passwords in a row lock the login for 15 minutes. An admin's password reset unlocks it at once.
-- To change your own password, use **Change password** at the bottom of the sidebar.
+- To change your own password, use **Change password** in the profile menu (your avatar, top right).
 
 ## Sessions
 
