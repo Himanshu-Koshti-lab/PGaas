@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { call, type Me } from './api'
 
 // ---- API shapes -------------------------------------------------------------------------------------------------
@@ -256,7 +256,33 @@ export function CreatePanel({ me, environments, pending, run, onCreated }: {
   )
 }
 
-/** The open row: connection, registry token and delivery, and the dangerous actions. */
+/** One labelled card of the manage panel: a title bar (with optional actions), rows, and a footer for buttons. */
+function Card({ title, tone, actions, footer, children }: { title: string; tone?: 'danger'; actions?: ReactNode; footer?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={`mp-card${tone ? ` ${tone}` : ''}`}>
+      <header className="mp-head"><h4>{title}</h4><span className="spacer" />{actions}</header>
+      <div className="mp-body">{children}</div>
+      {footer && <footer className="mp-foot">{footer}</footer>}
+    </section>
+  )
+}
+
+/** One label / value row; the value may carry a copy button at the right. */
+function Field({ label, children, copy, muted }: { label: string; children: ReactNode; copy?: string; muted?: boolean }) {
+  return (
+    <div className="mp-row">
+      <span className="mp-label">{label}</span>
+      <span className={`mp-value${muted ? ' faint' : ''}`}>{children}</span>
+      <span className="mp-copy">{copy ? <CopyButton text={copy} /> : null}</span>
+    </div>
+  )
+}
+
+/**
+ * The open row's manage panel: three cards side by side, each with a title bar, label/value rows and its buttons at
+ * the bottom: Connection (credentials hidden until revealed), Registry (where credentials go, token, delivery) or who
+ * created it, and the Danger zone (wipe, delete, each confirmed by typing the name).
+ */
 export function ItemDetail({ item, pending, run, onGone }: { item: Item; pending: boolean; run: Run; onGone: () => void }) {
   const { instance, entry } = item
   const [connection, setConnection] = useState<Connection | null>(null)
@@ -286,81 +312,107 @@ export function ItemDetail({ item, pending, run, onGone }: { item: Item; pending
     if (ok) { setConfirm(null); setTyped(''); setConnection(null); if (confirm === 'delete') onGone() }
   }
   const jdbc = (endpoint: string) => `jdbc:postgresql://${endpoint}/${connection?.database}`
+  const hidden = <span className="faint">hidden</span>
 
-  return (
-    <div className="item-detail">
-      <div className="detail-cols">
-        <section>
-          <h4>Connection</h4>
-          {!instance ? <p className="muted small">No database yet: the app has not asked for it.</p>
-            : !ready ? <p className="muted small">Available once the database is Ready.</p>
-            : !connection ? <button disabled={pending} onClick={() => void reveal()}>Show connection details</button>
-            : (
-              <dl className="kv">
-                <dt>endpoint</dt><dd>{connection.endpoint} <span className="faint">in the cluster</span> <CopyButton text={connection.endpoint} /></dd>
-                {connection.externalEndpoint && <><dt>from laptop</dt><dd>{connection.externalEndpoint} <span className="faint">needs make db-port-forward</span> <CopyButton text={connection.externalEndpoint} /></dd></>}
-                <dt>username</dt><dd>{connection.username} <CopyButton text={connection.username} /></dd>
-                <dt>password</dt><dd>
-                  <span className="secret">{showPassword ? connection.password : '•'.repeat(16)}</span>
-                  <button className="mini" onClick={() => setShowPassword((s) => !s)}>{showPassword ? 'hide' : 'show'}</button>
-                  <CopyButton text={connection.password} />
-                </dd>
-                <dt>JDBC URL</dt><dd className="ellipsis-cell">{jdbc(connection.endpoint)} <CopyButton text={jdbc(connection.endpoint)} /></dd>
-                <dt />
-                <dd><button className="mini" onClick={() => { setConnection(null); setShowPassword(false) }}>hide credentials</button></dd>
-              </dl>
-            )}
-        </section>
-
-        {entry && (
-          <section>
-            <h4>Registry</h4>
-            <dl className="kv">
-              <dt>credentials go to</dt><dd className="wrap">{entry.sendsTo}</dd>
-              <dt>token</dt><dd>{entry.tokenIssuedAt
-                ? <>issued {when(entry.tokenIssuedAt)} <span className="faint">by {entry.tokenIssuedBy}</span></>
-                : <span className="warn-text">none: the app can't ask for its database yet</span>}</dd>
-              <dt>delivery</dt><dd>
-                <Pill value={entry.delivery} />
-                {entry.delivery === 'Delivered' && <span className="faint"> {when(entry.deliveredAt)}</span>}
-                {entry.deliveryError && entry.delivery !== 'Delivered' && <div className="bad-text wrap small">{entry.deliveryAttempts}× · {entry.deliveryError}</div>}
-              </dd>
-            </dl>
-            <div className="detail-actions">
-              <button disabled={pending} onClick={issue}>{entry.tokenIssuedAt ? 'New token' : 'Issue token'}</button>
-              {entry.tokenIssuedAt && <button disabled={pending} className="danger" onClick={revoke}>Revoke token</button>}
-              {entry.status && <button disabled={pending} onClick={() => void run(() => call('POST', `registry/${path}/resend`), `Sending the credentials to ${entry.sendsTo} again.`)}>Resend credentials</button>}
-            </div>
-            {token && (
-              <div className="token-box">
-                <div className="warn-text small">Shown only once. Give it to the app's team, for example as a Kubernetes Secret; the app sends it as <code>Authorization: Bearer &lt;token&gt;</code>.</div>
-                <pre className="cyan token">{token}</pre>
-                <div className="detail-actions"><CopyButton text={token} label="copy token" /><button className="mini" onClick={() => setToken(null)}>done, hide it</button></div>
-              </div>
-            )}
-          </section>
-        )}
-      </div>
-
-      {instance && instance.status !== 'Provisioning' && (
-        <section className="danger-zone">
-          <h4>Danger zone</h4>
-          {!confirm ? (
-            <div className="detail-actions">
-              {ready && <button disabled={pending} className="danger" onClick={() => setConfirm('wipe')}>Wipe data…</button>}
-              <button disabled={pending} className="danger" onClick={() => setConfirm('delete')}>Delete database…</button>
-              <span className="muted small">Wipe drops every table but keeps the database and login; delete drops all of it. Anyone connected is disconnected.</span>
-            </div>
-          ) : (
-            <form className="confirm-row" onSubmit={(e) => { e.preventDefault(); void destroy() }}>
-              <span>Type <b>{instance.database}</b> to {confirm}:</span>
-              <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} spellCheck={false} autoComplete="off" />
-              <button type="submit" className="danger solid" disabled={pending || typed.trim() !== instance.database}>{confirm === 'wipe' ? 'Wipe it' : 'Delete it'}</button>
-              <button type="button" onClick={() => { setConfirm(null); setTyped('') }}>Cancel</button>
-            </form>
+  // ---- Connection ----
+  const connectionCard = (
+    <Card
+      title="Connection"
+      actions={connection
+        ? <button className="mini" onClick={() => { setConnection(null); setShowPassword(false) }}>hide</button>
+        : <button className="mini" disabled={pending || !ready} onClick={() => void reveal()}>reveal</button>}
+    >
+      {!instance ? <p className="mp-empty">No database yet: the app has not asked for it.</p>
+        : !ready ? <p className="mp-empty">Available once the database is Ready ({instance.status}).</p>
+        : <>
+          <Field label="database" copy={instance.database}><span className="ellipsis" title={instance.database}>{instance.database}</span></Field>
+          <Field label="endpoint" copy={connection?.endpoint}>{connection ? <span className="ellipsis" title={`${connection.endpoint} (inside the cluster)`}>{connection.endpoint}</span> : hidden}</Field>
+          {(connection?.externalEndpoint || !connection) && (
+            <Field label="from laptop" copy={connection?.externalEndpoint ?? undefined}>
+              {connection ? <span className="ellipsis" title={`${connection.externalEndpoint} (needs make db-port-forward)`}>{connection.externalEndpoint}</span> : hidden}
+            </Field>
           )}
-        </section>
-      )}
-    </div>
+          <Field label="username" copy={connection?.username}>{connection ? <span className="ellipsis" title={connection.username}>{connection.username}</span> : hidden}</Field>
+          <Field label="password" copy={connection?.password}>
+            {connection ? <>
+              <span className="secret">{showPassword ? connection.password : '•'.repeat(16)}</span>
+              <button className="mini" onClick={() => setShowPassword((v) => !v)}>{showPassword ? 'hide' : 'show'}</button>
+            </> : hidden}
+          </Field>
+          <Field label="JDBC URL" copy={connection ? jdbc(connection.endpoint) : undefined}>
+            {connection ? <span className="ellipsis" title={jdbc(connection.endpoint)}>{jdbc(connection.endpoint)}</span> : hidden}
+          </Field>
+        </>}
+    </Card>
   )
+
+  // ---- Registry, or who made it ----
+  const registryCard = entry ? (
+    <Card
+      title="Registry"
+      footer={<>
+        <button disabled={pending} onClick={issue}>{entry.tokenIssuedAt ? 'New token' : 'Issue token'}</button>
+        {entry.tokenIssuedAt && <button disabled={pending} className="danger" onClick={revoke}>Revoke token</button>}
+        <span className="spacer" />
+        {entry.status && <button disabled={pending} onClick={() => void run(() => call('POST', `registry/${path}/resend`), `Sending the credentials to ${entry.sendsTo} again.`)}>Resend credentials</button>}
+      </>}
+    >
+      <Field label="app / env">{entry.app} / {entry.env}</Field>
+      <Field label="sends to" copy={entry.sendsTo}><span className="ellipsis" title={entry.sendsTo}>{entry.sendsTo}</span></Field>
+      <Field label="token">{entry.tokenIssuedAt
+        ? <><span className="ok-text">issued</span> <span className="faint">{when(entry.tokenIssuedAt)} · {entry.tokenIssuedBy}</span></>
+        : <span className="warn-text">none: the app can't ask yet</span>}</Field>
+      <Field label="delivery">
+        <Pill value={entry.delivery} />
+        {entry.delivery === 'Delivered' && <span className="faint"> {when(entry.deliveredAt)}</span>}
+      </Field>
+      {entry.deliveryError && entry.delivery !== 'Delivered' && (
+        <Field label="last error"><span className="bad-text ellipsis" title={entry.deliveryError}>{entry.deliveryAttempts}× · {entry.deliveryError}</span></Field>
+      )}
+      {token && (
+        <div className="token-box">
+          <div className="warn-text small">Shown only once. Give it to the app's team (e.g. a Kubernetes Secret); the app sends it as <code>Authorization: Bearer &lt;token&gt;</code>.</div>
+          <pre className="cyan token">{token}</pre>
+          <div className="detail-actions"><CopyButton text={token} label="copy token" /><button className="mini" onClick={() => setToken(null)}>done, hide it</button></div>
+        </div>
+      )}
+    </Card>
+  ) : (
+    <Card title="Created by an admin">
+      <Field label="by">{item.createdBy ?? '—'}</Field>
+      <Field label="app / env">{item.app ?? '—'} / {item.env ?? '—'}</Field>
+      <Field label="status"><Pill value={item.status} /></Field>
+      <p className="mp-empty">Not in the registry: no token or delivery. Share the connection details yourself.</p>
+    </Card>
+  )
+
+  // ---- Danger zone ----
+  const dangerCard = (
+    <Card title="Danger zone" tone="danger">
+      {!instance || instance.status === 'Provisioning'
+        ? <p className="mp-empty">Nothing to wipe or delete {instance ? 'while it is being created' : 'yet'}.</p>
+        : confirm ? (
+          <form className="mp-confirm" onSubmit={(e) => { e.preventDefault(); void destroy() }}>
+            <span>Type <b>{instance.database}</b> to {confirm === 'wipe' ? 'wipe every table' : 'delete the database and its login'}:</span>
+            <input autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} spellCheck={false} autoComplete="off" />
+            <div className="mp-confirm-actions">
+              <button type="button" onClick={() => { setConfirm(null); setTyped('') }}>Cancel</button>
+              <button type="submit" className="danger solid" disabled={pending || typed.trim() !== instance.database}>{confirm === 'wipe' ? 'Wipe it' : 'Delete it'}</button>
+            </div>
+          </form>
+        ) : <>
+          <div className="mp-danger">
+            <div><b>Wipe data</b><span className="faint">Drops every table; keeps the database and login.</span></div>
+            <button disabled={pending || !ready} className="danger" onClick={() => setConfirm('wipe')}>Wipe…</button>
+          </div>
+          <div className="mp-danger">
+            <div><b>Delete database</b><span className="faint">Drops the database and its login.</span></div>
+            <button disabled={pending} className="danger" onClick={() => setConfirm('delete')}>Delete…</button>
+          </div>
+          <p className="mp-empty">Anyone connected is disconnected.</p>
+        </>}
+    </Card>
+  )
+
+  return <div className="item-detail mp">{connectionCard}{registryCard}{dangerCard}</div>
 }
