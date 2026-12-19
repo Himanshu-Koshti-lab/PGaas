@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 1.6.0 — 2026-12-19
+
 ### Changed
 - **Full width.** The pages use the whole window, as in Red Skull: the server card, the tables and the database page
   run edge to edge with one line under each; headings, filters and notes keep their inset.
