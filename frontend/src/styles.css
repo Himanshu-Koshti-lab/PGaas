@@ -62,7 +62,7 @@
 
 /* ============================================================
    Light theme: soft blue-grey paper, never pure white.
-   Chosen with the switch in the sidebar (or the system setting).
+   The default; dark is chosen with the switch in the sidebar.
    ============================================================ */
 :root[data-theme='light'] {
   color-scheme: light;
