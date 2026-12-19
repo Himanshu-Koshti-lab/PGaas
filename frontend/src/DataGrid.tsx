@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import type { Row } from './api'
 
 export interface Column {
@@ -20,6 +20,10 @@ interface Props {
   empty?: string
   /** Show the "(n rows)" line under the grid. */
   footer?: boolean
+  /** A panel shown under a row across all columns (e.g. its open settings); null for none. */
+  detail?: (row: Row) => ReactNode
+  /** Extra class names for a row. */
+  rowClass?: (row: Row) => string
 }
 
 function compare(a: unknown, b: unknown): number {
@@ -28,7 +32,7 @@ function compare(a: unknown, b: unknown): number {
 }
 
 /** Terminal-styled table with click-to-sort headers and optional row selection. */
-export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, empty = '(0 rows)', footer = true }: Props) {
+export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, empty = '(0 rows)', footer = true, detail, rowClass }: Props) {
   const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null)
 
   const sorted = useMemo(() => {
@@ -62,10 +66,11 @@ export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, em
         <tbody>
           {sorted.map((r) => {
             const k = rowKey(r)
+            const more = detail?.(r)
             return (
+              <Fragment key={k}>
               <tr
-                key={k}
-                className={[onSelect ? 'clickable' : '', selected === k ? 'selected' : ''].join(' ')}
+                className={[onSelect ? 'clickable' : '', selected === k ? 'selected' : '', rowClass?.(r) ?? ''].join(' ')}
                 onClick={() => onSelect?.(r)}
                 onDoubleClick={() => onOpen?.(r)}
               >
@@ -75,6 +80,8 @@ export function DataGrid({ columns, rows, rowKey, selected, onSelect, onOpen, em
                   </td>
                 ))}
               </tr>
+              {more && <tr className="detail-row"><td colSpan={columns.length}>{more}</td></tr>}
+              </Fragment>
             )
           })}
         </tbody>

@@ -3,19 +3,29 @@
 How admins create, wipe and delete PostgreSQL databases with PGaas, in the UI or through the API. To let apps ask
 for their own database instead, see [registry.md](registry.md).
 
-![Managed databases: one list of admin and registry databases, a row open](screenshots/managed-databases.png)
+![The Databases table with a registry database's manage panel open](screenshots/managed-databases.png)
 
-## The screen
+## In the Databases table
 
-**Managed databases** in the sidebar (admins only) lists every database PGaas manages in one table: the ones admins
-create here and the ones apps ask for through the [registry](registry.md). Each row shows the database, app, env, its
-**source** (`registry`, or `admin · <login>`), status, and for registry apps the token and the credential delivery.
+There is no separate screen: for admins (with provisioning on), the home server's **Databases** table on the dashboard
+also shows every database PGaas manages, joined on the database name: the ones admins create here and the ones apps
+ask for through the [registry](registry.md). Under the name, a managed row says its **source** (`registry app/env`, or
+`admin <login>`); the **managed · status · token · delivery** column has the **manage** button, its status and, for
+registry apps, the token and the credential delivery. A managed database the server does not list yet still gets a
+row (`not created yet`, `being created`, or `not listed here` when it lives on another cluster or the monitor role
+cannot connect). Clicking any other row still opens the database page.
 
 - **Filter** with **All / Registry / Created by admins / Needs attention** (failed, delivery failed, or no token yet),
-  and **search** by database, app, env or login.
-- **Click a row** to open it: **Connection** (endpoint, laptop endpoint, username, password hidden until **show**,
-  JDBC URL, each with **copy**), **Registry** (where credentials go, token, delivery, with **New token**, **Revoke
-  token** and **Resend credentials**) and the **Danger zone** (wipe, delete).
+  and **search** by database, app, env, owner or login.
+- **manage ›** opens the row's panel under it: three cards side by side, each a title bar, label / value rows with
+  **copy** at the right, and its buttons at the bottom.
+  - **Connection**: database, endpoint (in the cluster), from laptop, username, password, JDBC URL. All but the name
+    say *hidden* until **reveal** in the card's title bar; the password stays dots until **show**; **hide** puts it away.
+  - **Registry** (registry apps): app / env, where credentials are sent, token, delivery and its last error, with
+    **New token** / **Issue token**, **Revoke token** and **Resend credentials**. A new token is shown once in the card.
+    For a database an admin made it is **Created by an admin** instead (who, app / env, status: no token or delivery).
+  - **Danger zone**: **Wipe…** (drops every table, keeps the database and login) and **Delete…** (drops the database
+    and its login); either asks you to type the database name, in the card, before **Wipe it** / **Delete it** works.
 - The line above the table says where the registry was read from and when, with **⟳ sync now**, and any entries it
   had to skip.
 
@@ -30,7 +40,7 @@ In kind, `make deploy` sets all of this up on the cluster's own Postgres, with t
 
 ## Creating a database
 
-Click **+ New database**, enter an app name and pick an environment. The new database's row opens once it is created. The database and
+Click **+ New database**, enter an app name and pick an environment. Its row's manage panel opens once it is created. The database and
 its owner login get the same name:
 
 ```
