@@ -84,7 +84,7 @@ interface Props {
   name: string
   /** Open a table under Tables. */
   onTable: (t: Target) => void
-  /** Open Sessions. */
+  /** Show the sessions (under Server & pool). */
   onSessions: () => void
 }
 
@@ -307,8 +307,8 @@ export function LiveFlow({ scope, name, onTable, onSessions }: Props) {
                 <text x={12} y={44} className="flow-sub">connected and gone between polls</text>
               </g>
             ) : (
-              <g key={a.name} className="flow-node click" transform={`translate(${APP.x} ${appY(i)})`} onClick={onSessions} role="button" aria-label={`${a.name}: open Sessions`}>
-                <title>{`${a.name}\nusers: ${a.users}\nclients: ${a.clients}\nClick for Sessions`}</title>
+              <g key={a.name} className="flow-node click" transform={`translate(${APP.x} ${appY(i)})`} onClick={onSessions} role="button" aria-label={`${a.name}: show sessions`}>
+                <title>{`${a.name}\nusers: ${a.users}\nclients: ${a.clients}\nClick for its sessions`}</title>
                 <rect width={APP.w} height={APP.h} rx={8} className={`flow-box app ${a.busy ? 'busy' : ''}`} />
                 <text x={12} y={22} className="flow-name">{trim(a.name, 26)}</text>
                 <text x={APP.w - 12} y={22} className="flow-rate" textAnchor="end">{a.busy ? `${a.busy} busy` : 'idle'}</text>
@@ -407,7 +407,7 @@ export function LiveFlow({ scope, name, onTable, onSessions }: Props) {
         <span><i className="dot read" /> rows read from a table</span>
         {others.length > 0 && <span><i className="dot wal" /> WAL streamed to {leaderHere ? 'standbys' : 'this standby'}</span>}
         <span className="spacer" />
-        <span>Updated every second from pg_stat counters. Wheel to zoom, drag to pan, double-click to fit. Click an app for Sessions, a table to open it.</span>
+        <span>Updated every second from pg_stat counters. Wheel to zoom, drag to pan, double-click to fit. Click an app for its sessions, a table to open it.</span>
       </div>
     </div>
   )

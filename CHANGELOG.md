@@ -5,6 +5,8 @@
 - **Compact database page.** Leader and standby are small cards side by side (`▲ leader · R/W` `WAL →`
   `▽ standby · R/O`, one line of facts each, the rest on hover), moved up into the overview beside the facts instead
   of a band of their own. Server & pool shows two compact property lists instead of tall tables.
+- **Sessions moved into Server & pool**, under the server and pool lists, with their count; the Sessions tab is gone.
+  Old `#sessions` links open Server & pool, and clicking an app in Live flow scrolls to the sessions.
 
 ## 1.8.0 — 2026-12-20
 ### Added

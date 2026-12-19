@@ -1,6 +1,6 @@
 import type { DashboardData, Scope } from './api'
 import { TablesTab, Toolbar, type Target } from './Explorer'
-import { ServerAndPool, Sessions, Settings, useInfo } from './Info'
+import { ServerAndPool, Settings, useInfo } from './Info'
 import { LiveFlow } from './Flow'
 import { Meter } from './Meter'
 import { ReplicationDiagram } from './Replication'
@@ -12,14 +12,13 @@ const DB_ART = String.raw` .------.
 |        |
  '------'`
 
-export type Section = 'server' | 'flow' | 'tables' | 'sessions' | 'settings'
+export type Section = 'server' | 'flow' | 'tables' | 'settings'
 
 /** Tabs under the overview, in order; the first one opens by default. */
 export const SECTIONS: [Section, string][] = [
   ['server', 'Server & pool'],
   ['flow', 'Live flow'],
   ['tables', 'Tables'],
-  ['sessions', 'Sessions'],
   ['settings', 'Settings'],
 ]
 
@@ -38,7 +37,7 @@ interface Props {
 
 /**
  * One database, opened by clicking its row: an overview on top (its facts, and beside them where it lives: leader → standby),
- * then one tab at a time: Server & pool, Live flow (apps → database → tables, WAL to standbys), Tables (schema and recent operations), Sessions, Settings.
+ * then one tab at a time: Server & pool, Live flow (apps → database → tables, WAL to standbys), Tables (schema and recent operations), Settings. Server & pool also lists the sessions.
  */
 export function DatabasePage({ scope, name, info, selected, onSelect, section, onSection }: Props) {
   const live = useInfo(scope)
@@ -85,14 +84,10 @@ export function DatabasePage({ scope, name, info, selected, onSelect, section, o
             <p className="muted small tab-hint">Click a table for its columns, indexes and recent operations.</p>
             <TablesTab scope={scope} selected={selected} onSelect={onSelect} />
           </>}
-          {section === 'sessions' && <>
-            <p className="muted small tab-hint">Clients connected to {name}.</p>
-            <Sessions info={live} />
-          </>}
           {section === 'flow' && (
-            <LiveFlow scope={scope} name={name} onSessions={() => onSection('sessions')} onTable={(t) => { onSelect(t); onSection('tables') }} />
+            <LiveFlow scope={scope} name={name} onSessions={() => { onSection('server'); setTimeout(() => document.getElementById('db-sessions')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50) }} onTable={(t) => { onSelect(t); onSection('tables') }} />
           )}
-          {section === 'server' && <ServerAndPool info={live} />}
+          {section === 'server' && <ServerAndPool info={live} name={name} />}
           {section === 'settings' && <Settings info={live} />}
         </div>
       </section>

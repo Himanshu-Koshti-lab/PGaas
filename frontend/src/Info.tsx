@@ -97,9 +97,11 @@ export function useInfo(scope: Scope) {
 
 type Info = ReturnType<typeof useInfo>
 
-export function ServerAndPool({ info }: { info: Info }) {
-  const { server, pool } = info
+export function ServerAndPool({ info, name }: { info: Info; name?: string }) {
+  const { server, pool, sessions } = info
+  const count = sessions.data?.length
   return (
+    <>
     <div className="two-col sp-compact">
       <Section title="Server" error={server.error}>
         {server.data && <KvList pairs={serverRows(server.data)} />}
@@ -108,13 +110,20 @@ export function ServerAndPool({ info }: { info: Info }) {
         {pool.data && <KvList pairs={poolRows(pool.data)} />}
       </Section>
     </div>
+    <section id="db-sessions" className="sp-sessions">
+      <h3>
+        Sessions{count != null ? ` (${count})` : ''} <span className="muted small">other clients connected{name ? ` to ${name}` : ''}</span>
+      </h3>
+      <Sessions info={info} />
+    </section>
+    </>
   )
 }
 
 export function Sessions({ info }: { info: Info }) {
   const { sessions } = info
   return sessions.error ? <pre className="red">error: {sessions.error}</pre>
-    : sessions.data ? <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" />
+    : sessions.data ? <DataGrid columns={SESSION_COLS} rows={sessions.data} rowKey={(r) => String(r.pid)} empty="(no client sessions)" footer={false} />
     : <div className="dim">loading…</div>
 }
 
