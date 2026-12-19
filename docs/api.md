@@ -68,7 +68,7 @@ Admin session, or the operator token as `Authorization: Bearer <token>` ([manage
 
 ## Registry
 
-**Admin** endpoints, for the registry part of the Managed databases screen. They exist only while provisioning is on.
+**Admin** endpoints, for the registry part of the managed databases in the Databases table. They exist only while provisioning is on.
 
 | Method | Path | Notes |
 |---|---|---|

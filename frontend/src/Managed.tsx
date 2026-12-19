@@ -1,11 +1,11 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { call, type Me } from './api'
 
 // ---- API shapes -------------------------------------------------------------------------------------------------
 
-type Status = 'Provisioning' | 'Ready' | 'Failed'
+export type Status = 'Provisioning' | 'Ready' | 'Failed'
 
-type Instance = {
+export type Instance = {
   id: string
   name: string
   app: string | null
@@ -15,7 +15,7 @@ type Instance = {
   status: Status
 }
 
-type Entry = {
+export type Entry = {
   app: string
   env: string
   url: string
@@ -30,7 +30,7 @@ type Entry = {
   tokenIssuedBy: string | null
 }
 
-type RegistryView = {
+export type RegistryView = {
   source: string
   loadedAt: string | null
   checkedAt: string | null
@@ -45,7 +45,7 @@ type RegistryView = {
 type Connection = { endpoint: string; externalEndpoint: string | null; database: string; username: string; password: string }
 
 /** One managed database: made by an admin here, or asked for by an app listed in the registry (or both known). */
-type Item = {
+export type Item = {
   database: string
   app: string | null
   env: string | null
@@ -67,7 +67,7 @@ const APP_PATTERN = '[a-z][a-z0-9]*(-[a-z0-9]+)*'
 /** Owner recorded for databases that apps asked for through the registry API. */
 const REGISTRY_OWNER = 'host-request'
 
-const when = (t: string | null) => (t ? new Date(t).toLocaleString() : '—')
+export const when = (t: string | null) => (t ? new Date(t).toLocaleString() : '—')
 const tone = (s: string | null) => (s === 'Ready' || s === 'Delivered' ? 'ok' : s === 'Failed' ? 'bad' : s ? 'warn' : '')
 
 /** Registry entries and instances joined on the database name; registry ones first, then by name. */
@@ -85,7 +85,7 @@ function merge(instances: Instance[], entries: Entry[]): Item[] {
   return items.sort((a, b) => a.source.localeCompare(b.source) * -1 || a.database.localeCompare(b.database))
 }
 
-function Pill({ value, empty = '—' }: { value: string | null; empty?: string }) {
+export function Pill({ value, empty = '—' }: { value: string | null; empty?: string }) {
   if (!value) return <span className="faint">{empty}</span>
   return <span className={`pill ${tone(value)}`}><span className={`dot ${tone(value)}`} />{value}</span>
 }
@@ -99,25 +99,26 @@ function CopyButton({ text, label = 'copy' }: { text: string; label?: string }) 
   )
 }
 
-// ---- screen -----------------------------------------------------------------------------------------------------
+// ---- state shared by the databases table --------------------------------------------------------------------
 
-type Filter = 'all' | 'registry' | 'admin' | 'attention'
+export type Filter = 'all' | 'registry' | 'admin' | 'attention'
+export const FILTERS: [Filter, string][] = [['all', 'All'], ['registry', 'Registry'], ['admin', 'Created by admins'], ['attention', 'Needs attention']]
+
+/** Failed, not delivered, or a registry app without a token: something an admin should look at. */
+export const needsAttention = (i: Item) => i.status === 'Failed' || i.entry?.delivery === 'Failed' || (i.entry !== null && !i.entry.tokenIssuedAt)
 
 /**
- * Admins: every database PGaas manages in one list, whether an admin made it here or an app asked for it through the
- * registry. Click a row for its connection, token, delivery and the wipe / delete actions.
+ * Admins with provisioning on: every database PGaas manages (made by an admin here, or asked for by an app through the
+ * registry), the registry it was read from, and one shared runner for the actions. Polls every 3 s while enabled.
+ * Shown inside the Databases table, joined on the database name.
  */
-export function ManagedDatabases({ me, environments }: { me: Me; environments: string[] }) {
+export function useManaged(enabled: boolean) {
   const [instances, setInstances] = useState<Instance[] | null>(null)
   const [registry, setRegistry] = useState<RegistryView | null>(null)
   const [loadError, setLoadError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [pending, setPending] = useState(false)
-  const [open, setOpen] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<Filter>('all')
 
   const load = useCallback(async () => {
     try {
@@ -130,10 +131,11 @@ export function ManagedDatabases({ me, environments }: { me: Me; environments: s
     }
   }, [])
   useEffect(() => {
+    if (!enabled) return
     void load()
     const timer = setInterval(load, 3000)
     return () => clearInterval(timer)
-  }, [load])
+  }, [load, enabled])
 
   /** Runs an action with one shared pending flag and message line, then reloads. */
   const run = useCallback(async (action: () => Promise<unknown>, done?: string) => {
@@ -153,98 +155,27 @@ export function ManagedDatabases({ me, environments }: { me: Me; environments: s
     }
   }, [load])
 
-  const items = useMemo(() => (instances && registry ? merge(instances, registry.entries) : null), [instances, registry])
-  const needsAttention = (i: Item) => i.status === 'Failed' || i.entry?.delivery === 'Failed' || (i.entry !== null && !i.entry.tokenIssuedAt)
-  const counts = useMemo(() => ({
-    all: items?.length ?? 0,
-    registry: items?.filter((i) => i.source === 'registry').length ?? 0,
-    admin: items?.filter((i) => i.source === 'admin').length ?? 0,
-    attention: items?.filter(needsAttention).length ?? 0,
-  }), [items])
-  const q = query.trim().toLowerCase()
-  const shown = (items ?? []).filter((i) =>
-    (filter === 'all' || (filter === 'attention' ? needsAttention(i) : i.source === filter))
-    && (!q || [i.database, i.app, i.env, i.createdBy].some((v) => v?.toLowerCase().includes(q))))
+  const items = useMemo(() => (enabled && instances && registry ? merge(instances, registry.entries) : null), [enabled, instances, registry])
+  const byDb = useMemo(() => new Map((items ?? []).map((i) => [i.database, i])), [items])
+  return { items, byDb, registry, loadError, error, notice, pending, run, sync: () => void run(() => call('POST', 'registry/sync'), 'Registry read again.') }
+}
 
+export type Managed = ReturnType<typeof useManaged>
+
+/** How apps get a database, said once under the table. */
+export function RegistryNote() {
   return (
-    <section className="managed">
-      <div className="managed-bar">
-        <div className="seg-toggle" role="tablist" aria-label="Filter">
-          {([['all', 'All'], ['registry', 'Registry'], ['admin', 'Created by admins'], ['attention', 'Needs attention']] as [Filter, string][]).map(([id, text]) => (
-            <button key={id} role="tab" aria-selected={filter === id} className={filter === id ? 'on' : ''} onClick={() => setFilter(id)}>
-              {text} <span className={`count${id === 'attention' && counts.attention > 0 ? ' warn' : ''}`}>{counts[id]}</span>
-            </button>
-          ))}
-        </div>
-        <input className="search" type="search" placeholder="search database, app, env…" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <span className="spacer" />
-        <button className="primary" onClick={() => setCreating((c) => !c)} aria-expanded={creating}>{creating ? '× Cancel' : '+ New database'}</button>
-      </div>
-
-      {creating && <CreatePanel me={me} environments={environments} pending={pending} run={run}
-        onCreated={(db) => { setCreating(false); setOpen(db); setFilter('all'); setQuery('') }} />}
-
-      <RegistrySource view={registry} pending={pending} onSync={() => void run(() => call('POST', 'registry/sync'), 'Registry read again.')} />
-
-      {loadError && <div className="banner bad">{loadError}</div>}
-      {error && <div role="alert" className="banner bad">{error}</div>}
-      {notice && <div role="status" className="banner ok">{notice}</div>}
-
-      {!items ? <p className="muted loading">loading<span className="cursor" /></p> : (
-        <div className="grid-wrap">
-          <table className="grid managed-grid">
-            <thead>
-              <tr><th>database</th><th>app</th><th>env</th><th>source</th><th>status</th><th>token</th><th>delivery</th><th aria-label="open" /></tr>
-            </thead>
-            <tbody>
-              {shown.length === 0 && (
-                <tr><td colSpan={8} className="muted empty-row">
-                  {items.length === 0 ? 'No managed databases yet. Create one, or add an app to registry/databases.json by pull request.' : 'Nothing matches.'}
-                </td></tr>
-              )}
-              {shown.map((i) => {
-                const isOpen = open === i.database
-                return (
-                  <Fragment key={i.database}>
-                    <tr className={`clickable${isOpen ? ' selected' : ''}`} onClick={() => setOpen(isOpen ? null : i.database)} aria-expanded={isOpen}>
-                      <td><span className="db-name">{i.database}</span></td>
-                      <td>{i.app ?? <span className="faint">—</span>}</td>
-                      <td>{i.env ?? <span className="faint">—</span>}</td>
-                      <td>{i.source === 'registry'
-                        ? <span className="tag dev">registry</span>
-                        : <span className="tag" title={`created by ${i.createdBy}`}>admin · {i.createdBy}</span>}</td>
-                      <td><Pill value={i.status} empty="not asked yet" /></td>
-                      <td>{!i.entry ? <span className="faint">—</span>
-                        : i.entry.tokenIssuedAt ? <span className="ok-text" title={`issued ${when(i.entry.tokenIssuedAt)} by ${i.entry.tokenIssuedBy}`}>issued</span>
-                        : <span className="warn-text">none</span>}</td>
-                      <td>{i.entry ? <Pill value={i.entry.delivery} /> : <span className="faint">—</span>}</td>
-                      <td className="right"><span className={`chev${isOpen ? ' open' : ''}`} aria-hidden="true">›</span></td>
-                    </tr>
-                    {isOpen && (
-                      <tr className="detail-row"><td colSpan={8}>
-                        <ItemDetail item={i} pending={pending} run={run} onGone={() => setOpen(null)} />
-                      </td></tr>
-                    )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <p className="note dim">
-        Apps get a database by listing themselves in <code>registry/databases.json</code> (by pull request) and calling
-        <code> POST /api/v1/databases/&lt;app&gt;/&lt;env&gt;</code> with their token. PGaas creates
-        <code> &lt;app&gt;-&lt;env&gt;-host-request-db</code> if needed and POSTs the credentials to the entry's url +
-        <code> /pgaas/credentials</code>, never to an address from the request. Failed deliveries are retried with backoff.
-      </p>
-    </section>
+    <p className="note dim">
+      Apps get a database by listing themselves in <code>registry/databases.json</code> (by pull request) and calling
+      <code> POST /api/v1/databases/&lt;app&gt;/&lt;env&gt;</code> with their token. PGaas creates
+      <code> &lt;app&gt;-&lt;env&gt;-host-request-db</code> if needed and POSTs the credentials to the entry's url +
+      <code> /pgaas/credentials</code>, never to an address from the request. Failed deliveries are retried with backoff.
+    </p>
   )
 }
 
 /** Where the registry was read from, when, and anything wrong with it. */
-function RegistrySource({ view, pending, onSync }: { view: RegistryView | null; pending: boolean; onSync: () => void }) {
+export function RegistrySource({ view, pending, onSync }: { view: RegistryView | null; pending: boolean; onSync: () => void }) {
   if (!view) return null
   return (
     <>
@@ -274,10 +205,10 @@ function RegistrySource({ view, pending, onSync }: { view: RegistryView | null; 
   )
 }
 
-type Run = (action: () => Promise<unknown>, done?: string) => Promise<boolean>
+export type Run = (action: () => Promise<unknown>, done?: string) => Promise<boolean>
 
 /** "+ New database": app and environment, with the name it will get shown as you type. */
-function CreatePanel({ me, environments, pending, run, onCreated }: {
+export function CreatePanel({ me, environments, pending, run, onCreated }: {
   me: Me; environments: string[]; pending: boolean; run: Run; onCreated: (database: string) => void
 }) {
   const [app, setApp] = useState('')
@@ -326,7 +257,7 @@ function CreatePanel({ me, environments, pending, run, onCreated }: {
 }
 
 /** The open row: connection, registry token and delivery, and the dangerous actions. */
-function ItemDetail({ item, pending, run, onGone }: { item: Item; pending: boolean; run: Run; onGone: () => void }) {
+export function ItemDetail({ item, pending, run, onGone }: { item: Item; pending: boolean; run: Run; onGone: () => void }) {
   const { instance, entry } = item
   const [connection, setConnection] = useState<Connection | null>(null)
   const [showPassword, setShowPassword] = useState(false)

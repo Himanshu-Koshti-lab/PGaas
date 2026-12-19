@@ -2,15 +2,13 @@ import { useEffect, useState } from 'react'
 import type { Me, ServerSummary } from './api'
 import { Meter } from './Meter'
 
-export type Panel = 'console' | 'instances' | 'users' | 'account'
+export type Panel = 'console' | 'users' | 'account'
 
 interface Props {
   me: Me
   servers: ServerSummary[] | null
   current: string
   panel: Panel
-  /** Managed databases (with the registry) needs provisioning on. */
-  provisioning: boolean
   onServer: (id: string) => void
   onPanel: (panel: Panel) => void
 }
@@ -40,7 +38,7 @@ function useCollapsed() {
  * profile menu at the top right, UserMenu). Collapses to a narrow rail of
  * icons (names in tooltips) with the « button or Ctrl+B.
  */
-export function Sidebar({ me, servers, current, panel, provisioning, onServer, onPanel }: Props) {
+export function Sidebar({ me, servers, current, panel, onServer, onPanel }: Props) {
   const admin = me.role === 'admin'
   const up = servers?.filter((s) => s.status === 'up').length ?? 0
   const [collapsed, toggle] = useCollapsed()
@@ -67,7 +65,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
         </nav>
         {admin && (
           <nav className="sb-links" aria-label="Admin">
-            {provisioning && <RailItem glyph="◫" label="Managed databases" active={panel === 'instances'} onClick={() => onPanel('instances')} />}
             <RailItem glyph="◉" label="Users" active={panel === 'users'} onClick={() => onPanel('users')} />
           </nav>
         )}
@@ -121,7 +118,6 @@ export function Sidebar({ me, servers, current, panel, provisioning, onServer, o
         <>
           <div className="sb-section"><span>Admin</span></div>
           <nav className="sb-links" aria-label="Admin">
-            {provisioning && <NavItem glyph="◫" label="Managed databases" active={panel === 'instances'} onClick={() => onPanel('instances')} />}
             <NavItem glyph="◉" label="Users" active={panel === 'users'} onClick={() => onPanel('users')} />
           </nav>
         </>

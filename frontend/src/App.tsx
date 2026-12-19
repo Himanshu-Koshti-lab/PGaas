@@ -3,7 +3,6 @@ import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary,
 import { DashboardTab, type View } from './Dashboard'
 import { DatabasePage, SECTIONS, type Section } from './DatabasePage'
 import { type Target } from './Explorer'
-import { ManagedDatabases } from './ManagedDatabases'
 import { Login } from './Login'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
@@ -42,7 +41,6 @@ export default function App() {
 /** Title and one-line description of each screen that replaces the console. */
 const PANEL_TITLES: Record<Panel, [string, string] | null> = {
   console: null,
-  instances: ['Managed databases', 'Created here by admins, or asked for by apps in the registry'],
   users: ['Users', 'Logins and roles'],
   account: ['Account', 'Your password'],
 }
@@ -148,12 +146,11 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const scope = { server, db }
   const viewKey = `${currentServer}/${current}`
   const p = status?.pool
-  const provisioning = admin && environments !== null
   const title = PANEL_TITLES[panel]
   const onDbPage = !title && tab !== 'dashboard'
   return (
     <div className="shell">
-      <Sidebar me={me} servers={servers} current={currentServer} panel={panel} provisioning={provisioning}
+      <Sidebar me={me} servers={servers} current={currentServer} panel={panel}
         onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }}
         onPanel={toggle} />
 
@@ -199,10 +196,9 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         </header>
 
         <div className="content">
-          {panel === 'instances' ? <ManagedDatabases me={me} environments={environments ?? []} />
-            : panel === 'users' ? <Users me={me} />
+          {panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
-            : <DashboardTab server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            : <DashboardTab me={me} environments={admin ? environments : null} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
                 section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />

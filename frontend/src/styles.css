@@ -304,9 +304,9 @@ input::placeholder { color: var(--faint); }
 .content { flex: 1; min-height: 0; overflow: auto; padding: 0 0 24px; }
 /* Full width (as in Red Skull): no padding round the views. Cards and tables run edge to edge with one line under
    each; headings, filters and notes keep a 22px inset. */
-.dash > .card, .dash > .grid-wrap, .managed > .card, .managed > .grid-wrap, .tab-body.users > .card, .tab-body.users > .grid-wrap, .db-page-body > .card, .db-page-body > .grid-wrap { border-width: 0 0 1px; border-radius: 0; }
-:where(.dash, .managed, .tab-body.users) > :not(.card, .grid-wrap) { padding-left: 22px; padding-right: 22px; }
-:where(.managed, .tab-body.users) > :first-child:not(.card, .grid-wrap) { margin-top: 14px; }
+.dash > .card, .dash > .grid-wrap, .tab-body.users > .card, .tab-body.users > .grid-wrap, .db-page-body > .card, .db-page-body > .grid-wrap { border-width: 0 0 1px; border-radius: 0; }
+:where(.dash, .tab-body.users) > :not(.card, .grid-wrap) { padding-left: 22px; padding-right: 22px; }
+:where(.tab-body.users) > :first-child:not(.card, .grid-wrap) { margin-top: 14px; }
 
 .statusbar {
   display: flex; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--muted);
@@ -389,7 +389,7 @@ input::placeholder { color: var(--faint); }
 .kpi-sub { display: flex; align-items: center; min-height: 15px; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi-sub .meter { margin-top: 3px; }
 
-.db-cell { display: inline-flex; align-items: center; gap: 8px; }
+.db-cell { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
 .db-cell .tag { margin-left: 0; }
 .db-name { font-weight: 600; color: var(--strong); }
 .row-go { color: var(--faint); transition: color .12s, transform .12s; display: inline-block; }
@@ -474,9 +474,17 @@ button.danger:hover:not(:disabled) { color: var(--bad-soft-fg); border-color: rg
 /* ============================================================
    Managed databases (admin-created and registry, one list)
    ============================================================ */
-.managed { display: flex; flex-direction: column; gap: 12px; }
-.managed .banner { margin: 0; }
-.managed .banner ul { margin: 4px 0 0; padding-left: 18px; }
+.dash > .managed-bar, .dash > .registry-line { margin-bottom: 10px; }
+.dash > .banner { margin: 0 22px 10px; }
+.dash > .create-panel { margin: 0 0 10px; border-width: 1px 0; border-radius: 0; }
+.dash .banner ul { margin: 4px 0 0; padding-left: 18px; }
+.dash > .note { margin-top: 12px; }
+.db-src { flex-basis: 100%; font-size: 10.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; margin-top: 1px; }
+.db-src .tag { margin-left: 0; font-size: 9px; }
+.managed-td { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.manage-btn { display: inline-flex; align-items: center; gap: 4px; margin: 0 6px 0 0 !important; }
+.manage-btn.on { color: var(--accent-text); border-color: var(--accent-line); background: var(--accent-soft); }
+.grid tbody tr.row-missing td { color: var(--muted); }
 .banner.ok { color: var(--ok-soft-fg); border-color: rgba(52, 211, 153, .35); background: rgba(52, 211, 153, .07); }
 .managed-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .managed-bar .seg-toggle button { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; font-size: 12px; }
@@ -499,9 +507,6 @@ button.danger.solid:hover:not(:disabled) { filter: brightness(1.08); color: #fff
 .pill.warn { color: var(--warn-fg); }
 .pill.bad { color: var(--bad-fg); }
 
-.managed-grid { width: 100%; }
-.managed-grid td .tag { margin-left: 0; }
-.managed-grid tbody tr.selected td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .empty-row { text-align: center; padding: 22px 12px !important; }
 .chev { display: inline-block; color: var(--faint); font-size: 15px; transition: transform .15s, color .15s; }
 .chev.open { transform: rotate(90deg); color: var(--accent); }
@@ -700,3 +705,4 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 .flow-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
 .flow-legend .spacer { flex: 1; }
 .flow-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+.dash .grid td, .dash .grid th { padding-left: 9px; padding-right: 9px; }
