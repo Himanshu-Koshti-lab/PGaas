@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+
+## 1.8.0 — 2026-12-20
 ### Added
 - **Live flow** tab on the database page (`#flow`), like Hawkeye's: apps (sessions by application name) → the
   database (transactions, rows read and written, rollbacks per second, cache hit) → its busiest tables (rows read and
