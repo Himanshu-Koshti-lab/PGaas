@@ -299,7 +299,12 @@ input::placeholder { color: var(--faint); }
 .tabs button:hover:not(:disabled) { color: var(--text); background: none; }
 .tabs button.active { color: var(--strong); border-bottom-color: var(--accent); background: none; }
 
-.content { flex: 1; min-height: 0; overflow: auto; padding: 16px 22px 24px; }
+.content { flex: 1; min-height: 0; overflow: auto; padding: 0 0 24px; }
+/* Full width (as in Red Skull): no padding round the views. Cards and tables run edge to edge with one line under
+   each; headings, filters and notes keep a 22px inset. */
+.dash > .card, .dash > .grid-wrap, .managed > .card, .managed > .grid-wrap, .tab-body.users > .card, .tab-body.users > .grid-wrap, .db-page-body > .card, .db-page-body > .grid-wrap { border-width: 0 0 1px; border-radius: 0; }
+:where(.dash, .managed, .tab-body.users) > :not(.card, .grid-wrap) { padding-left: 22px; padding-right: 22px; }
+:where(.managed, .tab-body.users) > :first-child:not(.card, .grid-wrap) { margin-top: 14px; }
 
 .statusbar {
   display: flex; flex-wrap: wrap; align-items: center; font-size: 11.5px; color: var(--muted);
@@ -352,7 +357,7 @@ input::placeholder { color: var(--faint); }
 /* ============================================================
    Server header + databases table (the dashboard)
    ============================================================ */
-.srv-head { margin-bottom: 18px; overflow: hidden; }
+.srv-head { margin-bottom: 14px; overflow: hidden; }
 .srv-head-top { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
 .srv-head.down .srv-head-top { border-bottom: 0; }
 .srv-head.down .banner { margin: 0 16px 14px; }
@@ -599,7 +604,7 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 
 /* Database page: opened by clicking a database card. */
 .db-page { display: flex; flex-direction: column; }
-.db-page-body { display: flex; flex-direction: column; gap: 14px; }
+.db-page-body { display: flex; flex-direction: column; }
 .db-tabs-card { overflow: hidden; }
 .db-tabs { align-items: center; padding: 0 12px; background: var(--tint); }
 .db-tabs .toolbar { margin: 0; padding: 6px 0; }
