@@ -37,7 +37,7 @@ interface Props {
 }
 
 /**
- * One database, opened by clicking its row: an overview on top (its facts, then where it lives: leader and standby),
+ * One database, opened by clicking its row: an overview on top (its facts, and beside them where it lives: leader → standby),
  * then one tab at a time: Server & pool, Live flow (apps → database → tables, WAL to standbys), Tables (schema and recent operations), Sessions, Settings.
  */
 export function DatabasePage({ scope, name, info, selected, onSelect, section, onSection }: Props) {

@@ -1,18 +1,25 @@
 import type { ReactNode } from 'react'
-import { api, type Pool, type Row, type Scope, type Server } from './api'
+import { api, type Pool, type Scope, type Server } from './api'
 import { DataGrid, type Column } from './DataGrid'
 import { useData } from './Explorer'
 import { ms } from './format'
 import { Meter } from './Meter'
 
-/** Two-column property/value grid. */
-const KV_COLS: Column[] = [
-  { key: 'property', render: (r) => <span className="dim">{String(r.property)}</span> },
-  { key: 'value', render: (r) => r.value as ReactNode },
-]
-const kvRows = (pairs: [string, ReactNode][]): Row[] => pairs.map(([property, value]) => ({ property, value }))
+type Pairs = [string, ReactNode][]
+const kvRows = (pairs: Pairs): Pairs => pairs
 
-function serverRows(s: Server): Row[] {
+/** Compact property/value list: one short line per fact. */
+function KvList({ pairs }: { pairs: Pairs }) {
+  return (
+    <dl className="kv-compact">
+      {pairs.map(([k, v]) => (
+        <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+      ))}
+    </dl>
+  )
+}
+
+function serverRows(s: Server): Pairs {
   return kvRows([
     ['PG name', <b className="cyan">{s.database}</b>],
     ['version', `PostgreSQL ${s.version}`],
@@ -28,7 +35,7 @@ function serverRows(s: Server): Row[] {
   ])
 }
 
-function poolRows(p: Pool): Row[] {
+function poolRows(p: Pool): Pairs {
   const max = p.maximumPoolSize
   const pct = max ? Math.round((p.active / max) * 100) : 0
   const tone = pct >= 90 ? 'red' : pct >= 60 ? 'yellow' : 'green'
@@ -93,12 +100,12 @@ type Info = ReturnType<typeof useInfo>
 export function ServerAndPool({ info }: { info: Info }) {
   const { server, pool } = info
   return (
-    <div className="two-col">
+    <div className="two-col sp-compact">
       <Section title="Server" error={server.error}>
-        {server.data && <DataGrid columns={KV_COLS} rows={serverRows(server.data)} rowKey={(r) => String(r.property)} footer={false} />}
+        {server.data && <KvList pairs={serverRows(server.data)} />}
       </Section>
       <Section title="Connection pool" error={pool.error}>
-        {pool.data && <DataGrid columns={KV_COLS} rows={poolRows(pool.data)} rowKey={(r) => String(r.property)} footer={false} />}
+        {pool.data && <KvList pairs={poolRows(pool.data)} />}
       </Section>
     </div>
   )

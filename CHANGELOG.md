@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+### Changed
+- **Compact database page.** Leader and standby are small cards side by side (`▲ leader · R/W` `WAL →`
+  `▽ standby · R/O`, one line of facts each, the rest on hover), moved up into the overview beside the facts instead
+  of a band of their own. Server & pool shows two compact property lists instead of tall tables.
 
 ## 1.8.0 — 2026-12-20
 ### Added
