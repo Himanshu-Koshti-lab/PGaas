@@ -2,6 +2,13 @@
 
 ## Unreleased
 ### Changed
+- **Managed databases merged into the Databases table.** No separate screen (removed from the sidebar): for admins
+  with provisioning on, the home server's Databases table also shows each managed database's source (registry
+  app/env or admin) under its name, and a **managed · status · token · delivery** column with **manage ›**, which opens
+  the same panel inline (connection with copy, New / Revoke token, Resend credentials, wipe and delete). The filters
+  (All / Registry / Created by admins / Needs attention), search, **+ New database**, the registry line with
+  **⟳ sync now**, and the note on how apps get a database are on the dashboard too. Managed databases the server does
+  not list yet get a row of their own. No API change.
 - **Compact database page.** Leader and standby are small cards side by side (`▲ leader · R/W` `WAL →`
   `▽ standby · R/O`, one line of facts each, the rest on hover), moved up into the overview beside the facts instead
   of a band of their own. Server & pool shows two compact property lists instead of tall tables.

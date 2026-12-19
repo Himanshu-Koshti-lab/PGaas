@@ -10,7 +10,7 @@ sessions are protected is covered in [security.md](security.md#logins-and-sessio
 | Role | Can |
 |---|---|
 | **viewer** | See every dashboard: servers, databases, Info and Tables |
-| **admin** | Also manage logins (**Users**), databases and registry tokens (**Managed databases**), and read `/actuator/metrics` and the health details |
+| **admin** | Also manage logins (**Users**), databases and registry tokens (in the dashboard's **Databases** table: **+ New database** and each row's **manage**), and read `/actuator/metrics` and the health details |
 
 Everything except the login page needs a signed-in user.
 
