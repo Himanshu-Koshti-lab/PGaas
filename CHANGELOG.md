@@ -2,6 +2,10 @@
 
 ## Unreleased
 ### Changed
+- **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side
+  (Connection, Registry or *Created by an admin*, Danger zone), each with a title bar, aligned label / value rows with
+  **copy** at the right, and its buttons at the bottom. Connection lists every field as *hidden* until **reveal**; the
+  wipe / delete confirmation happens inside the Danger zone card. Same actions as before.
 - **Managed databases merged into the Databases table.** No separate screen (removed from the sidebar): for admins
   with provisioning on, the home server's Databases table also shows each managed database's source (registry
   app/env or admin) under its name, and a **managed · status · token · delivery** column with **manage ›**, which opens

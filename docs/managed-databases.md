@@ -17,9 +17,15 @@ cannot connect). Clicking any other row still opens the database page.
 
 - **Filter** with **All / Registry / Created by admins / Needs attention** (failed, delivery failed, or no token yet),
   and **search** by database, app, env, owner or login.
-- **manage ›** opens the row's panel under it: **Connection** (endpoint, laptop endpoint, username, password hidden until **show**,
-  JDBC URL, each with **copy**), **Registry** (where credentials go, token, delivery, with **New token**, **Revoke
-  token** and **Resend credentials**) and the **Danger zone** (wipe, delete).
+- **manage ›** opens the row's panel under it: three cards side by side, each a title bar, label / value rows with
+  **copy** at the right, and its buttons at the bottom.
+  - **Connection**: database, endpoint (in the cluster), from laptop, username, password, JDBC URL. All but the name
+    say *hidden* until **reveal** in the card's title bar; the password stays dots until **show**; **hide** puts it away.
+  - **Registry** (registry apps): app / env, where credentials are sent, token, delivery and its last error, with
+    **New token** / **Issue token**, **Revoke token** and **Resend credentials**. A new token is shown once in the card.
+    For a database an admin made it is **Created by an admin** instead (who, app / env, status: no token or delivery).
+  - **Danger zone**: **Wipe…** (drops every table, keeps the database and login) and **Delete…** (drops the database
+    and its login); either asks you to type the database name, in the card, before **Wipe it** / **Delete it** works.
 - The line above the table says where the registry was read from and when, with **⟳ sync now**, and any entries it
   had to skip.
 
