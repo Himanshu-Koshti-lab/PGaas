@@ -11,6 +11,9 @@
   owner if not itself), status (token, delivery), size, connections, cache hit, activity (commits, rollbacks and
   deadlocks when there are any), rows ins/upd/del; **manage ›** and → at the right. The page has a 24px gutter and the
   cards and table are framed. The "Databases" heading and its hint line are gone; ↻ refresh sits in the filter bar.
+- **No server card:** its numbers (connections, databases, size, cache hit, commits) are in the top bar next to the
+  server picker on the databases list; where it is (address, version, uptime, replication) is in the status bar. The
+  status bar no longer repeats the login, "connected to", read-only or (on a database page) replication.
 - **Registry line in the status bar:** `registry · dev · 1:17 AM ⟳` (source, read time and errors in the tooltip);
   read errors and skipped entries still show as banners above the table.
 - **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side

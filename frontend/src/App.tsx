@@ -75,6 +75,9 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const [statusErr, setStatusErr] = useState<string | null>(null)
   // Where the dashboard puts its registry segment in the status bar.
   const [footerSlot, setFooterSlot] = useState<HTMLSpanElement | null>(null)
+  // Where the dashboard puts the server's numbers (top bar) and its details (status bar).
+  const [headerSlot, setHeaderSlot] = useState<HTMLSpanElement | null>(null)
+  const [serverSlot, setServerSlot] = useState<HTMLSpanElement | null>(null)
 
   useEffect(() => {
     if (!admin) return
@@ -207,6 +210,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               {dbs && current === dbs.primary && <span className="tag">configured</span>}
             </div>
           ) : null}
+          <span className="sb-slot" ref={setHeaderSlot} />
           <span className="spacer" />
           {onDbPage && (
             <label className="toggle">
@@ -225,7 +229,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <div className="content">
           {panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
-            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} header={title ? null : headerSlot} serverBar={serverSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
                 section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />
@@ -233,13 +237,14 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         </div>
 
         <footer className="statusbar">
+          <span className="sb-slot" ref={setServerSlot} />
           {statusErr ? (
             <span className="seg bad-text"><span className="dot bad" /> disconnected: {statusErr}</span>
           ) : status && p ? (
             <>
-              <span className="seg"><span className="live-dot" /> connected to <b>{dbName}</b></span>
-              <span className="seg" title={`Hikari pool ${p.name}`}>pool <Meter used={p.active} max={p.maximumPoolSize} /> active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}</span>
-              <span className="seg">{p.readOnly ? 'read-only' : 'read-write'}</span>
+              <span className="seg" title={`Connected to ${dbName} (Hikari pool ${p.name}, ${p.readOnly ? 'read-only' : 'read-write'})`}>
+                <span className="live-dot" /> pool <b>{dbName}</b> <Meter used={p.active} max={p.maximumPoolSize} /> {p.active} active · {p.idle} idle · {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}
+              </span>
             </>
           ) : (
             <span className="seg muted">connecting…</span>

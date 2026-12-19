@@ -18,63 +18,46 @@ function cacheTone(pct: unknown) {
   return pct >= 99 ? 'green' : pct >= 90 ? 'yellow' : 'red'
 }
 
-/** One number in the server header. */
-function Kpi({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
+/** One number in the top bar: a small label over its value. */
+function Stat({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
-    <div className="kpi">
-      <div className="kpi-label">{label}</div>
-      <div className="kpi-value">{children}</div>
-      {sub && <div className="kpi-sub">{sub}</div>}
-    </div>
+    <span className="hstat" title={title}>
+      <span className="hstat-label">{label}</span>
+      <span className="hstat-value">{children}</span>
+    </span>
   )
 }
 
-/**
- * The selected server, said once: where it is (address, login, version, uptime, replication) and how it is doing.
- * Its name is in the top bar and the sidebar lists the servers; this is the only place that describes one.
- */
-function ServerHeader({ s, info, shown, hidden }: { s: ServerSummary; info: DashboardData | null; shown: number; hidden: number }) {
-  if (s.status !== 'up') {
-    return (
-      <section className="card srv-head down">
-        <div className="srv-head-top">
-          <span className="dot bad" />
-          <span className="srv-meta"><span className="bad-text">down</span><span>{s.address}</span></span>
-        </div>
-        <div className="banner bad">PGaas can't reach this server: {s.error}</div>
-      </section>
-    )
-  }
+/** The selected server's numbers, in the top bar next to the server picker (databases list only). */
+function ServerStats({ s, shown, hidden }: { s: ServerSummary; shown: number; hidden: number }) {
+  if (s.status !== 'up') return <span className="hstats"><span className="bad-text">server down</span></span>
   const conns = s.connections ?? 0
   const max = s.max_connections ?? 0
   return (
-    <section className="card srv-head">
-      <div className="srv-head-top">
-        <span className="dot ok" />
-        <span className="srv-meta">
-          <span>{s.address}</span>
-          <span>as {s.user}</span>
-          <span title={`PostgreSQL ${s.version}`}>PostgreSQL {String(s.version ?? '').split(' ')[0]}{s.in_recovery ? ' (replica)' : ''}</span>
-          <span>up {s.uptime}</span>
-        </span>
-        {info?.replication && <span className="srv-repl"><ReplicationSummary r={info.replication} /></span>}
-      </div>
-      <div className="kpis">
-        <Kpi label="Connections" sub={<Meter used={conns} max={max} wide />}>
-          {conns}<span className="kpi-of"> / {max}</span>
-        </Kpi>
-        <Kpi label="Databases" sub={hidden > 0 ? <span title="PGaas's login may not connect to these">+{hidden} without access</span> : 'all visible'}>
-          {shown}
-        </Kpi>
-        <Kpi label="Size">{s.total_size ?? '—'}</Kpi>
-        <Kpi label="Cache hit"><span className={cacheTone(s.cache_hit_pct)}>{s.cache_hit_pct == null ? '—' : `${s.cache_hit_pct}%`}</span></Kpi>
-        <Kpi label="Commits" sub={<span>
-          <span className={Number(s.rollbacks) > 0 ? 'yellow' : ''}>{n(s.rollbacks)} rollbacks</span>
-          {' · '}
-          <span className={Number(s.deadlocks) > 0 ? 'red' : ''}>{n(s.deadlocks)} deadlocks</span>
-        </span>}>{n(s.commits)}</Kpi>
-      </div>
-    </section>
+    <span className="hstats" aria-label="Server numbers">
+      <Stat label="connections" title={`${conns} of ${max} connections in use`}><Meter used={conns} max={max} />{conns}<span className="faint">/{max}</span></Stat>
+      <Stat label="databases" title={hidden > 0 ? `${hidden} more that PGaas's login may not connect to` : 'all visible'}>{shown}{hidden > 0 && <span className="faint"> +{hidden}</span>}</Stat>
+      <Stat label="size">{s.total_size ?? '—'}</Stat>
+      <Stat label="cache hit"><span className={cacheTone(s.cache_hit_pct)}>{s.cache_hit_pct == null ? '—' : `${s.cache_hit_pct}%`}</span></Stat>
+      <Stat label="commits" title={`${n(s.rollbacks)} rollbacks · ${n(s.deadlocks)} deadlocks`}>
+        {n(s.commits)}
+        {Number(s.rollbacks) > 0 && <span className="yellow small"> {n(s.rollbacks)} rb</span>}
+        {Number(s.deadlocks) > 0 && <span className="red small"> {n(s.deadlocks)} dl</span>}
+      </Stat>
+    </span>
+  )
+}
+
+/** Where the server is, in the status bar: address, version, uptime; replication on the databases list (a database page has its own). */
+function ServerBar({ s, info, replication }: { s: ServerSummary; info: DashboardData | null; replication: boolean }) {
+  if (s.status !== 'up') return <span className="seg bad-text"><span className="dot bad" /> {s.address} down</span>
+  return (
+    <>
+      <span className="seg" title={`PostgreSQL ${s.version}, read as ${s.user}`}>
+        {s.address} · PG {String(s.version ?? '').split(' ')[0]}{s.in_recovery ? ' (replica)' : ''} · up {s.uptime}
+      </span>
+      {replication && info?.replication && <span className="seg"><ReplicationSummary r={info.replication} /></span>}
+    </>
   )
 }
 
@@ -177,6 +160,10 @@ interface Props {
   onUsers?: () => void
   /** A place in the status bar for the registry segment. */
   footer?: HTMLElement | null
+  /** A place in the top bar for the server's numbers (null: not shown). */
+  header?: HTMLElement | null
+  /** A place at the start of the status bar for where the server is. */
+  serverBar?: HTMLElement | null
   server: string | undefined
   db: string | undefined
   view: View
@@ -187,7 +174,7 @@ interface Props {
 }
 
 /** The selected server (header + its databases as one sortable table), or one database's page. */
-export function DashboardTab({ me, environments, onUsers, footer, server, db, view, onDb, onView, detail: viewBody }: Props) {
+export function DashboardTab({ me, environments, onUsers, footer, header, serverBar, server, db, view, onDb, onView, detail: viewBody }: Props) {
   const servers = useData(api.servers, [], 5_000)
   const detail = useData(() => api.dashboard(server), [server], 5_000)
   const list = servers.data ?? []
@@ -237,14 +224,18 @@ export function DashboardTab({ me, environments, onUsers, footer, server, db, vi
 
   const registryChip = m && footer ? createPortal(<RegistryChip view={m.registry} pending={m.pending} onSync={m.sync} />, footer) : null
 
-  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}{registryChip}</section>
+  const serverChip = current && serverBar ? createPortal(<ServerBar s={current} info={dbs} replication={view === 'dashboard'} />, serverBar) : null
+  const statsChip = current && header && (view === 'dashboard' || isDown) ? createPortal(<ServerStats s={current} shown={visible.length} hidden={hidden} />, header) : null
+
+  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}{registryChip}{serverChip}</section>
 
   return (
     <div className="dash">
       {registryChip}
       {servers.error && <div className="banner bad">{servers.error}</div>}
       {!servers.data && !servers.error && <p className="muted loading">connecting to servers<span className="cursor" /></p>}
-      {current && <ServerHeader s={current} info={dbs} shown={visible.length} hidden={hidden} />}
+      {serverChip}{statsChip}
+      {isDown && current && <div role="alert" className="banner bad">PGaas can't reach {current.id} ({current.address}): {current.error}</div>}
 
       {!isDown && current && (
         <>
