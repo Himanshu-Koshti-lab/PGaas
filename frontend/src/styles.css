@@ -245,7 +245,7 @@ input::placeholder { color: var(--faint); }
 .srv-item.active::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
 .srv-item.down.active { background: rgba(251, 113, 133, .08); }
 .srv-item.down.active::before { background: var(--bad); }
-.srv-item.srv-current { width: 240px; padding: 5px 30px 5px 10px; border-color: var(--line); background: var(--card2); gap: 3px; }
+.srv-item.srv-current { width: 220px; padding: 4px 28px 4px 10px; border-color: var(--line); background: var(--card2); gap: 3px; }
 .srv-item.srv-current:hover:not(:disabled), .srv-item.srv-current[aria-expanded='true'] { border-color: var(--accent-line); background: var(--card2); }
 .srv-item.srv-current.down { border-color: rgba(251, 113, 133, .45); }
 .srv-caret { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 11px; }
@@ -264,7 +264,7 @@ input::placeholder { color: var(--faint); }
 
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
-.topbar { display: flex; align-items: center; gap: 14px; padding: 12px 22px; min-height: 58px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.topbar { display: flex; align-items: center; gap: 12px; padding: 6px 24px; min-height: 46px; box-sizing: border-box; border-bottom: 1px solid var(--line); }
 .crumbs { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
 .crumb-root { background: none; border: 0; padding: 0; color: var(--muted); font-size: 13px; }
 .crumb-root:hover:not(:disabled) { background: none; color: var(--text); text-decoration: underline; }
@@ -281,11 +281,12 @@ input::placeholder { color: var(--faint); }
 .tabs button:hover:not(:disabled) { color: var(--text); background: none; }
 .tabs button.active { color: var(--strong); border-bottom-color: var(--accent); background: none; }
 
-.content { flex: 1; min-height: 0; overflow: auto; padding: 0 0 24px; }
-/* Full width (as in Red Skull): no padding round the views. Cards and tables run edge to edge with one line under
-   each; headings, filters and notes keep a 22px inset. */
-.dash > .card, .dash > .grid-wrap, .tab-body.users > .card, .tab-body.users > .grid-wrap, .db-page-body > .card, .db-page-body > .grid-wrap { border-width: 0 0 1px; border-radius: 0; }
-:where(.dash, .tab-body.users) > :not(.card, .grid-wrap) { padding-left: 22px; padding-right: 22px; }
+.content { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px 24px; }
+/* Without a sidebar the views keep a 24px gutter (on .content): cards and tables are framed, and headings, filters
+   and notes line up with their left edge. */
+.dash > .card, .dash > .grid-wrap, .tab-body.users > .card, .tab-body.users > .grid-wrap, .db-page-body > .card, .db-page-body > .grid-wrap { border-radius: 10px; }
+.db-page-body { gap: 14px; }
+:where(.dash, .tab-body.users) > :not(.card, .grid-wrap) { padding-left: 2px; padding-right: 2px; }
 :where(.tab-body.users) > :first-child:not(.card, .grid-wrap) { margin-top: 14px; }
 
 .statusbar {
@@ -455,8 +456,8 @@ button.danger:hover:not(:disabled) { color: var(--bad-soft-fg); border-color: rg
    Managed databases (admin-created and registry, one list)
    ============================================================ */
 .dash > .managed-bar, .dash > .registry-line { margin-bottom: 10px; }
-.dash > .banner { margin: 0 22px 10px; }
-.dash > .create-panel { margin: 0 0 10px; border-width: 1px 0; border-radius: 0; }
+.dash > .banner { margin: 0 0 10px; }
+.dash > .create-panel { margin: 0 0 10px; }
 .dash .banner ul { margin: 4px 0 0; padding-left: 18px; }
 .dash > .note { margin-top: 12px; }
 .db-src { flex-basis: 100%; font-size: 10.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 5px; margin-top: 1px; }
@@ -686,6 +687,9 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 .flow-legend .spacer { flex: 1; }
 .flow-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 .dash .grid td, .dash .grid th { padding-left: 9px; padding-right: 9px; }
+.dash .grid td:first-child, .dash .grid th:first-child { padding-left: 14px; }
+.dash .grid td:last-child, .dash .grid th:last-child { padding-right: 14px; }
+.dash .grid tbody tr:last-child td { border-bottom: 0; }
 
 /* ---- manage panel (a managed database's row opened in the Databases table): three equal cards ---- */
 .item-detail.mp { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding: 12px 16px 14px; }
@@ -718,3 +722,17 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 .mp-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .mp .token-box { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--warn-fg); border-radius: 8px; background: rgba(251, 191, 36, .05); }
 .mp .token-box pre.token { margin: 8px 0 0; white-space: pre-wrap; word-break: break-all; }
+.managed-bar .toolbar { margin: 0; }
+.sb-slot { display: contents; }
+.registry-chip button.mini { margin-left: 2px; padding: 0 6px; font-size: 11px; }
+
+/* Databases table: one main value per cell with a muted second line; actions at the right. */
+.cell2 { display: inline-flex; flex-direction: column; gap: 3px; min-width: 0; vertical-align: middle; }
+td[style*="right"] .cell2, .grid td.right .cell2 { align-items: flex-end; }
+.c-top { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.c-sub { display: inline-flex; gap: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.c-sub > * + *::before { content: '·'; margin-right: 10px; color: var(--faint); }
+.dash .grid td { padding-top: 10px; padding-bottom: 10px; vertical-align: middle; }
+.dash .grid th { font-size: 10.5px; }
+.row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+.meter-cell .num { min-width: 2ch; text-align: right; }

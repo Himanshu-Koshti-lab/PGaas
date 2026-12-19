@@ -65,6 +65,8 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const [selected, setSelected] = useState<Target | null>(null)
   const [status, setStatus] = useState<Status | null>(null)
   const [statusErr, setStatusErr] = useState<string | null>(null)
+  // Where the dashboard puts its registry segment in the status bar.
+  const [footerSlot, setFooterSlot] = useState<HTMLSpanElement | null>(null)
 
   useEffect(() => {
     if (!admin) return
@@ -197,7 +199,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <div className="content">
           {panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
-            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
                 section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />
@@ -216,6 +218,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           ) : (
             <span className="seg muted">connecting…</span>
           )}
+          <span className="sb-slot" ref={setFooterSlot} />
         </footer>
       </main>
     </div>

@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { api, type DashboardData, type Me, type Row, type ServerSummary } from './api'
 import { DataGrid, type Column } from './DataGrid'
 import { Toolbar, useData } from './Explorer'
 import { ReplicationSummary } from './Replication'
 import type { Section } from './DatabasePage'
-import { CreatePanel, FILTERS, ItemDetail, Pill, RegistryNote, RegistrySource, needsAttention, useManaged, when, type Filter, type Item, type Managed } from './Managed'
+import { CreatePanel, FILTERS, ItemDetail, Pill, RegistryChip, RegistryNote, RegistryProblems, needsAttention, useManaged, when, type Filter, type Item, type Managed } from './Managed'
 import { Meter } from './Meter'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
@@ -88,82 +89,82 @@ const missing = (d: Row) => d._missing === true
  */
 function columns(info: DashboardData, managed: Managed | null, open: string | null, onToggle: (db: string) => void): Column[] {
   const dash = <span className="faint">—</span>
+  const two = (top: ReactNode, sub?: ReactNode) => <span className="cell2"><span className="c-top">{top}</span>{sub ? <span className="c-sub">{sub}</span> : null}</span>
   const cols: Column[] = [
     {
       key: 'name', label: 'database', render: (d) => {
         const name = String(d.name)
         const item = itemOf(d)
-        const src = item && (item.source === 'registry'
-          ? <span className="db-src"><span className="tag dev">registry</span> {item.app}{item.env ? `/${item.env}` : ''}</span>
-          : <span className="db-src" title={`created by ${item.createdBy}`}><span className="tag">admin</span> {item.createdBy}</span>)
-        return (
-          <span className="db-cell">
-            <span className="db-name">{name}</span>
-            {name === info.primary && <span className="tag">configured</span>}
-            {name !== info.primary && info.open.includes(name) && <span className="tag">pool open</span>}
-            {missing(d) && <span className="tag faint" title="PGaas manages it, but this server does not list it for PGaas's login (managed databases on another cluster, or no CONNECT for the monitor role)">
-              {!item?.instance ? 'not created yet' : item.status === 'Ready' ? 'not listed here' : 'being created'}
-            </span>}
-            {src}
-          </span>
-        )
+        const tags = <>
+          {name === info.primary && <span className="tag">configured</span>}
+          {name !== info.primary && info.open.includes(name) && <span className="tag">pool open</span>}
+          {missing(d) && <span className="tag faint" title="PGaas manages it, but this server does not list it for PGaas's login (managed databases on another cluster, or no CONNECT for the monitor role)">
+            {!item?.instance ? 'not created yet' : item.status === 'Ready' ? 'not listed here' : 'being created'}
+          </span>}
+        </>
+        const sub: ReactNode[] = []
+        if (item?.source === 'registry') sub.push(<span key="s">{item.app}{item.env ? `/${item.env}` : ''}</span>)
+        else if (item) sub.push(<span key="s" title={`created by ${item.createdBy}`}>by {item.createdBy}</span>)
+        if (!missing(d) && d.owner !== d.name) sub.push(<span key="o">owner {String(d.owner)}</span>)
+        return two(<><span className="db-name">{name}</span>{tags}</>, sub.length ? sub : null)
       },
     },
   ]
   if (managed) {
-    cols.push(
-      {
-        key: 'managed_status', label: 'managed · status · token · delivery', render: (d) => {
-          const i = itemOf(d)
-          if (!i) return dash
-          const e = i.entry
-          const name = String(d.name)
-          const isOpen = open === name
-          return (
-            <span className="managed-td">
-              <button className={`mini manage-btn${isOpen ? ' on' : ''}`} aria-expanded={isOpen}
-                title="Connection, token, delivery, wipe and delete"
-                onClick={(ev) => { ev.stopPropagation(); onToggle(name) }}>
-                manage <span className={`chev${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
-              </button>
-              <Pill value={i.status} empty="not asked yet" />
-              {e && <>
-                <span className="faint"> · </span>
-                {e.tokenIssuedAt
-                  ? <span className="ok-text" title={`token issued ${when(e.tokenIssuedAt)} by ${e.tokenIssuedBy}`}>token ✓</span>
-                  : <span className="warn-text" title="no token: the app can't ask for its database yet">no token</span>}
-                <span className="faint"> · </span>
-                <Pill value={e.delivery} />
-              </>}
-            </span>
-          )
-        },
+    cols.push({
+      key: 'managed_status', label: 'status', render: (d) => {
+        const i = itemOf(d)
+        if (!i) return <span className="faint">not managed</span>
+        const e = i.entry
+        return two(<Pill value={i.status} empty="not asked yet" />, e && <>
+          {e.tokenIssuedAt
+            ? <span title={`token issued ${when(e.tokenIssuedAt)} by ${e.tokenIssuedBy}`}>token ✓</span>
+            : <span className="warn-text" title="no token: the app can't ask for its database yet">no token</span>}
+          <span className={e.delivery && e.delivery !== 'Delivered' ? 'warn-text' : undefined}>{String(e.delivery ?? '').toLowerCase() || 'not delivered'}</span>
+        </>)
       },
-    )
+    })
   }
   cols.push(
-    // Registry databases are owned by a role of the same name: say "self" rather than the name again.
-    { key: 'owner', render: (d) => missing(d) ? dash : d.owner === d.name ? <span className="faint">self</span> : <span className="muted">{String(d.owner)}</span> },
     { key: 'size', align: 'right', sortKey: 'size_bytes', render: (d) => (missing(d) ? dash : String(d.size ?? '') || '—') },
     {
       key: 'connections', align: 'right', render: (d) => {
         if (missing(d)) return dash
         const c = Number(d.connections ?? 0)
         const limit = Number(d.connection_limit)
-        return <span className="meter-cell"><Meter used={c} max={limit >= 0 ? limit : info.server.max_connections} />{c}{limit >= 0 ? ` / ${limit}` : ''}</span>
+        return <span className="meter-cell"><Meter used={c} max={limit >= 0 ? limit : info.server.max_connections} /><span className="num">{c}{limit >= 0 ? ` / ${limit}` : ''}</span></span>
       },
     },
     { key: 'cache_hit_pct', label: 'cache hit', align: 'right', render: (d) => (missing(d) ? dash : <span className={cacheTone(d.cache_hit_pct)}>{d.cache_hit_pct == null ? '—' : `${d.cache_hit_pct}%`}</span>) },
-    { key: 'commits', align: 'right', render: (d) => (missing(d) ? dash : n(d.commits)) },
     {
-      key: 'rollbacks', label: 'rollb. / deadl.', align: 'right', render: (d) => missing(d) ? dash : <>
-        <span className={Number(d.rollbacks) > 0 ? 'yellow' : 'faint'}>{n(d.rollbacks)}</span>
-        <span className="faint"> / </span>
-        <span className={Number(d.deadlocks) > 0 ? 'red' : 'faint'}>{n(d.deadlocks)}</span>
-      </>,
+      key: 'commits', label: 'activity', align: 'right', render: (d) => missing(d) ? dash : two(n(d.commits),
+        (Number(d.rollbacks) > 0 || Number(d.deadlocks) > 0) && <>
+          {Number(d.rollbacks) > 0 && <span className="yellow">{n(d.rollbacks)} rollb.</span>}
+          {Number(d.deadlocks) > 0 && <span className="red">{n(d.deadlocks)} deadl.</span>}
+        </>),
     },
-    { key: 'rows_inserted', label: 'ins / upd / del', align: 'right', render: (d) => (missing(d) ? dash : <span className="muted">{n(d.rows_inserted)} / {n(d.rows_updated)} / {n(d.rows_deleted)}</span>) },
-    { key: 'open', label: '', render: (d) => (missing(d) ? null : <span className="row-go" aria-hidden="true">→</span>) },
+    {
+      key: 'rows_inserted', label: 'rows ins / upd / del', align: 'right', render: (d) => (missing(d) ? dash
+        : <span className="muted">{n(d.rows_inserted)}<span className="faint"> / </span>{n(d.rows_updated)}<span className="faint"> / </span>{n(d.rows_deleted)}</span>),
+    },
+    {
+      key: 'open', label: '', align: 'right', render: (d) => {
+        const name = String(d.name)
+        const isOpen = open === name
+        return (
+          <span className="row-actions">
+            {managed && itemOf(d) && (
+              <button className={`mini manage-btn${isOpen ? ' on' : ''}`} aria-expanded={isOpen}
+                title="Connection, token, delivery, wipe and delete"
+                onClick={(ev) => { ev.stopPropagation(); onToggle(name) }}>
+                manage <span className={`chev${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
+              </button>
+            )}
+            {!missing(d) && <span className="row-go" aria-hidden="true">→</span>}
+          </span>
+        )
+      },
+    },
   )
   return cols
 }
@@ -174,6 +175,8 @@ interface Props {
   environments: string[] | null
   /** Admins: open Users (logins and roles). */
   onUsers?: () => void
+  /** A place in the status bar for the registry segment. */
+  footer?: HTMLElement | null
   server: string | undefined
   db: string | undefined
   view: View
@@ -184,7 +187,7 @@ interface Props {
 }
 
 /** The selected server (header + its databases as one sortable table), or one database's page. */
-export function DashboardTab({ me, environments, onUsers, server, db, view, onDb, onView, detail: viewBody }: Props) {
+export function DashboardTab({ me, environments, onUsers, footer, server, db, view, onDb, onView, detail: viewBody }: Props) {
   const servers = useData(api.servers, [], 5_000)
   const detail = useData(() => api.dashboard(server), [server], 5_000)
   const list = servers.data ?? []
@@ -232,22 +235,19 @@ export function DashboardTab({ me, environments, onUsers, server, db, view, onDb
     return !q || [String(d.name), String(d.owner ?? ''), i?.app, i?.env, i?.createdBy].some((v) => v?.toLowerCase().includes(q))
   })
 
-  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}</section>
+  const registryChip = m && footer ? createPortal(<RegistryChip view={m.registry} pending={m.pending} onSync={m.sync} />, footer) : null
+
+  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}{registryChip}</section>
 
   return (
     <div className="dash">
+      {registryChip}
       {servers.error && <div className="banner bad">{servers.error}</div>}
       {!servers.data && !servers.error && <p className="muted loading">connecting to servers<span className="cursor" /></p>}
       {current && <ServerHeader s={current} info={dbs} shown={visible.length} hidden={hidden} />}
 
       {!isDown && current && (
         <>
-          <div className="section-head">
-            <h2>Databases</h2>
-            <span className="muted small">click a row for replication, server & pool, live flow, tables and settings{m ? '; manage for connection, token and delivery' : ''}</span>
-            <span className="spacer" />
-            <Toolbar at={detail.at} onReload={() => { servers.reload(); detail.reload() }} />
-          </div>
           <div className="managed-bar">
             {m && (
               <div className="seg-toggle" role="tablist" aria-label="Filter">
@@ -260,12 +260,13 @@ export function DashboardTab({ me, environments, onUsers, server, db, view, onDb
             )}
             <input className="search" type="search" placeholder={m ? 'search database, app, env, owner…' : 'search database, owner…'} value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="spacer" />
+            <Toolbar at={detail.at} onReload={() => { servers.reload(); detail.reload() }} />
             {onUsers && <button onClick={onUsers} title="Logins and roles">◉ Users</button>}
             {m && <button className="primary" onClick={() => setCreating((c) => !c)} aria-expanded={creating}>{creating ? '× Cancel' : '+ New database'}</button>}
           </div>
           {m && creating && <CreatePanel me={me} environments={environments ?? []} pending={m.pending} run={m.run}
             onCreated={(name) => { setCreating(false); setOpen(name); setFilter('all'); setQuery('') }} />}
-          {m && <RegistrySource view={m.registry} pending={m.pending} onSync={m.sync} />}
+          {m && <RegistryProblems view={m.registry} />}
           {m?.loadError && <div className="banner bad">{m.loadError}</div>}
           {m?.error && <div role="alert" className="banner bad">{m.error}</div>}
           {m?.notice && <div role="status" className="banner ok">{m.notice}</div>}

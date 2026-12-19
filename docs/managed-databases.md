@@ -9,9 +9,9 @@ for their own database instead, see [registry.md](registry.md).
 
 There is no separate screen: for admins (with provisioning on), the home server's **Databases** table on the dashboard
 also shows every database PGaas manages, joined on the database name: the ones admins create here and the ones apps
-ask for through the [registry](registry.md). Under the name, a managed row says its **source** (`registry app/env`, or
-`admin <login>`); the **managed · status · token · delivery** column has the **manage** button, its status and, for
-registry apps, the token and the credential delivery. A managed database the server does not list yet still gets a
+ask for through the [registry](registry.md). Under the name, a managed row says its **source** (`app/env` for registry apps, or
+`by <login>`); the **status** column shows its status and, under it, the token and the credential delivery for registry
+apps; **manage ›** is at the right end of the row. A managed database the server does not list yet still gets a
 row (`not created yet`, `being created`, or `not listed here` when it lives on another cluster or the monitor role
 cannot connect). Clicking any other row still opens the database page.
 
@@ -26,7 +26,7 @@ cannot connect). Clicking any other row still opens the database page.
     For a database an admin made it is **Created by an admin** instead (who, app / env, status: no token or delivery).
   - **Danger zone**: **Wipe…** (drops every table, keeps the database and login) and **Delete…** (drops the database
     and its login); either asks you to type the database name, in the card, before **Wipe it** / **Delete it** works.
-- The line above the table says where the registry was read from and when, with **⟳ sync now**, and any entries it
+- The status bar at the bottom shows `registry · <env> · <time>` (file and errors in its tooltip) with **⟳** to read it again now, and any entries it
   had to skip.
 
 ## Turning it on

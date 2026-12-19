@@ -3,7 +3,7 @@ import type { ServerSummary } from './api'
 import { Meter } from './Meter'
 
 /** One server as the picker shows it: health dot, name, home tag, database count, then connections (or its error). */
-function ServerLine({ s }: { s: ServerSummary }) {
+function ServerLine({ s, compact }: { s: ServerSummary; compact?: boolean }) {
   const isUp = s.status === 'up'
   return (
     <>
@@ -13,7 +13,7 @@ function ServerLine({ s }: { s: ServerSummary }) {
         {s.primary && <span className="tag">home</span>}
         <span className="srv-num">{isUp ? `${s.databases} db` : 'down'}</span>
       </span>
-      {isUp ? (
+      {compact ? null : isUp ? (
         <span className="srv-sub">
           <Meter used={s.connections ?? 0} max={s.max_connections ?? 0} />
           <span>{s.connections}/{s.max_connections}</span>
@@ -26,8 +26,8 @@ function ServerLine({ s }: { s: ServerSummary }) {
 }
 
 /**
- * The server PGaas shows, in the top bar: its health, database count and connections, as the sidebar did. Click to
- * pick another server from the dropdown (each with the same facts, address and version in the tooltip). Closes on
+ * The server PGaas shows, in the top bar, on one line: its health, name and database count. Click to pick another
+ * server from the dropdown, which also shows each one's connections (or its error); address and version in the tooltip. Closes on
  * Escape or a click elsewhere.
  */
 export function ServerPicker({ servers, current, onServer }: { servers: ServerSummary[] | null; current: string; onServer: (id: string) => void }) {
@@ -58,7 +58,7 @@ export function ServerPicker({ servers, current, onServer }: { servers: ServerSu
       <button ref={button} className={`srv-item srv-current${s && s.status !== 'up' ? ' down' : ''}`} onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox" aria-expanded={open}
         title={s ? (s.status === 'up' ? `${s.address} · PostgreSQL ${s.version}` : s.error) : 'Pick a server'}>
-        {s ? <ServerLine s={s} /> : <span className="srv-line"><span className="muted">connecting<span className="cursor" /></span></span>}
+        {s ? <ServerLine s={s} compact /> : <span className="srv-line"><span className="muted">connecting<span className="cursor" /></span></span>}
         <span className="srv-caret" aria-hidden="true">▾</span>
       </button>
       {open && (

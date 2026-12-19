@@ -6,6 +6,13 @@
   picker** that shows the selected server as the sidebar did (health dot, `home`, database count, connection bar, or
   its error) and opens a list of every server. **◉ Users** moved next to **+ New database** above the Databases table.
   On a database page and on Users the top bar reads `← databases / …`. Ctrl+B (collapse sidebar) is gone with it.
+- **Slimmer top bar:** less padding; the server button shows only health, name, `home` and database count (connections are in its dropdown).
+- **Databases table redesigned:** 7 columns, each a main value with a muted second line: database (app/env or creator,
+  owner if not itself), status (token, delivery), size, connections, cache hit, activity (commits, rollbacks and
+  deadlocks when there are any), rows ins/upd/del; **manage ›** and → at the right. The page has a 24px gutter and the
+  cards and table are framed. The "Databases" heading and its hint line are gone; ↻ refresh sits in the filter bar.
+- **Registry line in the status bar:** `registry · dev · 1:17 AM ⟳` (source, read time and errors in the tooltip);
+  read errors and skipped entries still show as banners above the table.
 - **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side
   (Connection, Registry or *Created by an admin*, Danger zone), each with a title bar, aligned label / value rows with
   **copy** at the right, and its buttons at the bottom. Connection lists every field as *hidden* until **reveal**; the

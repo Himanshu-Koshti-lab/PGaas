@@ -12,7 +12,7 @@ How apps get their own database without anyone clicking anything. This needs
 access list: PGaas only ever sends an app's credentials to the `url` in that app's entry.
 
 1. **Add the app.** Its team adds `{"app": "orders", "env": "dev", "url": "http://orders.orders.svc.cluster.local:8080"}`
-   in a pull request. PGaas reads the file every `PGAAS_REGISTRY_POLL_SECONDS`, or at once when you click **sync now**.
+   in a pull request. PGaas reads the file every `PGAAS_REGISTRY_POLL_SECONDS`, or at once when you click **⟳** on the registry segment of the status bar.
 2. **Issue a token.** An admin clicks **manage ›** on the app's row in the dashboard's **Databases** table, then **Issue token**. The token is shown only
    once, and PGaas stores only its SHA-256. You can replace or revoke a token there.
 3. **The app asks.** It calls `POST /api/v1/databases/orders/dev` with `Authorization: Bearer <token>`. PGaas answers
