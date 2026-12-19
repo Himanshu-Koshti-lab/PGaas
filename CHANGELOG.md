@@ -2,6 +2,10 @@
 
 ## Unreleased
 ### Changed
+- **No sidebar.** The **PGaas** logo and *Postgres as a Service* moved to the top bar, followed by a **server
+  picker** that shows the selected server as the sidebar did (health dot, `home`, database count, connection bar, or
+  its error) and opens a list of every server. **◉ Users** moved next to **+ New database** above the Databases table.
+  On a database page and on Users the top bar reads `← databases / …`. Ctrl+B (collapse sidebar) is gone with it.
 - **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side
   (Connection, Registry or *Created by an admin*, Danger zone), each with a title bar, aligned label / value rows with
   **copy** at the right, and its buttons at the bottom. Connection lists every field as *hidden* until **reveal**; the

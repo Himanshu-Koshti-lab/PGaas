@@ -7,7 +7,10 @@ import { Login } from './Login'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { UserMenu } from './UserMenu'
-import { Sidebar, type Panel } from './Sidebar'
+import { ServerPicker } from './ServerPicker'
+
+/** What replaces the console while open: Users (admins) or your Account. */
+type Panel = 'console' | 'users' | 'account'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
 
@@ -49,7 +52,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
   // Environments offered for new databases; null while provisioning is off or for viewers.
   const [environments, setEnvironments] = useState<string[] | null>(null)
-  // Managed databases, Users and Account replace the console while open.
+  // Users and Account replace the console while open.
   const [panel, setPanel] = useState<Panel>('console')
   const toggle = (p: Panel) => setPanel((open) => (open === p ? 'console' : p))
   // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
@@ -150,36 +153,32 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const onDbPage = !title && tab !== 'dashboard'
   return (
     <div className="shell">
-      <Sidebar me={me} servers={servers} current={currentServer} panel={panel}
-        onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }}
-        onPanel={toggle} />
-
       <main className="workspace">
         <header className="topbar">
+          <button className="brand" onClick={() => { setPanel('console'); setTab('dashboard') }} title="PGaas: back to the databases">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span className="brand-text">
+              <span className="brand-title">PGaas</span>
+              <span className="brand-sub">Postgres as a Service</span>
+            </span>
+          </button>
+          <ServerPicker servers={servers} current={currentServer}
+            onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }} />
           {title ? (
             <div className="crumbs">
-              <button className="crumb-root" onClick={() => setPanel('console')}>{panel === 'account' ? me.username : 'Admin'}</button>
+              <button className="crumb-root" onClick={() => setPanel('console')} title="Back to the databases (Esc)">← databases</button>
               <span className="crumb-sep">/</span>
               <h1>{title[0]}</h1>
               <span className="crumb-note">{title[1]}</span>
             </div>
-          ) : (
+          ) : onDbPage ? (
             <div className="crumbs" aria-label="Where you are">
-              {onDbPage ? (
-                <>
-                  <button className="crumb-root" onClick={() => setTab('dashboard')} title="Back to the databases (Esc)">← {currentServer || '…'}</button>
-                  <span className="crumb-sep">/</span>
-                  <h1>{current || '…'}</h1>
-                  {dbs && current === dbs.primary && <span className="tag">configured</span>}
-                </>
-              ) : (
-                <>
-                  <h1>{currentServer || '…'}</h1>
-                  {currentServer === home && <span className="tag">home</span>}
-                </>
-              )}
+              <button className="crumb-root" onClick={() => setTab('dashboard')} title="Back to the databases (Esc)">← databases</button>
+              <span className="crumb-sep">/</span>
+              <h1>{current || '…'}</h1>
+              {dbs && current === dbs.primary && <span className="tag">configured</span>}
             </div>
-          )}
+          ) : null}
           <span className="spacer" />
           {onDbPage && (
             <label className="toggle">
@@ -198,7 +197,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <div className="content">
           {panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
-            : <DashboardTab me={me} environments={admin ? environments : null} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
                 section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />

@@ -172,6 +172,8 @@ interface Props {
   me: Me
   /** Environments for new databases; null while provisioning is off or for viewers. */
   environments: string[] | null
+  /** Admins: open Users (logins and roles). */
+  onUsers?: () => void
   server: string | undefined
   db: string | undefined
   view: View
@@ -182,7 +184,7 @@ interface Props {
 }
 
 /** The selected server (header + its databases as one sortable table), or one database's page. */
-export function DashboardTab({ me, environments, server, db, view, onDb, onView, detail: viewBody }: Props) {
+export function DashboardTab({ me, environments, onUsers, server, db, view, onDb, onView, detail: viewBody }: Props) {
   const servers = useData(api.servers, [], 5_000)
   const detail = useData(() => api.dashboard(server), [server], 5_000)
   const list = servers.data ?? []
@@ -258,6 +260,7 @@ export function DashboardTab({ me, environments, server, db, view, onDb, onView,
             )}
             <input className="search" type="search" placeholder={m ? 'search database, app, env, owner…' : 'search database, owner…'} value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="spacer" />
+            {onUsers && <button onClick={onUsers} title="Logins and roles">◉ Users</button>}
             {m && <button className="primary" onClick={() => setCreating((c) => !c)} aria-expanded={creating}>{creating ? '× Cancel' : '+ New database'}</button>}
           </div>
           {m && creating && <CreatePanel me={me} environments={environments ?? []} pending={m.pending} run={m.run}
