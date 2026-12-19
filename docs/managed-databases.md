@@ -26,8 +26,8 @@ cannot connect). Clicking any other row still opens the database page.
     For a database an admin made it is **Created by an admin** instead (who, app / env, status: no token or delivery).
   - **Danger zone**: **Wipe…** (drops every table, keeps the database and login) and **Delete…** (drops the database
     and its login); either asks you to type the database name, in the card, before **Wipe it** / **Delete it** works.
-- The status bar at the bottom shows `registry · <env> · <time>` (file and errors in its tooltip) with **⟳** to read it again now, and any entries it
-  had to skip.
+- The status bar at the bottom shows `registry · <env> · <time>` (file and errors in its tooltip) with **⟳** to read it again now;
+  read errors and entries it had to skip show as banners above the table.
 
 ## Turning it on
 
