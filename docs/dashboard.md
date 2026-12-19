@@ -49,12 +49,15 @@ now. Replication in the overview refreshes every 5 s.
 | **Overview** | An ASCII database icon, owner, size, connections, cache hit rate, encoding and temp space used, commits/rollbacks, rows inserted/updated/deleted and deadlocks |
 | **Replication** (in the overview) | Where the database lives: the **leader** (green ASCII cylinder, `R / W`, serves reads and writes, apps connect here) and each **standby** (blue, `R / O`, keeps a full copy, failover only), joined by the WAL stream. For a standby: state (`streaming`), mode (`async`/`sync`), lag (bytes not yet replayed) and how long it has been following. After a failover the two swap within seconds. A server without standbys shows a single instance. Read from the instance PGaas is connected to (`pg_stat_replication`); names are CloudNativePG's pod names, or IP addresses on other servers. See [deployment](deployment.md#postgres-failover) |
 | **Server & pool** tab (first) | Server: name, version, host, user, primary or replica, read-only, size, connections, uptime, encoding, time zone. Pool: name and type, active / idle / total out of the maximum, waiting threads, sizes, timeouts, JDBC URL |
+| **Live flow** tab | The database drawn like Hawkeye's Live flow: **apps** (its sessions grouped by application name: sessions, active, in a transaction, waiting on a lock) → the **database** (transactions, rows read and written, rollbacks per second, cache hit) → its 12 **busiest tables** (rows read ↧ and written ↥ per second), and under the database the **standbys** it streams WAL to (state, lag, WAL bytes per second). Dots move along the links in proportion to the rates: green for rows written, blue for rows read, violet for WAL. Rates are the change between two `GET /api/flow` polls, one a second (paused while the browser tab is hidden). Postgres keeps no counters per application, so transactions are shared out between the apps by their sessions that started or finished something in the last 2 s; when none did, they came from connections that opened and closed between polls (*short-lived connections*). PGaas's own pool is left out of the apps, but its one query a second counts in the database's rates. Wheel to zoom, drag to pan, double-click to fit; click an app for Sessions or a table to open it under Tables. **❚❚ motion** stops the dots, the numbers keep updating |
 | **Tables** tab | See below |
 | **Sessions** tab | Other clients' sessions on this database, from `pg_stat_activity` |
 | **Settings** tab | Key settings from `pg_settings` |
 
-Links: the URL holds the database and the tab, `?db=<name>#server` (or `#tables`, `#sessions`, `#settings`), so
+Links: the URL holds the database and the tab, `?db=<name>#server` (or `#flow`, `#tables`, `#sessions`, `#settings`), so
 any tab can be shared. Older `#info` and `#replication` links open Server & pool.
+
+![Live flow: apps → database → busiest tables, with moving dots](screenshots/db-live-flow.png)
 
 ### Tables
 

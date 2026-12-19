@@ -127,6 +127,19 @@ class PgaasApplicationTests {
     }
 
     @Test
+    void flowGivesCountersAppsTablesAndReplication() throws Exception {
+        mvc.perform(get("/api/flow"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.at").isNumber())
+                .andExpect(jsonPath("$.database.name").value("demo"))
+                .andExpect(jsonPath("$.database.commits").isNumber())
+                .andExpect(jsonPath("$.apps").isArray())
+                .andExpect(jsonPath("$.tables[*].name", hasItem("orders")))
+                .andExpect(jsonPath("$.wal_bytes").isNumber())
+                .andExpect(jsonPath("$.replication.role").value("standalone"));
+    }
+
+    @Test
     void poolRefusesWrites() {
         assertThat(jdbc.queryForObject("SHOW transaction_read_only", String.class)).isEqualTo("on");
         assertThatThrownBy(() -> jdbc.execute("CREATE TABLE should_fail (id int)"))
