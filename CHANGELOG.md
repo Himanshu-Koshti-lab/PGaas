@@ -30,6 +30,11 @@
 - **Sessions moved into Server & pool**, under the server and pool lists, with their count; the Sessions tab is gone.
   Old `#sessions` links open Server & pool, and clicking an app in Live flow scrolls to the sessions.
 
+### Fixed
+- **Browser Back stays in PGaas.** Each view (database page, tab, server, Users, Account) is a history entry, so
+  Back / Forward (mouse buttons too) move between them instead of leaving to the sign-in page. Users and Account have
+  links now (`#users`, `#account`).
+
 ## 1.8.0 — 2026-12-20
 ### Added
 - **Live flow** tab on the database page (`#flow`), like Hawkeye's: apps (sessions by application name) → the
