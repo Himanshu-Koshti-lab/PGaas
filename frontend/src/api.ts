@@ -243,6 +243,29 @@ export interface Replication {
   standbys: ReplicaNode[]
 }
 
+/** GET /api/flow: one database's cumulative counters, for Live flow (rates = change between two snapshots). */
+export interface FlowSnapshot {
+  at: number
+  database: {
+    name: string
+    commits: number
+    rollbacks: number
+    rows_read: number
+    rows_inserted: number
+    rows_updated: number
+    rows_deleted: number
+    blocks_hit: number
+    blocks_read: number
+  }
+  /** Sessions grouped by application name; busy = running, or state changed in the last 2 s. */
+  apps: { name: string; users: string; clients: string; sessions: number; active: number; in_transaction: number; waiting: number; busy: number }[]
+  /** The busiest tables, by rows read + written so far. */
+  tables: { schema: string; name: string; rows_read: number; rows_written: number; live_rows: number }[]
+  /** WAL bytes written so far by the server (null on a standby). */
+  wal_bytes: number | null
+  replication: Replication
+}
+
 const sc = (s: Scope) => ({ server: s.server, db: s.db })
 
 export const api = {
@@ -252,6 +275,7 @@ export const api = {
   server: (s: Scope) => get<Server>('server', sc(s)),
   pool: (s: Scope) => get<Pool>('pool', sc(s)),
   activity: (s: Scope) => get<Row[]>('activity', sc(s)),
+  flow: (s: Scope) => get<FlowSnapshot>('flow', sc(s)),
   settings: (s: Scope) => get<Row[]>('settings', sc(s)),
 }
 

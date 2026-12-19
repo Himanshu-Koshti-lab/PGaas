@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+### Added
+- **Live flow** tab on the database page (`#flow`), like Hawkeye's: apps (sessions by application name) → the
+  database (transactions, rows read and written, rollbacks per second, cache hit) → its busiest tables (rows read and
+  written per second), and the standbys it streams WAL to (lag, WAL per second), with moving dots, zoom and pan.
+  Click an app for Sessions, a table to open it. New read-only endpoint `GET /api/flow` (cumulative counters; the UI
+  turns two polls into rates).
 
 ## 1.7.0 — 2026-12-19
 ### Changed

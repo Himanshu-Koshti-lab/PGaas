@@ -1,6 +1,7 @@
 import type { DashboardData, Scope } from './api'
 import { TablesTab, Toolbar, type Target } from './Explorer'
 import { ServerAndPool, Sessions, Settings, useInfo } from './Info'
+import { LiveFlow } from './Flow'
 import { Meter } from './Meter'
 import { ReplicationDiagram } from './Replication'
 
@@ -11,11 +12,12 @@ const DB_ART = String.raw` .------.
 |        |
  '------'`
 
-export type Section = 'server' | 'tables' | 'sessions' | 'settings'
+export type Section = 'server' | 'flow' | 'tables' | 'sessions' | 'settings'
 
 /** Tabs under the overview, in order; the first one opens by default. */
 export const SECTIONS: [Section, string][] = [
   ['server', 'Server & pool'],
+  ['flow', 'Live flow'],
   ['tables', 'Tables'],
   ['sessions', 'Sessions'],
   ['settings', 'Settings'],
@@ -36,7 +38,7 @@ interface Props {
 
 /**
  * One database, opened by clicking its row: an overview on top (its facts, then where it lives: leader and standby),
- * then one tab at a time: Server & pool, Tables (schema and recent operations), Sessions, Settings.
+ * then one tab at a time: Server & pool, Live flow (apps → database → tables, WAL to standbys), Tables (schema and recent operations), Sessions, Settings.
  */
 export function DatabasePage({ scope, name, info, selected, onSelect, section, onSection }: Props) {
   const live = useInfo(scope)
@@ -76,7 +78,7 @@ export function DatabasePage({ scope, name, info, selected, onSelect, section, o
               onClick={() => onSection(id)}>{text}</button>
           ))}
           <span className="spacer" />
-          {section !== 'tables' && <Toolbar at={live.pool.at} onReload={live.reload} />}
+          {section !== 'tables' && section !== 'flow' && <Toolbar at={live.pool.at} onReload={live.reload} />}
         </nav>
         <div className="card-body db-tab-body" role="tabpanel" aria-label={label}>
           {section === 'tables' && <>
@@ -87,6 +89,9 @@ export function DatabasePage({ scope, name, info, selected, onSelect, section, o
             <p className="muted small tab-hint">Clients connected to {name}.</p>
             <Sessions info={live} />
           </>}
+          {section === 'flow' && (
+            <LiveFlow scope={scope} name={name} onSessions={() => onSection('sessions')} onTable={(t) => { onSelect(t); onSection('tables') }} />
+          )}
           {section === 'server' && <ServerAndPool info={live} />}
           {section === 'settings' && <Settings info={live} />}
         </div>
