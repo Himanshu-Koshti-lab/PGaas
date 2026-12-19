@@ -12,10 +12,10 @@ import { Sidebar, type Panel } from './Sidebar'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
 
-/** The view in the URL hash; older #info and #replication links open Server & pool, which holds what they showed. */
+/** The view in the URL hash; older #info, #replication and #sessions links open Server & pool, which holds what they showed. */
 function viewFromHash(): View {
   const h = window.location.hash.slice(1)
-  if (h === 'info' || h === 'replication') return 'server'
+  if (h === 'info' || h === 'replication' || h === 'sessions') return 'server'
   return VIEWS.find((v) => v === h) ?? 'dashboard'
 }
 
