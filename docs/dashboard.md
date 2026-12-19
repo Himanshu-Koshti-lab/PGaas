@@ -21,7 +21,7 @@ page, **← server** in the top bar or **Esc** goes back to the databases; **Esc
 ![Profile menu: user, role, theme, Change password, Sign out](screenshots/profile-menu.png)
 
 **Theme:** the **Dark / Light** switch is in the profile menu (your avatar, top right) and on the login page. The light theme uses soft blue-grey
-surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas follows your system setting.
+surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas uses the light theme.
 
 ## Databases
 
