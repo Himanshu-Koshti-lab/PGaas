@@ -22,7 +22,7 @@ Change the password after you first sign in.
 
 ## Managing users (admins)
 
-Open **Users** in the sidebar to add logins, change their role, reset their password, or delete them.
+Open **◉ Users** (next to **+ New database**, above the Databases table) to add logins, change their role, reset their password, or delete them.
 
 - PGaas always keeps at least one admin, and you can't delete your own login.
 - A password change or reset signs that user out everywhere. A role change takes effect on their next request.

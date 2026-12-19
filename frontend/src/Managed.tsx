@@ -174,19 +174,30 @@ export function RegistryNote() {
   )
 }
 
-/** Where the registry was read from, when, and anything wrong with it. */
-export function RegistrySource({ view, pending, onSync }: { view: RegistryView | null; pending: boolean; onSync: () => void }) {
+/** The registry in one short status-bar segment: health dot, environments, read time, ⟳ sync. Details in the tooltip. */
+export function RegistryChip({ view, pending, onSync }: { view: RegistryView | null; pending: boolean; onSync: () => void }) {
+  if (!view) return null
+  const time = view.loadedAt ? new Date(view.loadedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'never'
+  const tip = [
+    `Registry ${view.source}`,
+    view.serves.length ? `entries for ${view.serves.join(', ')} only` : 'entries for every environment',
+    `${view.fromCopy ? 'saved copy, read' : 'read'} ${when(view.loadedAt)}`,
+    view.error ? `error: ${view.error}` : '',
+  ].filter(Boolean).join('\n')
+  return (
+    <span className="seg registry-chip" title={tip}>
+      <span className={`dot ${view.error ? 'bad' : 'ok'}`} />
+      registry{view.serves.length ? ` · ${view.serves.join(', ')}` : ''} · {time}
+      <button className="mini" disabled={pending} onClick={onSync} title="Read the registry again now" aria-label="Sync the registry now">⟳</button>
+    </span>
+  )
+}
+
+/** Only when something is wrong with the registry: the read error and the entries it had to skip. */
+export function RegistryProblems({ view }: { view: RegistryView | null }) {
   if (!view) return null
   return (
     <>
-      <div className="registry-line">
-        <span className={`dot ${view.error ? 'bad' : 'ok'}`} />
-        <span>Registry <code>registry/databases.json</code></span>
-        {view.serves.length > 0 && <span className="muted">· entries for <b>{view.serves.join(', ')}</b> only</span>}
-        <span className="muted">· {view.fromCopy ? 'saved copy, read' : 'read'} {when(view.loadedAt)}</span>
-        <span className="spacer" />
-        <button className="mini" disabled={pending} onClick={onSync}>⟳ sync now</button>
-      </div>
       {view.error && (
         <div role="alert" className="banner bad">
           Could not read {view.source}: {view.error}
@@ -197,7 +208,7 @@ export function RegistrySource({ view, pending, onSync }: { view: RegistryView |
       )}
       {view.problems.length > 0 && (
         <div className="banner warn">
-          Skipped entries (fix them in the file):
+          Skipped registry entries (fix them in the file):
           <ul>{view.problems.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
       )}

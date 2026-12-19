@@ -8,12 +8,11 @@ What each part of the PGaas screen shows, and how to move around it.
 
 | Part | Shows |
 |---|---|
-| **Sidebar** | Each server with a health dot, its database count and a connection bar (or its error, if it is down); the address and Postgres version are in its tooltip. Admins also get **Users**; managed databases and the registry are in the Databases table (see [managed databases](managed-databases.md)). You, your role, the **Dark / Light** switch, **Change password** and **Sign out** are in the profile menu (your avatar, top right). **«** (or **Ctrl+B** / **⌘B**) collapses it to a narrow rail of icons: server initials with a health dot, and the admin screens, each named in its tooltip. **»** expands it again; the browser remembers which |
-| **Top bar** | Where you are: the server's name, or `← server / database` on a database page, where a **Switch to** selector picks another database |
-| **Status bar** | Which database PGaas is connected to, its pool usage and whether the pool is read-only, refreshed every 3 s |
+| **Top bar** | No sidebar: everything is in one bar. Left to right: the **PGaas** logo and *Postgres as a Service* (click to go back to the databases); the **server picker**, showing the selected server's health dot, name, `home` tag and database count (address and Postgres version in the tooltip), which opens a list of every server with its connection bar (`used/max`, or its error when it is down) to pick another; where you are (`← databases / <database>` on a database page, with a **Switch to** selector for another database, or `← databases / Users`); on the databases list, the server's numbers (connections with a bar, databases visible +without access, size, cache hit, commits with rollbacks / deadlocks when any); and the profile menu (your avatar: you, your role, the **Dark / Light** switch, **Change password**, **Sign out**) |
+| **Status bar** | Where the server is (address, Postgres version, uptime; login in the tooltip), replication on the databases list (`▲ leader → ▽ standby (streaming)`), the pool of the database PGaas is connected to (active · idle · total/max; read-only in the tooltip), refreshed every 3 s; for admins on the home server also the registry (`registry · dev · <time> ⟳`: environments served and when it was read, ⟳ reads it again; file and errors in the tooltip) |
 
-**Moving around:** click a server in the sidebar to select it, then click a database's row to open it. On a database
-page, **← server** in the top bar or **Esc** goes back to the databases; **Esc** also closes an admin screen.
+**Moving around:** pick a server in the top bar's server picker, then click a database's row to open it. Admins open **◉ Users** (logins and roles) next to **+ New database** above the table. On a database
+page, **← databases** in the top bar or **Esc** goes back to the databases; **Esc** also closes an admin screen.
 
 **Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab
 (`#server`, `#tables`, …), so you can share a link to any view.
@@ -25,14 +24,14 @@ surfaces, not white. Your browser remembers the choice. Until you pick one, PGaa
 
 ## Databases
 
-Each fact is shown once: the sidebar lists the servers, the server header describes the selected one, and the table
+Each fact is shown once: the server picker lists the servers, the top bar and status bar describe the selected one, and the table
 holds one row per database.
 
-- **Server header:** one line with the address, login, Postgres version and uptime, and the replication summary on the right: the leader (`▲`) and each standby (`▽`) with its state, for example `▲ pgaas-db-2 → ▽ pgaas-db-1 (streaming)`. Below it: connections (with a usage bar), databases, total size, cache hit rate, and commits with rollbacks and deadlocks. A server that is down shows only its error.
+- **Server numbers and details:** the top bar shows connections (with a usage bar), databases, total size, cache hit rate, and commits with rollbacks (`rb`) and deadlocks (`dl`) when there are any. The status bar shows the address, Postgres version and uptime, and on the databases list the replication summary: the leader (`▲`) and each standby (`▽`) with its state, for example `▲ pgaas-db-2 → ▽ pgaas-db-1 (streaming)`. A server that is down shows its error above the table.
 - **Databases table:** one row per database with owner (`self` when the database's role has its name, as registry databases do), size, connections, cache hit rate, commits, rollbacks / deadlocks and rows inserted / updated / deleted. Click a column header to sort, and **click a row** to open its database page.
 
 PGaas shows only the databases its login may connect to. The header counts the others ("+3 without access"), and
-the sidebar count and total size still include them. To read another database, PGaas opens a small read-only pool for it the
+the server picker's count and total size still include them. To read another database, PGaas opens a small read-only pool for it the
 first time you select it; see [configuration](configuration.md#monitored-server-and-pools) for its size.
 
 ## Database page

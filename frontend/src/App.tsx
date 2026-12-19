@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, auth, SIGNED_OUT, type DashboardData, type Me, type ServerSummary, type Status } from './api'
 import { DashboardTab, type View } from './Dashboard'
 import { DatabasePage, SECTIONS, type Section } from './DatabasePage'
@@ -7,7 +7,10 @@ import { Login } from './Login'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { UserMenu } from './UserMenu'
-import { Sidebar, type Panel } from './Sidebar'
+import { ServerPicker } from './ServerPicker'
+
+/** What replaces the console while open: Users (admins) or your Account. */
+type Panel = 'console' | 'users' | 'account'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
 
@@ -17,6 +20,14 @@ function viewFromHash(): View {
   if (h === 'info' || h === 'replication' || h === 'sessions') return 'server'
   return VIEWS.find((v) => v === h) ?? 'dashboard'
 }
+
+/** #users and #account open those screens instead of the console. */
+function panelFromHash(): Panel {
+  const h = window.location.hash.slice(1)
+  return h === 'users' || h === 'account' ? h : 'console'
+}
+
+const param = (name: string) => new URLSearchParams(window.location.search).get(name) ?? undefined
 
 const POLL_MS = 3000
 
@@ -49,19 +60,24 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const admin = me.role === 'admin'
   // Environments offered for new databases; null while provisioning is off or for viewers.
   const [environments, setEnvironments] = useState<string[] | null>(null)
-  // Managed databases, Users and Account replace the console while open.
-  const [panel, setPanel] = useState<Panel>('console')
+  // Users and Account replace the console while open.
+  const [panel, setPanel] = useState<Panel>(() => panelFromHash())
   const toggle = (p: Panel) => setPanel((open) => (open === p ? 'console' : p))
   // What the right pane shows: the databases, or Info / Tables for the selected database. Kept in the URL hash.
   const [tab, setTab] = useState<View>(() => viewFromHash())
   // Selected server and database; undefined = the configured ones. Kept in the URL as ?server=&db=.
-  const [server, setServer] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('server') ?? undefined)
-  const [db, setDb] = useState<string | undefined>(() => new URLSearchParams(window.location.search).get('db') ?? undefined)
+  const [server, setServer] = useState<string | undefined>(() => param('server'))
+  const [db, setDb] = useState<string | undefined>(() => param('db'))
   const [servers, setServers] = useState<ServerSummary[] | null>(null)
   const [dbs, setDbs] = useState<DashboardData | null>(null)
   const [selected, setSelected] = useState<Target | null>(null)
   const [status, setStatus] = useState<Status | null>(null)
   const [statusErr, setStatusErr] = useState<string | null>(null)
+  // Where the dashboard puts its registry segment in the status bar.
+  const [footerSlot, setFooterSlot] = useState<HTMLSpanElement | null>(null)
+  // Where the dashboard puts the server's numbers (top bar) and its details (status bar).
+  const [headerSlot, setHeaderSlot] = useState<HTMLSpanElement | null>(null)
+  const [serverSlot, setServerSlot] = useState<HTMLSpanElement | null>(null)
 
   useEffect(() => {
     if (!admin) return
@@ -116,11 +132,21 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     if (open) setTab(open)
   }
 
-  // Follow #server / #tables / … when the hash changes (links, back and forward).
+  // Back / forward (and #links): show the view, server, database and screen the URL names.
   useEffect(() => {
-    const onHash = () => setTab(viewFromHash())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    const onNav = () => {
+      setTab(viewFromHash())
+      setPanel(panelFromHash())
+      setServer(param('server'))
+      setDb(param('db'))
+      setSelected(null)
+    }
+    window.addEventListener('popstate', onNav)
+    window.addEventListener('hashchange', onNav)
+    return () => {
+      window.removeEventListener('popstate', onNav)
+      window.removeEventListener('hashchange', onNav)
+    }
   }, [])
 
   // Esc goes back from Info / Tables to the databases.
@@ -132,13 +158,21 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Keep the URL in step (?server=…&db=…#tab), so each view can be linked.
+  // Keep the URL in step (?server=…&db=…#tab, #users, #account), so each view can be linked. Each move adds a
+  // history entry, so the browser's Back returns to the previous view instead of leaving PGaas.
+  const firstUrl = useRef(true)
   useEffect(() => {
     const q = new URLSearchParams()
     if (server) q.set('server', server)
     if (db) q.set('db', db)
-    window.history.replaceState(null, '', `${window.location.pathname}${q.size ? `?${q}` : ''}${tab === 'dashboard' ? '' : `#${tab}`}`)
-  }, [tab, server, db])
+    const hash = panel !== 'console' ? panel : tab === 'dashboard' ? '' : tab
+    const url = `${window.location.pathname}${q.size ? `?${q}` : ''}${hash ? `#${hash}` : ''}`
+    if (url === `${window.location.pathname}${window.location.search}${window.location.hash}`) return
+    // The first fix-up (e.g. an old #sessions link becoming #server) replaces the entry rather than adding one.
+    if (firstUrl.current) window.history.replaceState(null, '', url)
+    else window.history.pushState(null, '', url)
+  }, [tab, server, db, panel])
+  useEffect(() => { firstUrl.current = false }, [])
 
   const dbName = status?.server.database ?? db ?? dbs?.primary ?? '…'
   const current = db ?? dbs?.primary ?? ''
@@ -150,36 +184,33 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   const onDbPage = !title && tab !== 'dashboard'
   return (
     <div className="shell">
-      <Sidebar me={me} servers={servers} current={currentServer} panel={panel}
-        onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }}
-        onPanel={toggle} />
-
       <main className="workspace">
         <header className="topbar">
+          <button className="brand" onClick={() => { setPanel('console'); setTab('dashboard') }} title="PGaas: back to the databases">
+            <img src="/favicon.svg" alt="" width={28} height={28} />
+            <span className="brand-text">
+              <span className="brand-title">PGaas</span>
+              <span className="brand-sub">Postgres as a Service</span>
+            </span>
+          </button>
+          <ServerPicker servers={servers} current={currentServer}
+            onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }} />
           {title ? (
             <div className="crumbs">
-              <button className="crumb-root" onClick={() => setPanel('console')}>{panel === 'account' ? me.username : 'Admin'}</button>
+              <button className="crumb-root" onClick={() => setPanel('console')} title="Back to the databases (Esc)">← databases</button>
               <span className="crumb-sep">/</span>
               <h1>{title[0]}</h1>
               <span className="crumb-note">{title[1]}</span>
             </div>
-          ) : (
+          ) : onDbPage ? (
             <div className="crumbs" aria-label="Where you are">
-              {onDbPage ? (
-                <>
-                  <button className="crumb-root" onClick={() => setTab('dashboard')} title="Back to the databases (Esc)">← {currentServer || '…'}</button>
-                  <span className="crumb-sep">/</span>
-                  <h1>{current || '…'}</h1>
-                  {dbs && current === dbs.primary && <span className="tag">configured</span>}
-                </>
-              ) : (
-                <>
-                  <h1>{currentServer || '…'}</h1>
-                  {currentServer === home && <span className="tag">home</span>}
-                </>
-              )}
+              <button className="crumb-root" onClick={() => setTab('dashboard')} title="Back to the databases (Esc)">← databases</button>
+              <span className="crumb-sep">/</span>
+              <h1>{current || '…'}</h1>
+              {dbs && current === dbs.primary && <span className="tag">configured</span>}
             </div>
-          )}
+          ) : null}
+          <span className="sb-slot" ref={setHeaderSlot} />
           <span className="spacer" />
           {onDbPage && (
             <label className="toggle">
@@ -198,7 +229,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         <div className="content">
           {panel === 'users' ? <Users me={me} />
             : panel === 'account' ? <Account me={me} />
-            : <DashboardTab me={me} environments={admin ? environments : null} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
+            : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} header={title ? null : headerSlot} serverBar={serverSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (
               <DatabasePage key={viewKey} scope={scope} name={current} info={info} selected={selected} onSelect={setSelected}
                 section={tab === 'dashboard' || tab === 'info' || tab === 'replication' ? SECTIONS[0][0] : tab} onSection={(s: Section) => setTab(s)} />
@@ -206,17 +237,19 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
         </div>
 
         <footer className="statusbar">
+          <span className="sb-slot" ref={setServerSlot} />
           {statusErr ? (
             <span className="seg bad-text"><span className="dot bad" /> disconnected: {statusErr}</span>
           ) : status && p ? (
             <>
-              <span className="seg"><span className="live-dot" /> connected to <b>{dbName}</b></span>
-              <span className="seg" title={`Hikari pool ${p.name}`}>pool <Meter used={p.active} max={p.maximumPoolSize} /> active {p.active} · idle {p.idle} · total {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}</span>
-              <span className="seg">{p.readOnly ? 'read-only' : 'read-write'}</span>
+              <span className="seg" title={`Connected to ${dbName} (Hikari pool ${p.name}, ${p.readOnly ? 'read-only' : 'read-write'})`}>
+                <span className="live-dot" /> pool <b>{dbName}</b> <Meter used={p.active} max={p.maximumPoolSize} /> {p.active} active · {p.idle} idle · {p.total}/{p.maximumPoolSize}{p.waiting ? <span className="bad-text"> · waiting {p.waiting}</span> : null}
+              </span>
             </>
           ) : (
             <span className="seg muted">connecting…</span>
           )}
+          <span className="sb-slot" ref={setFooterSlot} />
         </footer>
       </main>
     </div>

@@ -2,6 +2,20 @@
 
 ## Unreleased
 ### Changed
+- **No sidebar.** The **PGaas** logo and *Postgres as a Service* moved to the top bar, followed by a **server
+  picker** that shows the selected server as the sidebar did (health dot, `home`, database count, connection bar, or
+  its error) and opens a list of every server. **◉ Users** moved next to **+ New database** above the Databases table.
+  On a database page and on Users the top bar reads `← databases / …`. Ctrl+B (collapse sidebar) is gone with it.
+- **Slimmer top bar:** less padding; the server button shows only health, name, `home` and database count (connections are in its dropdown).
+- **Databases table redesigned:** 7 columns, each a main value with a muted second line: database (app/env or creator,
+  owner if not itself), status (token, delivery), size, connections, cache hit, activity (commits, rollbacks and
+  deadlocks when there are any), rows ins/upd/del; **manage ›** and → at the right. The page has a 24px gutter and the
+  cards and table are framed. The "Databases" heading and its hint line are gone; ↻ refresh sits in the filter bar.
+- **No server card:** its numbers (connections, databases, size, cache hit, commits) are in the top bar next to the
+  server picker on the databases list; where it is (address, version, uptime, replication) is in the status bar. The
+  status bar no longer repeats the login, "connected to", read-only or (on a database page) replication.
+- **Registry line in the status bar:** `registry · dev · 1:17 AM ⟳` (source, read time and errors in the tooltip);
+  read errors and skipped entries still show as banners above the table.
 - **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side
   (Connection, Registry or *Created by an admin*, Danger zone), each with a title bar, aligned label / value rows with
   **copy** at the right, and its buttons at the bottom. Connection lists every field as *hidden* until **reveal**; the
@@ -18,6 +32,11 @@
   of a band of their own. Server & pool shows two compact property lists instead of tall tables.
 - **Sessions moved into Server & pool**, under the server and pool lists, with their count; the Sessions tab is gone.
   Old `#sessions` links open Server & pool, and clicking an app in Live flow scrolls to the sessions.
+
+### Fixed
+- **Browser Back stays in PGaas.** Each view (database page, tab, server, Users, Account) is a history entry, so
+  Back / Forward (mouse buttons too) move between them instead of leaving to the sign-in page. Users and Account have
+  links now (`#users`, `#account`).
 
 ## 1.8.0 — 2026-12-20
 ### Added

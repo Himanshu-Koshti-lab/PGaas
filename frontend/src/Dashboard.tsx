@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { api, type DashboardData, type Me, type Row, type ServerSummary } from './api'
 import { DataGrid, type Column } from './DataGrid'
 import { Toolbar, useData } from './Explorer'
 import { ReplicationSummary } from './Replication'
 import type { Section } from './DatabasePage'
-import { CreatePanel, FILTERS, ItemDetail, Pill, RegistryNote, RegistrySource, needsAttention, useManaged, when, type Filter, type Item, type Managed } from './Managed'
+import { CreatePanel, FILTERS, ItemDetail, Pill, RegistryChip, RegistryNote, RegistryProblems, needsAttention, useManaged, when, type Filter, type Item, type Managed } from './Managed'
 import { Meter } from './Meter'
 
 const n = (v: unknown) => (typeof v === 'number' ? v.toLocaleString() : String(v ?? '—'))
@@ -17,63 +18,46 @@ function cacheTone(pct: unknown) {
   return pct >= 99 ? 'green' : pct >= 90 ? 'yellow' : 'red'
 }
 
-/** One number in the server header. */
-function Kpi({ label, children, sub }: { label: string; children: ReactNode; sub?: ReactNode }) {
+/** One number in the top bar: a small label over its value. */
+function Stat({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
   return (
-    <div className="kpi">
-      <div className="kpi-label">{label}</div>
-      <div className="kpi-value">{children}</div>
-      {sub && <div className="kpi-sub">{sub}</div>}
-    </div>
+    <span className="hstat" title={title}>
+      <span className="hstat-label">{label}</span>
+      <span className="hstat-value">{children}</span>
+    </span>
   )
 }
 
-/**
- * The selected server, said once: where it is (address, login, version, uptime, replication) and how it is doing.
- * Its name is in the top bar and the sidebar lists the servers; this is the only place that describes one.
- */
-function ServerHeader({ s, info, shown, hidden }: { s: ServerSummary; info: DashboardData | null; shown: number; hidden: number }) {
-  if (s.status !== 'up') {
-    return (
-      <section className="card srv-head down">
-        <div className="srv-head-top">
-          <span className="dot bad" />
-          <span className="srv-meta"><span className="bad-text">down</span><span>{s.address}</span></span>
-        </div>
-        <div className="banner bad">PGaas can't reach this server: {s.error}</div>
-      </section>
-    )
-  }
+/** The selected server's numbers, in the top bar next to the server picker (databases list only). */
+function ServerStats({ s, shown, hidden }: { s: ServerSummary; shown: number; hidden: number }) {
+  if (s.status !== 'up') return <span className="hstats"><span className="bad-text">server down</span></span>
   const conns = s.connections ?? 0
   const max = s.max_connections ?? 0
   return (
-    <section className="card srv-head">
-      <div className="srv-head-top">
-        <span className="dot ok" />
-        <span className="srv-meta">
-          <span>{s.address}</span>
-          <span>as {s.user}</span>
-          <span title={`PostgreSQL ${s.version}`}>PostgreSQL {String(s.version ?? '').split(' ')[0]}{s.in_recovery ? ' (replica)' : ''}</span>
-          <span>up {s.uptime}</span>
-        </span>
-        {info?.replication && <span className="srv-repl"><ReplicationSummary r={info.replication} /></span>}
-      </div>
-      <div className="kpis">
-        <Kpi label="Connections" sub={<Meter used={conns} max={max} wide />}>
-          {conns}<span className="kpi-of"> / {max}</span>
-        </Kpi>
-        <Kpi label="Databases" sub={hidden > 0 ? <span title="PGaas's login may not connect to these">+{hidden} without access</span> : 'all visible'}>
-          {shown}
-        </Kpi>
-        <Kpi label="Size">{s.total_size ?? '—'}</Kpi>
-        <Kpi label="Cache hit"><span className={cacheTone(s.cache_hit_pct)}>{s.cache_hit_pct == null ? '—' : `${s.cache_hit_pct}%`}</span></Kpi>
-        <Kpi label="Commits" sub={<span>
-          <span className={Number(s.rollbacks) > 0 ? 'yellow' : ''}>{n(s.rollbacks)} rollbacks</span>
-          {' · '}
-          <span className={Number(s.deadlocks) > 0 ? 'red' : ''}>{n(s.deadlocks)} deadlocks</span>
-        </span>}>{n(s.commits)}</Kpi>
-      </div>
-    </section>
+    <span className="hstats" aria-label="Server numbers">
+      <Stat label="connections" title={`${conns} of ${max} connections in use`}><Meter used={conns} max={max} />{conns}<span className="faint">/{max}</span></Stat>
+      <Stat label="databases" title={hidden > 0 ? `${hidden} more that PGaas's login may not connect to` : 'all visible'}>{shown}{hidden > 0 && <span className="faint"> +{hidden}</span>}</Stat>
+      <Stat label="size">{s.total_size ?? '—'}</Stat>
+      <Stat label="cache hit"><span className={cacheTone(s.cache_hit_pct)}>{s.cache_hit_pct == null ? '—' : `${s.cache_hit_pct}%`}</span></Stat>
+      <Stat label="commits" title={`${n(s.rollbacks)} rollbacks · ${n(s.deadlocks)} deadlocks`}>
+        {n(s.commits)}
+        {Number(s.rollbacks) > 0 && <span className="yellow small"> {n(s.rollbacks)} rb</span>}
+        {Number(s.deadlocks) > 0 && <span className="red small"> {n(s.deadlocks)} dl</span>}
+      </Stat>
+    </span>
+  )
+}
+
+/** Where the server is, in the status bar: address, version, uptime; replication on the databases list (a database page has its own). */
+function ServerBar({ s, info, replication }: { s: ServerSummary; info: DashboardData | null; replication: boolean }) {
+  if (s.status !== 'up') return <span className="seg bad-text"><span className="dot bad" /> {s.address} down</span>
+  return (
+    <>
+      <span className="seg" title={`PostgreSQL ${s.version}, read as ${s.user}`}>
+        {s.address} · PG {String(s.version ?? '').split(' ')[0]}{s.in_recovery ? ' (replica)' : ''} · up {s.uptime}
+      </span>
+      {replication && info?.replication && <span className="seg"><ReplicationSummary r={info.replication} /></span>}
+    </>
   )
 }
 
@@ -88,82 +72,82 @@ const missing = (d: Row) => d._missing === true
  */
 function columns(info: DashboardData, managed: Managed | null, open: string | null, onToggle: (db: string) => void): Column[] {
   const dash = <span className="faint">—</span>
+  const two = (top: ReactNode, sub?: ReactNode) => <span className="cell2"><span className="c-top">{top}</span>{sub ? <span className="c-sub">{sub}</span> : null}</span>
   const cols: Column[] = [
     {
       key: 'name', label: 'database', render: (d) => {
         const name = String(d.name)
         const item = itemOf(d)
-        const src = item && (item.source === 'registry'
-          ? <span className="db-src"><span className="tag dev">registry</span> {item.app}{item.env ? `/${item.env}` : ''}</span>
-          : <span className="db-src" title={`created by ${item.createdBy}`}><span className="tag">admin</span> {item.createdBy}</span>)
-        return (
-          <span className="db-cell">
-            <span className="db-name">{name}</span>
-            {name === info.primary && <span className="tag">configured</span>}
-            {name !== info.primary && info.open.includes(name) && <span className="tag">pool open</span>}
-            {missing(d) && <span className="tag faint" title="PGaas manages it, but this server does not list it for PGaas's login (managed databases on another cluster, or no CONNECT for the monitor role)">
-              {!item?.instance ? 'not created yet' : item.status === 'Ready' ? 'not listed here' : 'being created'}
-            </span>}
-            {src}
-          </span>
-        )
+        const tags = <>
+          {name === info.primary && <span className="tag">configured</span>}
+          {name !== info.primary && info.open.includes(name) && <span className="tag">pool open</span>}
+          {missing(d) && <span className="tag faint" title="PGaas manages it, but this server does not list it for PGaas's login (managed databases on another cluster, or no CONNECT for the monitor role)">
+            {!item?.instance ? 'not created yet' : item.status === 'Ready' ? 'not listed here' : 'being created'}
+          </span>}
+        </>
+        const sub: ReactNode[] = []
+        if (item?.source === 'registry') sub.push(<span key="s">{item.app}{item.env ? `/${item.env}` : ''}</span>)
+        else if (item) sub.push(<span key="s" title={`created by ${item.createdBy}`}>by {item.createdBy}</span>)
+        if (!missing(d) && d.owner !== d.name) sub.push(<span key="o">owner {String(d.owner)}</span>)
+        return two(<><span className="db-name">{name}</span>{tags}</>, sub.length ? sub : null)
       },
     },
   ]
   if (managed) {
-    cols.push(
-      {
-        key: 'managed_status', label: 'managed · status · token · delivery', render: (d) => {
-          const i = itemOf(d)
-          if (!i) return dash
-          const e = i.entry
-          const name = String(d.name)
-          const isOpen = open === name
-          return (
-            <span className="managed-td">
-              <button className={`mini manage-btn${isOpen ? ' on' : ''}`} aria-expanded={isOpen}
-                title="Connection, token, delivery, wipe and delete"
-                onClick={(ev) => { ev.stopPropagation(); onToggle(name) }}>
-                manage <span className={`chev${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
-              </button>
-              <Pill value={i.status} empty="not asked yet" />
-              {e && <>
-                <span className="faint"> · </span>
-                {e.tokenIssuedAt
-                  ? <span className="ok-text" title={`token issued ${when(e.tokenIssuedAt)} by ${e.tokenIssuedBy}`}>token ✓</span>
-                  : <span className="warn-text" title="no token: the app can't ask for its database yet">no token</span>}
-                <span className="faint"> · </span>
-                <Pill value={e.delivery} />
-              </>}
-            </span>
-          )
-        },
+    cols.push({
+      key: 'managed_status', label: 'status', render: (d) => {
+        const i = itemOf(d)
+        if (!i) return <span className="faint">not managed</span>
+        const e = i.entry
+        return two(<Pill value={i.status} empty="not asked yet" />, e && <>
+          {e.tokenIssuedAt
+            ? <span title={`token issued ${when(e.tokenIssuedAt)} by ${e.tokenIssuedBy}`}>token ✓</span>
+            : <span className="warn-text" title="no token: the app can't ask for its database yet">no token</span>}
+          <span className={e.delivery && e.delivery !== 'Delivered' ? 'warn-text' : undefined}>{String(e.delivery ?? '').toLowerCase() || 'not delivered'}</span>
+        </>)
       },
-    )
+    })
   }
   cols.push(
-    // Registry databases are owned by a role of the same name: say "self" rather than the name again.
-    { key: 'owner', render: (d) => missing(d) ? dash : d.owner === d.name ? <span className="faint">self</span> : <span className="muted">{String(d.owner)}</span> },
     { key: 'size', align: 'right', sortKey: 'size_bytes', render: (d) => (missing(d) ? dash : String(d.size ?? '') || '—') },
     {
       key: 'connections', align: 'right', render: (d) => {
         if (missing(d)) return dash
         const c = Number(d.connections ?? 0)
         const limit = Number(d.connection_limit)
-        return <span className="meter-cell"><Meter used={c} max={limit >= 0 ? limit : info.server.max_connections} />{c}{limit >= 0 ? ` / ${limit}` : ''}</span>
+        return <span className="meter-cell"><Meter used={c} max={limit >= 0 ? limit : info.server.max_connections} /><span className="num">{c}{limit >= 0 ? ` / ${limit}` : ''}</span></span>
       },
     },
     { key: 'cache_hit_pct', label: 'cache hit', align: 'right', render: (d) => (missing(d) ? dash : <span className={cacheTone(d.cache_hit_pct)}>{d.cache_hit_pct == null ? '—' : `${d.cache_hit_pct}%`}</span>) },
-    { key: 'commits', align: 'right', render: (d) => (missing(d) ? dash : n(d.commits)) },
     {
-      key: 'rollbacks', label: 'rollb. / deadl.', align: 'right', render: (d) => missing(d) ? dash : <>
-        <span className={Number(d.rollbacks) > 0 ? 'yellow' : 'faint'}>{n(d.rollbacks)}</span>
-        <span className="faint"> / </span>
-        <span className={Number(d.deadlocks) > 0 ? 'red' : 'faint'}>{n(d.deadlocks)}</span>
-      </>,
+      key: 'commits', label: 'activity', align: 'right', render: (d) => missing(d) ? dash : two(n(d.commits),
+        (Number(d.rollbacks) > 0 || Number(d.deadlocks) > 0) && <>
+          {Number(d.rollbacks) > 0 && <span className="yellow">{n(d.rollbacks)} rollb.</span>}
+          {Number(d.deadlocks) > 0 && <span className="red">{n(d.deadlocks)} deadl.</span>}
+        </>),
     },
-    { key: 'rows_inserted', label: 'ins / upd / del', align: 'right', render: (d) => (missing(d) ? dash : <span className="muted">{n(d.rows_inserted)} / {n(d.rows_updated)} / {n(d.rows_deleted)}</span>) },
-    { key: 'open', label: '', render: (d) => (missing(d) ? null : <span className="row-go" aria-hidden="true">→</span>) },
+    {
+      key: 'rows_inserted', label: 'rows ins / upd / del', align: 'right', render: (d) => (missing(d) ? dash
+        : <span className="muted">{n(d.rows_inserted)}<span className="faint"> / </span>{n(d.rows_updated)}<span className="faint"> / </span>{n(d.rows_deleted)}</span>),
+    },
+    {
+      key: 'open', label: '', align: 'right', render: (d) => {
+        const name = String(d.name)
+        const isOpen = open === name
+        return (
+          <span className="row-actions">
+            {managed && itemOf(d) && (
+              <button className={`mini manage-btn${isOpen ? ' on' : ''}`} aria-expanded={isOpen}
+                title="Connection, token, delivery, wipe and delete"
+                onClick={(ev) => { ev.stopPropagation(); onToggle(name) }}>
+                manage <span className={`chev${isOpen ? ' open' : ''}`} aria-hidden="true">›</span>
+              </button>
+            )}
+            {!missing(d) && <span className="row-go" aria-hidden="true">→</span>}
+          </span>
+        )
+      },
+    },
   )
   return cols
 }
@@ -172,6 +156,14 @@ interface Props {
   me: Me
   /** Environments for new databases; null while provisioning is off or for viewers. */
   environments: string[] | null
+  /** Admins: open Users (logins and roles). */
+  onUsers?: () => void
+  /** A place in the status bar for the registry segment. */
+  footer?: HTMLElement | null
+  /** A place in the top bar for the server's numbers (null: not shown). */
+  header?: HTMLElement | null
+  /** A place at the start of the status bar for where the server is. */
+  serverBar?: HTMLElement | null
   server: string | undefined
   db: string | undefined
   view: View
@@ -182,7 +174,7 @@ interface Props {
 }
 
 /** The selected server (header + its databases as one sortable table), or one database's page. */
-export function DashboardTab({ me, environments, server, db, view, onDb, onView, detail: viewBody }: Props) {
+export function DashboardTab({ me, environments, onUsers, footer, header, serverBar, server, db, view, onDb, onView, detail: viewBody }: Props) {
   const servers = useData(api.servers, [], 5_000)
   const detail = useData(() => api.dashboard(server), [server], 5_000)
   const list = servers.data ?? []
@@ -230,22 +222,23 @@ export function DashboardTab({ me, environments, server, db, view, onDb, onView,
     return !q || [String(d.name), String(d.owner ?? ''), i?.app, i?.env, i?.createdBy].some((v) => v?.toLowerCase().includes(q))
   })
 
-  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}</section>
+  const registryChip = m && footer ? createPortal(<RegistryChip view={m.registry} pending={m.pending} onSync={m.sync} />, footer) : null
+
+  const serverChip = current && serverBar ? createPortal(<ServerBar s={current} info={dbs} replication={view === 'dashboard'} />, serverBar) : null
+  const statsChip = current && header && (view === 'dashboard' || isDown) ? createPortal(<ServerStats s={current} shown={visible.length} hidden={hidden} />, header) : null
+
+  if (view !== 'dashboard' && !isDown) return <section className="db-page">{viewBody(dbs)}{registryChip}{serverChip}</section>
 
   return (
     <div className="dash">
+      {registryChip}
       {servers.error && <div className="banner bad">{servers.error}</div>}
       {!servers.data && !servers.error && <p className="muted loading">connecting to servers<span className="cursor" /></p>}
-      {current && <ServerHeader s={current} info={dbs} shown={visible.length} hidden={hidden} />}
+      {serverChip}{statsChip}
+      {isDown && current && <div role="alert" className="banner bad">PGaas can't reach {current.id} ({current.address}): {current.error}</div>}
 
       {!isDown && current && (
         <>
-          <div className="section-head">
-            <h2>Databases</h2>
-            <span className="muted small">click a row for replication, server & pool, live flow, tables and settings{m ? '; manage for connection, token and delivery' : ''}</span>
-            <span className="spacer" />
-            <Toolbar at={detail.at} onReload={() => { servers.reload(); detail.reload() }} />
-          </div>
           <div className="managed-bar">
             {m && (
               <div className="seg-toggle" role="tablist" aria-label="Filter">
@@ -258,11 +251,13 @@ export function DashboardTab({ me, environments, server, db, view, onDb, onView,
             )}
             <input className="search" type="search" placeholder={m ? 'search database, app, env, owner…' : 'search database, owner…'} value={query} onChange={(e) => setQuery(e.target.value)} />
             <span className="spacer" />
+            <Toolbar at={detail.at} onReload={() => { servers.reload(); detail.reload() }} />
+            {onUsers && <button onClick={onUsers} title="Logins and roles">◉ Users</button>}
             {m && <button className="primary" onClick={() => setCreating((c) => !c)} aria-expanded={creating}>{creating ? '× Cancel' : '+ New database'}</button>}
           </div>
           {m && creating && <CreatePanel me={me} environments={environments ?? []} pending={m.pending} run={m.run}
             onCreated={(name) => { setCreating(false); setOpen(name); setFilter('all'); setQuery('') }} />}
-          {m && <RegistrySource view={m.registry} pending={m.pending} onSync={m.sync} />}
+          {m && <RegistryProblems view={m.registry} />}
           {m?.loadError && <div className="banner bad">{m.loadError}</div>}
           {m?.error && <div role="alert" className="banner bad">{m.error}</div>}
           {m?.notice && <div role="status" className="banner ok">{m.notice}</div>}
