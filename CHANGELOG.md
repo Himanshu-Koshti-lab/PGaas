@@ -1,37 +1,32 @@
 # Changelog
 
 ## Unreleased
+
+## 1.9.0 — 2026-12-20
 ### Changed
-- **No sidebar.** The **PGaas** logo and *Postgres as a Service* moved to the top bar, followed by a **server
-  picker** that shows the selected server as the sidebar did (health dot, `home`, database count, connection bar, or
-  its error) and opens a list of every server. **◉ Users** moved next to **+ New database** above the Databases table.
-  On a database page and on Users the top bar reads `← databases / …`. Ctrl+B (collapse sidebar) is gone with it.
-- **Slimmer top bar:** less padding; the server button shows only health, name, `home` and database count (connections are in its dropdown).
-- **Databases table redesigned:** 7 columns, each a main value with a muted second line: database (app/env or creator,
-  owner if not itself), status (token, delivery), size, connections, cache hit, activity (commits, rollbacks and
-  deadlocks when there are any), rows ins/upd/del; **manage ›** and → at the right. The page has a 24px gutter and the
-  cards and table are framed. The "Databases" heading and its hint line are gone; ↻ refresh sits in the filter bar.
-- **No server card:** its numbers (connections, databases, size, cache hit, commits) are in the top bar next to the
-  server picker on the databases list; where it is (address, version, uptime, replication) is in the status bar. The
-  status bar no longer repeats the login, "connected to", read-only or (on a database page) replication.
-- **Registry line in the status bar:** `registry · dev · 1:17 AM ⟳` (source, read time and errors in the tooltip);
-  read errors and skipped entries still show as banners above the table.
-- **Manage panel reorganised.** A managed database's **manage ›** panel is three equal cards side by side
-  (Connection, Registry or *Created by an admin*, Danger zone), each with a title bar, aligned label / value rows with
-  **copy** at the right, and its buttons at the bottom. Connection lists every field as *hidden* until **reveal**; the
-  wipe / delete confirmation happens inside the Danger zone card. Same actions as before.
-- **Managed databases merged into the Databases table.** No separate screen (removed from the sidebar): for admins
-  with provisioning on, the home server's Databases table also shows each managed database's source (registry
-  app/env or admin) under its name, and a **managed · status · token · delivery** column with **manage ›**, which opens
-  the same panel inline (connection with copy, New / Revoke token, Resend credentials, wipe and delete). The filters
-  (All / Registry / Created by admins / Needs attention), search, **+ New database**, the registry line with
-  **⟳ sync now**, and the note on how apps get a database are on the dashboard too. Managed databases the server does
-  not list yet get a row of their own. No API change.
-- **Compact database page.** Leader and standby are small cards side by side (`▲ leader · R/W` `WAL →`
-  `▽ standby · R/O`, one line of facts each, the rest on hover), moved up into the overview beside the facts instead
-  of a band of their own. Server & pool shows two compact property lists instead of tall tables.
-- **Sessions moved into Server & pool**, under the server and pool lists, with their count; the Sessions tab is gone.
-  Old `#sessions` links open Server & pool, and clicking an app in Live flow scrolls to the sessions.
+- **No sidebar.** The **PGaas** logo and *Postgres as a Service* are at the left of a slimmer top bar, followed by a
+  **server picker** (health dot, name, `home`, database count) that opens a list of every server with its connection
+  bar or error. **◉ Users** moved next to **+ New database** above the Databases table. A database page and Users read
+  `← databases / …`. Ctrl+B (collapse sidebar) is gone with it.
+- **Server numbers in the top bar, details in the status bar.** The server card is gone: connections, databases,
+  size, cache hit and commits (rollbacks / deadlocks when any) sit beside the server picker on the databases list.
+  The status bar shows address, Postgres version, uptime, replication (databases list), the pool of the connected
+  database and `registry · dev · <time> ⟳` (file, read time and errors in the tooltip); it no longer repeats the
+  login, "connected to" or read-only.
+- **Managed databases merged into the Databases table.** No separate screen: for admins with provisioning on, the
+  home server's table also lists every managed database (registry app/env or creator under its name; a row of its own
+  while the server does not list it yet). Filters (All / Registry / Created by admins / Needs attention), search and
+  **+ New database** are above the table; registry read errors and skipped entries show as banners. No API change.
+- **Databases table redesigned.** 8 columns, each a main value with a muted second line: database (source, owner if
+  not itself), status (token, delivery), size, connections, cache hit, activity (commits, rollbacks / deadlocks when
+  any), rows ins / upd / del, and **manage ›** with → at the right. 24px page gutter, framed cards and table. The
+  "Databases" heading and hint line are gone; ↻ refresh is in the filter bar.
+- **Manage panel reorganised.** **manage ›** opens three equal cards inline (Connection, Registry or *Created by an
+  admin*, Danger zone) with aligned label / value rows, **copy** at the right and buttons at the bottom. Connection
+  fields stay *hidden* until **reveal**; wipe / delete are confirmed inside the Danger zone card. Same actions.
+- **Compact database page.** Leader and standby are small cards beside the facts (`▲ leader · R/W` `WAL →`
+  `▽ standby · R/O`, details on hover). Server & pool shows two compact property lists, with **Sessions** under them
+  (the Sessions tab is gone; old `#sessions` links open Server & pool, and clicking an app in Live flow scrolls there).
 
 ### Fixed
 - **Browser Back stays in PGaas.** Each view (database page, tab, server, Users, Account) is a history entry, so
