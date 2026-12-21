@@ -4,13 +4,14 @@ import { DashboardTab, type View } from './Dashboard'
 import { DatabasePage, SECTIONS, type Section } from './DatabasePage'
 import { type Target } from './Explorer'
 import { Login } from './Login'
+import { About } from './About'
 import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { UserMenu } from './UserMenu'
 import { ServerPicker } from './ServerPicker'
 
-/** What replaces the console while open: Users (admins) or your Account. */
-type Panel = 'console' | 'users' | 'account'
+/** What replaces the console while open: Users (admins), your Account, or About. */
+type Panel = 'console' | 'users' | 'account' | 'about'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
 
@@ -21,10 +22,10 @@ function viewFromHash(): View {
   return VIEWS.find((v) => v === h) ?? 'dashboard'
 }
 
-/** #users and #account open those screens instead of the console. */
+/** #users, #account and #about open those screens instead of the console. */
 function panelFromHash(): Panel {
   const h = window.location.hash.slice(1)
-  return h === 'users' || h === 'account' ? h : 'console'
+  return h === 'users' || h === 'account' || h === 'about' ? h : 'console'
 }
 
 const param = (name: string) => new URLSearchParams(window.location.search).get(name) ?? undefined
@@ -54,6 +55,7 @@ const PANEL_TITLES: Record<Panel, [string, string] | null> = {
   console: null,
   users: ['Users', 'Logins and roles'],
   account: ['Account', 'Your password'],
+  about: ['About', 'Connect your app to PGaas'],
 }
 
 function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
@@ -158,7 +160,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // Keep the URL in step (?server=…&db=…#tab, #users, #account), so each view can be linked. Each move adds a
+  // Keep the URL in step (?server=…&db=…#tab, #users, #account, #about), so each view can be linked. Each move adds a
   // history entry, so the browser's Back returns to the previous view instead of leaving PGaas.
   const firstUrl = useRef(true)
   useEffect(() => {
@@ -223,11 +225,14 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               </select>
             </label>
           )}
+          <button className={`about-btn${panel === 'about' ? ' active' : ''}`} onClick={() => toggle('about')}
+            aria-pressed={panel === 'about'} title="About PGaas: how to connect your app to its database">ⓘ About</button>
           <UserMenu me={me} onAccount={() => setPanel('account')} onSignOut={onSignOut} />
         </header>
 
         <div className="content">
           {panel === 'users' ? <Users me={me} />
+            : panel === 'about' ? <About />
             : panel === 'account' ? <Account me={me} />
             : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} header={title ? null : headerSlot} serverBar={serverSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}
             detail={(info) => (

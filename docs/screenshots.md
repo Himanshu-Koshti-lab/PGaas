@@ -2,7 +2,10 @@
 
 All screenshots from the `screenshots/` folder, in file order.
 
+- [About flow](#about-flow)
+- [About](#about)
 - [Database page](#database-page)
+- [Db live flow](#db-live-flow)
 - [Dev quick login](#dev-quick-login)
 - [Light theme](#light-theme)
 - [Login](#login)
@@ -14,9 +17,21 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Tab table ops](#tab-table-ops)
 - [Tab tables](#tab-tables)
 
+## About flow
+
+![About flow](screenshots/about-flow.gif)
+
+## About
+
+![About](screenshots/about.png)
+
 ## Database page
 
 ![Database page](screenshots/database-page.png)
+
+## Db live flow
+
+![Db live flow](screenshots/db-live-flow.png)
 
 ## Dev quick login
 
