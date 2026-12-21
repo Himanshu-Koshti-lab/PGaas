@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+### Added
+- **About** (`ⓘ About` at the top right, `#about`): how an app gets and uses its own database. A moving diagram plays
+  the six messages in order (PGaas reads the registry → pgaas-agent asks with its token → PGaas creates the database →
+  PGaas sends signed credentials → the agent writes the Secret → the app connects), followed by the four setup steps
+  with copyable snippets, Spring Boot / Node.js / psql examples and a who-talks-to-whom table. No API change.
 
 ## 1.9.0 — 2026-12-20
 ### Changed

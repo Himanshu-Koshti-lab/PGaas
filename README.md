@@ -14,7 +14,13 @@ or automatically from a registry.
 |---|---|
 | ![Tables with their schema](docs/screenshots/tab-tables.png) | ![The dashboard in the light theme](docs/screenshots/light-theme.png) |
 
-See all 10 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+**About** (top right) explains how an app gets and uses its own database, with a moving diagram of who talks to whom:
+
+| The About screen | How your app talks to PGaas |
+|---|---|
+| ![About: what PGaas is, the moving flow diagram and the four steps to connect an app](docs/screenshots/about.png) | ![The six messages between pgaas-agent, PGaas, PostgreSQL, the Secret and your app, in order](docs/screenshots/about-flow.gif) |
+
+See all 14 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 
