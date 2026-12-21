@@ -172,7 +172,7 @@ const TALKS: [string, string, string, string][] = [
 
 export function About() {
   const [stack, setStack] = useState<Stack>('spring')
-  const [title, hint, code] = STACKS[stack]
+  const [, hint, code] = STACKS[stack]
   return (
     <div className="tab-body about">
       <section className="about-hero">
