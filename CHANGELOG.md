@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 — 2026-12-22
 ### Added
 - **About** (`ⓘ About` at the top right, `#about`): how an app gets and uses its own database. A moving diagram plays
   the six messages in order (PGaas reads the registry → pgaas-agent asks with its token → PGaas creates the database →
