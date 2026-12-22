@@ -45,7 +45,7 @@ The backend tests run real Postgres servers in Docker, plus one unreachable addr
 - **Monitoring:** every endpoint, other servers and databases, a server that is down, and bad server or database names being refused.
 - **Read-only:** writes refused through every kind of pool.
 - **Logins:** encrypted passwords only (plain text, garbage and replays refused), CSRF, roles, the last admin kept,
-  lockout, sessions ended by a password change or logout, dev quick login.
+  lockout, sessions ended by a password change or logout.
 - **Provisioning:** names, get-or-create, token or admin access, wipe and delete.
 - **Registry:** bad entries, per-entry tokens, signed deliveries with retries, removed entries, and the saved copy
   used when the source is down.

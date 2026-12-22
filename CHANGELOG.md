@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+### Removed
+- **Dev quick login.** The login page no longer lists the first admin with its password. `PGAAS_DEV_QUICK_LOGIN` and
+  `GET /api/auth/dev-accounts` are gone (the endpoint now needs a session like any other), and the kind dev overlay no
+  longer turns it on. Sign in with the password or with Heimdall.
+
 ## 1.10.0 — 2026-12-22
 ### Added
 - **About** (`ⓘ About` at the top right, `#about`): how an app gets and uses its own database. A moving diagram plays

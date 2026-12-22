@@ -58,7 +58,6 @@ class AuthTests {
         assertThat(name).isEqualTo("rhea.winter@admin.com");
         assertThat(users.isHeimdall(name)).isTrue();
         assertThat(users.verify(name, "!")).isEmpty(); // no password matches, not even the marker
-        assertThat(users.matches(name, "!")).isFalse();
         assertThatThrownBy(() -> users.setPassword(name, "a-long-enough-password"))
                 .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         // The role follows the lists at every sign-in; the name stays.
@@ -82,7 +81,7 @@ class AuthTests {
         mvc.perform(get("/actuator/prometheus")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("jvm_memory_used_bytes")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("http_server_requests_seconds_bucket")));
-        mvc.perform(get("/api/auth/dev-accounts")).andExpect(status().isNotFound()); // off unless PGAAS_DEV_QUICK_LOGIN
+        mvc.perform(get("/api/auth/dev-accounts")).andExpect(status().isUnauthorized()); // quick login is gone
         mvc.perform(get("/api/servers").cookie(new Cookie("PGAAS_SESSION", "made-up"))).andExpect(status().isUnauthorized());
     }
 

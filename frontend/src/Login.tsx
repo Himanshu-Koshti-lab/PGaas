@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { auth, HEIMDALL_SIGN_IN_URL, type DevAccount, type Me } from './api'
+import { auth, HEIMDALL_SIGN_IN_URL, type Me } from './api'
 
 /** Why the last Heimdall sign-in came back without a session (?signin=… from the server). */
 const HEIMDALL_ERRORS: Record<string, string> = {
@@ -15,7 +15,6 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
   const passwordRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const [devAccounts, setDevAccounts] = useState<DevAccount[]>([])
   const [heimdall, setHeimdall] = useState(false)
   const [signin] = useState(() => {
     const q = new URLSearchParams(window.location.search)
@@ -23,7 +22,6 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
   })
 
   useEffect(() => {
-    auth.devAccounts().then(setDevAccounts)
     auth.options().then((o) => setHeimdall(o.heimdall))
     // Keep the reason on screen, but not in the address bar (a reload should not show it again).
     if (window.location.search) window.history.replaceState(null, '', window.location.pathname)
@@ -90,28 +88,6 @@ export function Login({ onLogin, notice }: { onLogin: (me: Me) => void; notice?:
           </>
         )}
         <p className="muted small login-note">Ask a PGaas admin for an account. Five wrong passwords lock it for 15 minutes.</p>
-        {devAccounts.length > 0 && (
-          <div className="dev-login">
-            <div className="dev-login-head">
-              <span className="tag dev">dev</span>
-              <span className="muted small">Quick login · PGAAS_DEV_QUICK_LOGIN is on</span>
-            </div>
-            {devAccounts.map((a) => (
-              <button type="button" className="dev-account" key={a.username} disabled={pending} onClick={() => {
-                setUsername(a.username)
-                void signIn(a.username, a.password)
-              }}>
-                <span className="avatar small">{a.username.slice(0, 1).toUpperCase()}</span>
-                <span className="dev-cred">
-                  <span><b>{a.username}</b><span className={`tag${a.role === 'admin' ? ' admin' : ''}`}>{a.role}</span></span>
-                  <code className="dev-login-pass">{a.password}</code>
-                </span>
-                <span className="dev-go">→</span>
-              </button>
-            ))}
-            <p className="muted small login-note">Development only: never turn this on where others can reach PGaas.</p>
-          </div>
-        )}
       </form>
     </div>
   )

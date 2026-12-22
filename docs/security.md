@@ -42,9 +42,6 @@ header. Requests with an `Authorization: Bearer` header are exempt, because brow
 **HTTPS.** Web Crypto works only over HTTPS or on `localhost`. On a network, HTTPS is also what protects the session
 cookie; set `PGAAS_SECURE_COOKIE=true` when PGaas runs behind a TLS proxy.
 
-**Dev quick login** shows a password on the login page. It is off by default; never turn it on where others can
-reach PGaas ([logins.md](logins.md#dev-quick-login)).
-
 ## Provisioning
 
 - Use a **separate PostgreSQL cluster** for managed databases. Its provisioning login needs only to create roles and
@@ -63,7 +60,6 @@ reach PGaas ([logins.md](logins.md#dev-quick-login)).
 - [ ] Read-only monitoring roles, granted `pg_monitor` ([servers.md](servers.md))
 - [ ] Every password, key and token comes from a Secret
 - [ ] The first admin's password changed after the first sign-in
-- [ ] `PGAAS_DEV_QUICK_LOGIN` is off
 - [ ] Provisioning uses a separate cluster, private endpoints and TLS
 
 *See also:* [logins.md](logins.md) · [deployment.md](deployment.md)
