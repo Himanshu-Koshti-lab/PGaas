@@ -7,6 +7,10 @@
   PGaas sends signed credentials → the agent writes the Secret → the app connects), followed by the four setup steps
   with copyable snippets, Spring Boot / Node.js / psql examples and a who-talks-to-whom table. No API change.
 
+### Removed
+- **Dark theme.** PGaas is light only: the Dark / Light switch is gone from the login page and the profile menu,
+  and a saved `pgaas-theme` choice is ignored.
+
 ## 1.9.0 — 2026-12-20
 ### Changed
 - **No sidebar.** The **PGaas** logo and *Postgres as a Service* are at the left of a slimmer top bar, followed by a
