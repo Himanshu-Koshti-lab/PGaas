@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.11.0 — 2026-12-22
 ### Removed
 - **Dev quick login.** The login page no longer lists the first admin with its password. `PGAAS_DEV_QUICK_LOGIN` and
   `GET /api/auth/dev-accounts` are gone (the endpoint now needs a session like any other), and the kind dev overlay no
