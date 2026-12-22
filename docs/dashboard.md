@@ -8,7 +8,7 @@ What each part of the PGaas screen shows, and how to move around it.
 
 | Part | Shows |
 |---|---|
-| **Top bar** | No sidebar: everything is in one bar. Left to right: the **PGaas** logo and *Postgres as a Service* (click to go back to the databases); the **server picker**, showing the selected server's health dot, name, `home` tag and database count (address and Postgres version in the tooltip), which opens a list of every server with its connection bar (`used/max`, or its error when it is down) to pick another; where you are (`← databases / <database>` on a database page, with a **Switch to** selector for another database, or `← databases / Users`); on the databases list, the server's numbers (connections with a bar, databases visible +without access, size, cache hit, commits with rollbacks / deadlocks when any); **ⓘ About** (see below); and the profile menu (your avatar: you, your role, the **Dark / Light** switch, **Change password**, **Sign out**) |
+| **Top bar** | No sidebar: everything is in one bar. Left to right: the **PGaas** logo and *Postgres as a Service* (click to go back to the databases); the **server picker**, showing the selected server's health dot, name, `home` tag and database count (address and Postgres version in the tooltip), which opens a list of every server with its connection bar (`used/max`, or its error when it is down) to pick another; where you are (`← databases / <database>` on a database page, with a **Switch to** selector for another database, or `← databases / Users`); on the databases list, the server's numbers (connections with a bar, databases visible +without access, size, cache hit, commits with rollbacks / deadlocks when any); **ⓘ About** (see below); and the profile menu (your avatar: you, your role, **Change password**, **Sign out**) |
 | **Status bar** | Where the server is (address, Postgres version, uptime; login in the tooltip), replication on the databases list (`▲ leader → ▽ standby (streaming)`), the pool of the database PGaas is connected to (active · idle · total/max; read-only in the tooltip), refreshed every 3 s; for admins on the home server also the registry (`registry · dev · <time> ⟳`: environments served and when it was read, ⟳ reads it again; file and errors in the tooltip) |
 
 **Moving around:** pick a server in the top bar's server picker, then click a database's row to open it. Admins open **◉ Users** (logins and roles) next to **+ New database** above the table. On a database
@@ -24,10 +24,9 @@ pgaas-agent, `envFrom` the Secret) with copyable snippets, how to use the creden
 **Links:** the URL holds the server and database (`?server=rpaas&db=rpaas`), and the hash holds the tab
 (`#server`, `#tables`, …, `#users`, `#account`, `#about`), so you can share a link to any view.
 
-![Profile menu: user, role, theme, Change password, Sign out](screenshots/profile-menu.png)
+![Profile menu: user, role, Change password, Sign out](screenshots/profile-menu.png)
 
-**Theme:** the **Dark / Light** switch is in the profile menu (your avatar, top right) and on the login page. The light theme uses soft blue-grey
-surfaces, not white. Your browser remembers the choice. Until you pick one, PGaas uses the light theme.
+**Theme:** PGaas has one theme, light, with soft blue-grey surfaces (not white). There is no dark mode and no theme switch.
 
 ## Databases
 

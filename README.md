@@ -10,9 +10,9 @@ or automatically from a registry.
 
 ![PGaas: the server picker in the top bar, the selected server's databases below](docs/screenshots/servers.png)
 
-| Tables of a database | Light theme |
+| Tables of a database | Dashboard |
 |---|---|
-| ![Tables with their schema](docs/screenshots/tab-tables.png) | ![The dashboard in the light theme](docs/screenshots/light-theme.png) |
+| ![Tables with their schema](docs/screenshots/tab-tables.png) | ![The dashboard](docs/screenshots/light-theme.png) |
 
 **About** (top right) explains how an app gets and uses its own database, with a moving diagram of who talks to whom:
 

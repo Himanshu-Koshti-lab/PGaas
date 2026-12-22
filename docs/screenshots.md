@@ -7,7 +7,7 @@ All screenshots from the `screenshots/` folder, in file order.
 - [Database page](#database-page)
 - [Db live flow](#db-live-flow)
 - [Dev quick login](#dev-quick-login)
-- [Light theme](#light-theme)
+- [Dashboard](#light-theme)
 - [Login](#login)
 - [Managed databases](#managed-databases)
 - [Profile menu](#profile-menu)
@@ -37,9 +37,9 @@ All screenshots from the `screenshots/` folder, in file order.
 
 ![Dev quick login](screenshots/dev-quick-login.png)
 
-## Light theme
+## Dashboard
 
-![Light theme](screenshots/light-theme.png)
+![Dashboard](screenshots/light-theme.png)
 
 ## Login
 

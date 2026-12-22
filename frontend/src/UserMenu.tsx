@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Me } from './api'
-import { ThemeSwitch } from './theme'
 
 /**
  * Profile menu at the right of the top bar: the avatar opens a panel with who is signed in, the dark / light switch,
@@ -43,10 +42,6 @@ export function UserMenu({ me, onAccount, onSignOut }: { me: Me; onAccount: () =
               </div>
               <div className="um-cap">{admin ? 'Users & managed databases' : 'Read-only dashboards'}</div>
             </div>
-          </div>
-          <div className="user-menu-section">
-            <span className="user-menu-label">Theme</span>
-            <ThemeSwitch />
           </div>
           <div className="user-menu-actions">
             <button role="menuitem" onClick={() => { setOpen(false); onAccount() }}>

@@ -1,71 +1,10 @@
 /* ============================================================
    PGaas — design tokens
-   The same system as Red Skull (charcoal surfaces, one accent,
-   status colours kept apart from it), with PGaas's own accent:
-   Postgres blue. Change --accent* to re-brand.
+   The same system as Red Skull, light only: soft blue-grey
+   paper (never pure white), one accent, status colours kept
+   apart from it. Change --accent* to re-brand.
    ============================================================ */
 :root {
-  --bg: #0b0b0e;
-  --rail: #0f0f13;
-  --card: #141419;
-  --card2: #1a1a20;
-  --raise: #202028;
-  --line: #26262f;
-  --line-soft: #1d1d24;
-  --text: #ececf1;
-  --text2: #c4c4ce;
-  --muted: #84848f;
-  --faint: #5a5a66;
-
-  --accent: #48cae4;
-  --accent-strong: #00b4d8;
-  --on-accent: #02303f;
-  --accent-text: #90e0ef;
-  --accent-soft: rgba(72, 202, 228, .12);
-  --accent-line: rgba(72, 202, 228, .45);
-
-  --ok: #34d399;
-  --warn: #fbbf24;
-  --bad: #fb7185;
-  --idle: #94a3b8;
-  --violet: #c4b5fd;
-  --sky: #7dd3fc;
-
-  /* text on surfaces, hover lines and tints: overridden by the light theme */
-  --strong: #ffffff;
-  --hover-line: #3a3a46;
-  --tint: rgba(255, 255, 255, .02);
-  --field: var(--bg);
-  --ok-fg: #34d399;
-  --warn-fg: #fbbf24;
-  --bad-fg: #fb7185;
-  --ok-soft-fg: #6ee7b7;
-  --warn-soft-fg: #fcd34d;
-  --bad-soft-fg: #fda4af;
-  --scroll: #2a2a33;
-  --glass: rgba(20, 20, 25, .88);
-  --shadow: 0 30px 80px -20px rgba(0, 0, 0, .8);
-  --grid-line: rgba(255, 255, 255, .025);
-  --glow-1: rgba(0, 180, 216, .2);
-  --glow-2: rgba(0, 119, 182, .14);
-
-  --radius: 10px;
-  /* JetBrains Mono everywhere: bundled (@fontsource-variable/jetbrains-mono), so it looks the same on every machine. */
-  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
-  color-scheme: dark;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-}
-
-/* ============================================================
-   Light theme: soft blue-grey paper, never pure white.
-   The default; dark is chosen with the switch in the sidebar.
-   ============================================================ */
-:root[data-theme='light'] {
-  color-scheme: light;
   --bg: #e6eaf0;
   --rail: #dce2ea;
   --card: #f1f4f8;
@@ -77,22 +16,20 @@
   --text2: #3a4456;
   --muted: #66718a;
   --faint: #8a94a8;
-
   --accent: #0096c7;
   --accent-strong: #0077b6;
   --on-accent: #ffffff;
   --accent-text: #0077b6;
   --accent-soft: rgba(0, 150, 199, .09);
   --accent-line: rgba(0, 150, 199, .4);
-
   --ok: #10b981;
   --warn: #f59e0b;
   --bad: #f43f5e;
   --idle: #94a3b8;
   --violet: #6d28d9;
   --sky: #0369a1;
-
-  --strong: #0f1726;
+  /* text on surfaces, hover lines and tints */
+  --strong: #ffffff;
   --hover-line: #aab5c5;
   --tint: rgba(15, 23, 42, .035);
   --field: #f6f8fb;
@@ -108,11 +45,19 @@
   --grid-line: rgba(15, 23, 42, .045);
   --glow-1: rgba(0, 150, 199, .14);
   --glow-2: rgba(72, 202, 228, .10);
+  --radius: 10px;
+  /* JetBrains Mono everywhere: bundled (@fontsource-variable/jetbrains-mono), so it looks the same on every machine. */
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: light;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  --strong: #0f1726;
 }
 
 * { box-sizing: border-box; }
-/* Smooth switch between themes; html.theme-switching is set only for the moment of the switch. */
-html.theme-switching, html.theme-switching * { transition: background-color .25s, border-color .25s, color .25s !important; }
 html, body, #root { height: 100%; margin: 0; }
 h1, h2 { margin: 0; }
 code, pre { font-family: var(--mono); font-size: 12px; }
@@ -260,7 +205,6 @@ input::placeholder { color: var(--faint); }
 .srv-line .tag { margin-left: 0; }
 .srv-num { margin-left: auto; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .srv-sub { display: flex; align-items: center; gap: 8px; padding-left: 17px; font-size: 11px; color: var(--text2); font-variant-numeric: tabular-nums; min-width: 0; }
-
 
 .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 
@@ -576,15 +520,6 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 .grid td.row-actions { display: table-cell; white-space: nowrap; }
 .grid td.row-actions button + button { margin-left: 6px; }
 
-/* ============================================================
-   Theme switch
-   ============================================================ */
-.theme-switch { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; gap: 3px; background: var(--bg); border: 1px solid var(--line); border-radius: 9px; }
-.theme-switch button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid transparent; background: none; padding: 5px 8px; font-size: 12px; color: var(--muted); border-radius: 6px; }
-.theme-switch button:hover:not(:disabled) { background: var(--card2); border-color: transparent; color: var(--text); }
-.theme-switch button.on { background: var(--card); border-color: var(--line); color: var(--strong); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-.login-theme { position: absolute; top: 18px; right: 18px; width: 180px; z-index: 1; }
-
 /* Database page: opened by clicking a database card. */
 .db-page { display: flex; flex-direction: column; }
 .db-page-body { display: flex; flex-direction: column; }
@@ -606,7 +541,7 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
 .node-info { flex: 1; }
 .node-stats dd { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Profile menu, top right: who is signed in, theme, settings, sign out. */
+/* Profile menu, top right: who is signed in, settings, sign out. */
 .user-menu { position: relative; flex: none; }
 /* The avatar sits in a bare button, so the app's button hover colours never repaint it. */
 .user-menu > .avatar-btn, .user-menu > .avatar-btn:hover:not(:disabled) { position: relative; display: block; border: 0; padding: 0; background: none; border-radius: 9px; cursor: pointer; }
@@ -618,8 +553,6 @@ a.button.sso:focus-visible { outline: 2px solid var(--accent-line); outline-offs
   display: flex; flex-direction: column; gap: 12px; padding: 14px; text-align: left;
   background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
 }
-.user-menu-section { display: flex; flex-direction: column; gap: 6px; }
-.user-menu-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .user-menu-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
 .user-menu-actions.single { grid-template-columns: 1fr; }
 .user-menu-actions button, .user-menu-actions a { padding: 7px 8px; font-size: 12px; text-align: center; }
