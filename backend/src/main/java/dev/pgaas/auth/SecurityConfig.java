@@ -41,7 +41,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .addFilterBefore(new SessionAuthenticationFilter(sessions), AnonymousAuthenticationFilter.class)
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout", "/api/auth/dev-accounts", "/api/auth/options").permitAll()
+                        .requestMatchers("/api/auth/csrf", "/api/auth/challenge", "/api/auth/login", "/api/auth/logout", "/api/auth/options").permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                         // Metrics for the monitoring stack's Prometheus: no data, no secrets.
                         .requestMatchers("/actuator/prometheus").permitAll()

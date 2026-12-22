@@ -3,8 +3,6 @@ package dev.pgaas.auth;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -25,7 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 /** Login, logout and the signed-in user (/api/auth), and user management for admins (/api/users). */
 @RestController
 class AuthController {
-    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
 
     // Passwords arrive only as ciphertext from /api/auth/challenge (see LoginCrypto). The plain-text field
     // names are kept so a client still sending them gets a clear 400 instead of a confusing failure.
@@ -38,16 +35,12 @@ class AuthController {
     record NewUser(String username, String credential, UserStore.Role role, String password) {}
     record NewPassword(String credential, String password) {}
     record NewRole(UserStore.Role role) {}
-    record DevAccount(String username, UserStore.Role role, String password) {}
 
     private final UserStore users;
     private final SessionStore sessions;
     private final LoginCrypto crypto;
     private final boolean secureCookie;
     private final Duration cookieAge;
-    private final boolean devQuickLogin;
-    private final String seedUsername;
-    private final String seedPassword;
     private final HeimdallProperties heimdall;
 
     AuthController(UserStore users, SessionStore sessions, LoginCrypto crypto, Environment env,
@@ -58,26 +51,6 @@ class AuthController {
         this.crypto = crypto;
         this.secureCookie = env.getProperty("pgaas.auth.secure-cookie", Boolean.class, false);
         this.cookieAge = Duration.ofHours(env.getProperty("pgaas.auth.session-max-hours", Integer.class, 12));
-        this.devQuickLogin = env.getProperty("pgaas.auth.dev-quick-login", Boolean.class, false);
-        this.seedUsername = env.getProperty("pgaas.auth.admin-username", "admin");
-        this.seedPassword = env.getProperty("pgaas.auth.admin-password", "");
-        if (devQuickLogin) {
-            log.warn("PGAAS_DEV_QUICK_LOGIN is on: the login page shows the first admin's password. Development only!");
-        }
-    }
-
-    /**
-     * Development only (PGAAS_DEV_QUICK_LOGIN=true): the first admin and its password, for one-tap sign-in on the
-     * login page, but only while PGAAS_ADMIN_PASSWORD still is that login's password. 404 when off.
-     */
-    @GetMapping("/api/auth/dev-accounts")
-    ResponseEntity<List<DevAccount>> devAccounts() {
-        if (!devQuickLogin) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        var account = users.list().stream()
-                .filter(u -> u.username().equals(seedUsername) && users.matches(u.username(), seedPassword))
-                .map(u -> new DevAccount(u.username(), u.role(), seedPassword))
-                .toList();
-        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(account);
     }
 
     @GetMapping("/api/auth/options")

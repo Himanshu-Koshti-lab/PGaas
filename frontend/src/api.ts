@@ -124,13 +124,6 @@ export interface User {
   heimdall: boolean
 }
 
-/** Development only (PGAAS_DEV_QUICK_LOGIN): logins offered on the login page. */
-export interface DevAccount {
-  username: string
-  role: Role
-  password: string
-}
-
 /** Starts "Sign in with Heimdall" (a full-page redirect, handled by the server). */
 export const HEIMDALL_SIGN_IN_URL = '/oauth2/authorization/heimdall'
 
@@ -138,8 +131,6 @@ export const auth = {
   me: () => call<Me>('GET', 'auth/me'),
   /** What the login page offers besides passwords. */
   options: () => call<{ heimdall: boolean }>('GET', 'auth/options').catch(() => ({ heimdall: false })),
-  /** [] when the server has quick-login off (it answers 404) or cannot be reached. */
-  devAccounts: () => call<DevAccount[]>('GET', 'auth/dev-accounts').catch(() => [] as DevAccount[]),
   login: async (username: string, password: string) => {
     const encrypt = await challenge()
     return call<Me>('POST', 'auth/login', { username, credential: await encrypt(password) })

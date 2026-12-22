@@ -6,7 +6,7 @@ resources:
   - namespace.yaml
   - ../../base
 patches:
-  # This environment's Postgres address; only the dev registry entries; dev quick login on (development only, docs/logins.md).
+  # This environment's Postgres address; only the dev registry entries.
   - target: {kind: ConfigMap, name: pgaas-config}
     patch: |-
       - op: replace
@@ -18,9 +18,6 @@ patches:
       - op: add
         path: /data/PGAAS_REGISTRY_ENVIRONMENTS
         value: "dev"
-      - op: add
-        path: /data/PGAAS_DEV_QUICK_LOGIN
-        value: "true"
       # Sign in with Heimdall: the issuer browsers use (its port-forward), its in-cluster address, and roles by
       # Heimdall account id (sub): rhea.winter@admin.com is admin, nova.blake@viewer.com viewer; others are refused.
       - op: add

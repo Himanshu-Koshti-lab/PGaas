@@ -80,7 +80,6 @@ pgaas:
     secure-cookie: ${PGAAS_SECURE_COOKIE:false}
     # DEVELOPMENT ONLY: the login page lists the first admin with its password (while it still matches
     # admin-password) for one-tap sign-in. Never turn on where others can reach PGaas.
-    dev-quick-login: ${PGAAS_DEV_QUICK_LOGIN:false}
 
   # Sign in with Heimdall (OpenID Connect), next to the password login: on when the client secret is set. Roles by
   # Heimdall account id (sub), comma-separated; accounts on neither list are refused. See docs/configuration.md.

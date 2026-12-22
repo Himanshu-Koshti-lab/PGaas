@@ -20,7 +20,7 @@ or automatically from a registry.
 |---|---|
 | ![About: what PGaas is, the moving flow diagram and the four steps to connect an app](docs/screenshots/about.png) | ![The six messages between pgaas-agent, PGaas, PostgreSQL, the Secret and your app, in order](docs/screenshots/about-flow.gif) |
 
-See all 14 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
+See all 13 screenshots on one page: [docs/screenshots.md](docs/screenshots.md).
 
 ## Run it
 

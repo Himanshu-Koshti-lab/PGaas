@@ -119,14 +119,6 @@ public class UserStore implements UserDetailsService {
         return Optional.of(user);
     }
 
-    /** Whether the password is this user's, without counting a failure or touching a lock. For dev quick-login. */
-    public boolean matches(String username, String password) {
-        if (username == null || password == null || password.isEmpty() || !fits(password)) return false;
-        var hashes = db.jdbc().queryForList(
-                "SELECT password_hash FROM pgaas_users WHERE username = ? AND heimdall_sub IS NULL", String.class, username);
-        return !hashes.isEmpty() && encoder.matches(password, hashes.getFirst());
-    }
-
     public boolean isHeimdall(String username) {
         return Boolean.TRUE.equals(db.jdbc().query(
                 "SELECT heimdall_sub IS NOT NULL FROM pgaas_users WHERE username = ?",

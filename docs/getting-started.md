@@ -54,9 +54,6 @@ cd frontend && npm run dev                                  # http://localhost:5
 API_TARGET=http://localhost:8102 npm run dev                # against PGaas in kind (after make port-forward)
 ```
 
-To show the first admin's password on the login page while developing, see
-[dev quick login](logins.md#dev-quick-login).
-
 ## Next steps
 
 - Watch your own servers: [servers.md](servers.md)

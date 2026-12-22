@@ -61,17 +61,4 @@ Setup: register a confidential app `pgaas` at Heimdall (My apps) with the redire
 `http://localhost:8102/login/oauth2/code/heimdall` (kind) and `http://localhost:8090/...`,
 `http://localhost:5173/...` (local), then `make heimdall-secret`.
 
-## Dev quick login
-
-**For development only.** With `PGAAS_DEV_QUICK_LOGIN=true`, the login page lists the first admin with its password,
-and one tap signs in.
-
-![Dev quick login on the login page](screenshots/dev-quick-login.png)
-
-- The admin is listed only while `PGAAS_ADMIN_PASSWORD` is still its password. It disappears once the password is changed.
-- It is off by default. The dev overlay (`deploy/overlays/dev/`) turns it on, so `make deploy` in kind has it.
-  PGaas logs a warning at startup when it is on.
-- To turn it off in kind: `kubectl -n infra-dev set env deploy/pgaas PGAAS_DEV_QUICK_LOGIN=false`.
-- **Never turn it on where other people can reach PGaas.**
-
 *See also:* [security.md](security.md) · [api.md](api.md#logins-and-users)
