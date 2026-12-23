@@ -257,6 +257,44 @@ export interface FlowSnapshot {
   replication: Replication
 }
 
+/** One (application, database) pair on GET /api/map: that app's sessions to that database right now. */
+export interface MapLink {
+  app: string
+  database: string
+  users: string
+  /** The application_name(s) the sessions sent, e.g. PostgreSQL JDBC Driver when the app is named by its role. */
+  drivers: string | null
+  clients: string
+  sessions: number
+  active: number
+  idle: number
+  in_transaction: number
+  waiting: number
+  /** Longest open transaction or query among its sessions, in seconds. */
+  longest_tx_s: number
+  connected_for: string
+}
+
+export interface MapDatabase {
+  name: string
+  owner: string
+  allow_connections: boolean
+  accessible: boolean
+  size: string
+  connections: number
+  connection_limit: number
+  deadlocks: number
+}
+
+/** GET /api/map: one server's connection map. */
+export interface ConnectionMapData {
+  at: number
+  server: { id: string; address: string; version: string; in_recovery: boolean; uptime: string; connections: number; max_connections: number }
+  links: MapLink[]
+  databases: MapDatabase[]
+  replication: Replication
+}
+
 const sc = (s: Scope) => ({ server: s.server, db: s.db })
 
 export const api = {
@@ -267,6 +305,7 @@ export const api = {
   pool: (s: Scope) => get<Pool>('pool', sc(s)),
   activity: (s: Scope) => get<Row[]>('activity', sc(s)),
   flow: (s: Scope) => get<FlowSnapshot>('flow', sc(s)),
+  map: (server?: string) => get<ConnectionMapData>('map', { server }),
   settings: (s: Scope) => get<Row[]>('settings', sc(s)),
 }
 

@@ -17,6 +17,7 @@ All `GET`, for any signed-in user.
 | `/api/databases` | Every database on the server |
 | `/api/activity` | Sessions from `pg_stat_activity` |
 | `/api/flow` | Live flow snapshot: `at` (ms), `database` (cumulative commits, rollbacks, rows read / inserted / updated / deleted, blocks hit / read), `apps` (sessions by application: sessions, active, in_transaction, waiting, busy), `tables` (12 busiest: cumulative rows_read, rows_written, live_rows), `wal_bytes` (server WAL position, null on a standby), `replication`. Rates = change between two calls |
+| `/api/map` | One server's connection map: `server` (address, version, connections), `links` (one per app + database: sessions, active, idle, in_transaction, waiting, longest_tx_s, users, clients, drivers), `databases` (connections, limit, size, accessible), `replication`. Takes `server` only |
 | `/api/tables` | Table statistics |
 | `/api/settings` | Key settings from `pg_settings` |
 

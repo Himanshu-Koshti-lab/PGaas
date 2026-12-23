@@ -2,6 +2,7 @@ package dev.pgaas.web;
 
 import dev.pgaas.pg.DashboardService;
 import dev.pgaas.pg.FlowService;
+import dev.pgaas.pg.MapService;
 import dev.pgaas.pg.PgServer.Db;
 import dev.pgaas.pg.ServerRegistry;
 import dev.pgaas.pg.PgInfoService;
@@ -26,12 +27,14 @@ public class PgController {
     private final ServerRegistry registry;
     private final DashboardService dashboard;
     private final FlowService flow;
+    private final MapService map;
 
-    public PgController(PgInfoService pg, ServerRegistry registry, DashboardService dashboard, FlowService flow) {
+    public PgController(PgInfoService pg, ServerRegistry registry, DashboardService dashboard, FlowService flow, MapService map) {
         this.pg = pg;
         this.registry = registry;
         this.dashboard = dashboard;
         this.flow = flow;
+        this.map = map;
     }
 
     /** Every server at a glance; servers that are down are listed with the error. */
@@ -73,6 +76,12 @@ public class PgController {
     @GetMapping("/activity")
     public List<Map<String, Object>> activity(@RequestParam(required = false) String server, @RequestParam(required = false) String db) {
         return pg.activity(registry.resolve(server, db).jdbc());
+    }
+
+    /** One server's connection map: apps → databases, and its leader → standbys. */
+    @GetMapping("/map")
+    public Map<String, Object> map(@RequestParam(required = false) String server) {
+        return map.map(registry.server(server));
     }
 
     /** A database's Live flow: apps, cumulative counters, busiest tables, WAL position and replication. */

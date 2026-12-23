@@ -693,3 +693,78 @@ td[style*="right"] .cell2, .grid td.right .cell2 { align-items: flex-end; }
 .about-step-n { font-weight: 700; fill: var(--accent-text); }
 .about-step-detail { font-size: 10px; fill: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .about-dot { display: none; } }
+
+/* ---- Map (top bar ⇶ Map): apps → databases → leader → standbys, like Red Skull's Map ---- */
+.content.full-bleed { padding: 0; overflow: hidden; display: flex; }
+.cm-wrap { flex: 1; min-width: 0; min-height: 0; display: flex; position: relative; }
+.cm-canvas { flex: 1; min-width: 0; position: relative; overflow: hidden; background: radial-gradient(circle at 1px 1px, var(--line-soft) 1px, transparent 0) 0 0 / 22px 22px; }
+.cm-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+.cm-svg:active { cursor: grabbing; }
+.cm-svg text, .cm-svg tspan { fill: currentColor; }
+.cm-strip { position: absolute; left: 12px; top: 10px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 24px); }
+.cm-chip { font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; background: var(--card); }
+.cm-chip b { color: var(--text); }
+button.cm-toggle { cursor: pointer; font-weight: 500; }
+button.cm-toggle.active { border-color: var(--accent-line); color: var(--accent-text); }
+.cm-zoom { right: 12px; bottom: 40px; }
+.cm-legend { position: absolute; left: 12px; right: 12px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 14px; pointer-events: none; }
+.cm-ldot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; background: var(--idle); }
+.cm-ldot.ok { background: var(--ok); } .cm-ldot.warn { background: var(--warn); } .cm-ldot.bad { background: var(--bad); }
+.cm-lline { display: inline-block; width: 18px; border-top: 2px dashed var(--violet); margin-right: 4px; vertical-align: middle; }
+.cm-col { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--faint); }
+
+.cm-node { cursor: pointer; transition: opacity .18s; }
+.cm-box { fill: var(--card); stroke: var(--line); stroke-width: 1.2; transition: stroke .15s, fill .15s; }
+.cm-box.db { fill: var(--card); }
+.cm-box.leader { stroke: var(--accent); stroke-width: 1.6; fill: var(--raise); }
+.cm-box.standby { stroke: var(--violet); stroke-width: 1.4; }
+.cm-box.empty { fill: none; stroke-dasharray: 4 4; }
+.cm-node:hover .cm-box { stroke: var(--accent); fill: var(--field); }
+.cm-node.warn .cm-box { stroke: var(--warn); }
+.cm-node.bad .cm-box { stroke: var(--bad); stroke-width: 1.8; }
+.cm-node.outside { opacity: .6; }
+.cm-node.outside .cm-box { stroke-dasharray: 5 4; }
+.cm-dot { fill: var(--idle); }
+.cm-node.ok .cm-dot { fill: var(--ok); } .cm-node.warn .cm-dot { fill: var(--warn); } .cm-node.bad .cm-dot { fill: var(--bad); }
+.cm-node.bad .cm-dot { animation: cm-pulse 1.4s ease-in-out infinite; }
+.cm-name { font-size: 12.5px; font-weight: 700; color: var(--text); pointer-events: none; }
+.cm-sub { font-size: 10.5px; color: var(--muted); pointer-events: none; }
+.cm-tag { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; pointer-events: none; }
+.cm-tag.leader { color: var(--accent-text); } .cm-tag.standby { color: var(--violet); }
+.cm-node.sel .cm-box { stroke: var(--accent-strong); stroke-width: 2.4; filter: drop-shadow(0 0 8px var(--accent-line)); }
+.cm-node.dim { opacity: .2; }
+
+.cm-edge { fill: none; stroke: var(--line); stroke-width: 1.4; transition: opacity .18s, stroke .15s; }
+.cm-edge.host { stroke-dasharray: 2 4; stroke-opacity: .8; }
+.cm-edge.conn.ok { stroke: var(--accent); stroke-opacity: .6; stroke-dasharray: 7 5; animation: cm-flow .9s linear infinite; }
+.cm-edge.conn.idle { stroke: var(--hover-line); }
+.cm-edge.conn.warn { stroke: var(--warn); }
+.cm-edge.conn.bad { stroke: var(--bad); stroke-dasharray: 4 4; animation: cm-flow 1.6s linear infinite; }
+.cm-edge.hot { stroke-opacity: 1; }
+.cm-edge.wal { stroke: var(--violet); stroke-width: 2; stroke-dasharray: 6 5; animation: cm-flow 1.2s linear infinite; }
+.cm-edge.wal.warn { stroke: var(--warn); }
+.cm-edge.dim { opacity: .08; }
+@keyframes cm-flow { to { stroke-dashoffset: -24; } }
+@keyframes cm-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cm-edge, .cm-node.bad .cm-dot { animation: none !important; } }
+
+.cm-side { flex: none; position: relative; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--card); font-size: 12.5px; }
+.cm-side-scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.cm-side-resize { position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; z-index: 2; touch-action: none; }
+.cm-side-resize::after { content: ''; position: absolute; left: 3px; top: 0; bottom: 0; width: 2px; background: transparent; transition: background .15s; }
+.cm-side-resize:hover::after, .cm-side-resize.active::after { background: var(--accent); }
+body:has(.cm-side-resize.active) { cursor: col-resize; user-select: none; }
+.cm-side-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px; border-bottom: 1px solid var(--line-soft); }
+.cm-side-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cm-side-title b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-close { padding: 2px 8px; font-size: 15px; line-height: 1; }
+.cm-section { padding: 12px 16px; border-bottom: 1px solid var(--line-soft); display: flex; flex-direction: column; gap: 6px; }
+.cm-section:last-child { border-bottom: 0; }
+.cm-section h4 { margin: 0 0 2px; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); }
+.cm-open { align-self: flex-start; margin-top: 6px; }
+.cm-row { display: flex; align-items: flex-start; gap: 6px; width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; text-align: left; cursor: pointer; }
+.cm-row:hover { border-color: var(--line); background: var(--field); }
+.cm-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cm-row-name { min-width: 0; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-row .cm-ldot { margin-top: 5px; }
+.cm-kv > div { grid-template-columns: 110px 1fr; }
