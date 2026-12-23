@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+### Changed
+- **Bolder text.** The base font weight is 500 instead of 400, so body text no longer looks faint.
+
 ## 1.11.0 — 2026-12-22
 ### Removed
 - **Dev quick login.** The login page no longer lists the first admin with its password. `PGAAS_DEV_QUICK_LOGIN` and
