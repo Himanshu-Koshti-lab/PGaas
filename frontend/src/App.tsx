@@ -9,9 +9,10 @@ import { Account, Users } from './Users'
 import { Meter } from './Meter'
 import { UserMenu } from './UserMenu'
 import { ServerPicker } from './ServerPicker'
+import { ConnectionMap } from './ConnectionMap'
 
 /** What replaces the console while open: Users (admins), your Account, or About. */
-type Panel = 'console' | 'users' | 'account' | 'about'
+type Panel = 'console' | 'users' | 'account' | 'about' | 'map'
 
 const VIEWS: View[] = ['dashboard', ...SECTIONS.map(([id]) => id)]
 
@@ -22,10 +23,10 @@ function viewFromHash(): View {
   return VIEWS.find((v) => v === h) ?? 'dashboard'
 }
 
-/** #users, #account and #about open those screens instead of the console. */
+/** #users, #account, #about and #map open those screens instead of the console. */
 function panelFromHash(): Panel {
   const h = window.location.hash.slice(1)
-  return h === 'users' || h === 'account' || h === 'about' ? h : 'console'
+  return h === 'users' || h === 'account' || h === 'about' || h === 'map' ? h : 'console'
 }
 
 const param = (name: string) => new URLSearchParams(window.location.search).get(name) ?? undefined
@@ -56,6 +57,7 @@ const PANEL_TITLES: Record<Panel, [string, string] | null> = {
   users: ['Users', 'Logins and roles'],
   account: ['Account', 'Your password'],
   about: ['About', 'Connect your app to PGaas'],
+  map: ['Map', 'Who is connected, standbys and status'],
 }
 
 function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
@@ -196,7 +198,7 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
             </span>
           </button>
           <ServerPicker servers={servers} current={currentServer}
-            onServer={(id) => { pickServer(id); setPanel('console'); setTab('dashboard') }} />
+            onServer={(id) => { pickServer(id); if (panel !== 'map') { setPanel('console'); setTab('dashboard') } }} />
           {title ? (
             <div className="crumbs">
               <button className="crumb-root" onClick={() => setPanel('console')} title="Back to the databases (Esc)">← databases</button>
@@ -225,13 +227,16 @@ function Console({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
               </select>
             </label>
           )}
+          <button className={`about-btn${panel === 'map' ? ' active' : ''}`} onClick={() => toggle('map')}
+            aria-pressed={panel === 'map'} title="Map: which apps are connected to which database, the standbys and their status">⇶ Map</button>
           <button className={`about-btn${panel === 'about' ? ' active' : ''}`} onClick={() => toggle('about')}
             aria-pressed={panel === 'about'} title="About PGaas: how to connect your app to its database">ⓘ About</button>
           <UserMenu me={me} onAccount={() => setPanel('account')} onSignOut={onSignOut} />
         </header>
 
-        <div className="content">
-          {panel === 'users' ? <Users me={me} />
+        <div className={`content${panel === 'map' ? ' full-bleed' : ''}`}>
+          {panel === 'map' ? <ConnectionMap server={server} onDb={(name) => { setPanel('console'); pickDb(name, 'server') }} />
+            : panel === 'users' ? <Users me={me} />
             : panel === 'about' ? <About />
             : panel === 'account' ? <Account me={me} />
             : <DashboardTab me={me} environments={admin ? environments : null} onUsers={admin ? () => toggle('users') : undefined} footer={footerSlot} header={title ? null : headerSlot} serverBar={serverSlot} server={server} db={db} view={tab} onDb={(name) => pickDb(name)} onView={setTab}

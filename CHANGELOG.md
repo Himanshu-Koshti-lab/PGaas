@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+### Added
+- **Map** (`⇶ Map` at the top right, `#map`): one server's connections drawn like Red Skull's Map. Apps connected now
+  (sessions grouped by application name, or by login role when the driver sends its default name, e.g. JDBC) →
+  the databases they use → the leader, with WAL lines to its standbys. Status dots: working, idle, idle in
+  transaction / lag / near the connection limit, waiting on a lock. Click a box to focus it and see its details in a
+  side panel (drag its left edge to resize; double-click resets); a database opens from there. Databases no app is
+  connected to are hidden behind a chip. Refreshes every 3 s; wheel to zoom, drag to pan.
+- `GET /api/map?server=`: the data behind it (read-only).
+
 ## 1.11.1 — 2026-12-23
 ### Changed
 - **Bolder text.** The base font weight is 500 instead of 400, so body text no longer looks faint.
