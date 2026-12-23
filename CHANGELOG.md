@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.12.0 — 2026-12-23
 ### Added
 - **Map** (`⇶ Map` at the top right, `#map`): one server's connections drawn like Red Skull's Map. Apps connected now
   (sessions grouped by application name, or by login role when the driver sends its default name, e.g. JDBC) →
