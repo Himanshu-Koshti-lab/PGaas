@@ -8,6 +8,10 @@ or automatically from a registry.
 - **Logins with roles.** Viewers see the dashboards. Admins also manage logins and databases.
 - **Databases on request.** Apps listed in the registry get their own database, with the credentials delivered to a Kubernetes Secret.
 
+**Watch the video** (79 seconds, with sound):
+
+https://github.com/user-attachments/assets/902e6d19-a8c2-4d01-b5b8-69d977022bc8
+
 ![PGaas: the server picker in the top bar, the selected server's databases below](docs/screenshots/servers.png)
 
 | Tables of a database | Dashboard |
